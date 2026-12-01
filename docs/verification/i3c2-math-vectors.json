@@ -1,0 +1,575 @@
+{
+  "basis": "Python Decimal; 80/120 working precision -> 12 final digits for selected integer powers, exact elementary functions; not PB observations",
+  "powers": [
+    {
+      "rounding": "HALF_UP",
+      "base": "2",
+      "exponent": "10",
+      "expected": "1024"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "2",
+      "exponent": "-10",
+      "expected": "0.0009765625"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "-2",
+      "exponent": "9",
+      "expected": "-512"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "-2",
+      "exponent": "-9",
+      "expected": "-0.001953125"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "3",
+      "exponent": "-1",
+      "expected": "0.333333333333"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "10",
+      "exponent": "99",
+      "expected": "1.00000000000E+99"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "0.1",
+      "exponent": "99",
+      "expected": "1E-99"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "9.999999999",
+      "exponent": "12",
+      "expected": "999999998800"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "1.000000000001",
+      "exponent": "1000",
+      "expected": "1.00000000100"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "1.23456789",
+      "exponent": "17",
+      "expected": "35.9546124472"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "1.23456789",
+      "exponent": "-17",
+      "expected": "0.0278128432470"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "-0.7",
+      "exponent": "31",
+      "expected": "-0.0000157775382035"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "-0.7",
+      "exponent": "-31",
+      "expected": "-63381.2440891"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "0.0001",
+      "exponent": "-12",
+      "expected": "1E+48"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "2",
+      "exponent": "-999",
+      "expected": "1.86652723701E-301"
+    },
+    {
+      "rounding": "HALF_UP",
+      "base": "2",
+      "exponent": "999",
+      "expected": "5.35754303593E+300"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "2",
+      "exponent": "10",
+      "expected": "1024"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "2",
+      "exponent": "-10",
+      "expected": "0.0009765625"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "-2",
+      "exponent": "9",
+      "expected": "-512"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "-2",
+      "exponent": "-9",
+      "expected": "-0.001953125"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "3",
+      "exponent": "-1",
+      "expected": "0.333333333333"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "10",
+      "exponent": "99",
+      "expected": "1.00000000000E+99"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "0.1",
+      "exponent": "99",
+      "expected": "1E-99"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "9.999999999",
+      "exponent": "12",
+      "expected": "999999998800"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "1.000000000001",
+      "exponent": "1000",
+      "expected": "1.00000000100"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "1.23456789",
+      "exponent": "17",
+      "expected": "35.9546124472"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "1.23456789",
+      "exponent": "-17",
+      "expected": "0.0278128432470"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "-0.7",
+      "exponent": "31",
+      "expected": "-0.0000157775382035"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "-0.7",
+      "exponent": "-31",
+      "expected": "-63381.2440891"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "0.0001",
+      "exponent": "-12",
+      "expected": "1E+48"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "2",
+      "exponent": "-999",
+      "expected": "1.86652723701E-301"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "base": "2",
+      "exponent": "999",
+      "expected": "5.35754303593E+300"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "2",
+      "exponent": "10",
+      "expected": "1024"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "2",
+      "exponent": "-10",
+      "expected": "0.0009765625"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "-2",
+      "exponent": "9",
+      "expected": "-512"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "-2",
+      "exponent": "-9",
+      "expected": "-0.001953125"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "3",
+      "exponent": "-1",
+      "expected": "0.333333333333"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "10",
+      "exponent": "99",
+      "expected": "1.00000000000E+99"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "0.1",
+      "exponent": "99",
+      "expected": "1E-99"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "9.999999999",
+      "exponent": "12",
+      "expected": "999999998800"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "1.000000000001",
+      "exponent": "1000",
+      "expected": "1.00000000100"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "1.23456789",
+      "exponent": "17",
+      "expected": "35.9546124471"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "1.23456789",
+      "exponent": "-17",
+      "expected": "0.0278128432470"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "-0.7",
+      "exponent": "31",
+      "expected": "-0.0000157775382034"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "-0.7",
+      "exponent": "-31",
+      "expected": "-63381.2440890"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "0.0001",
+      "exponent": "-12",
+      "expected": "1E+48"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "2",
+      "exponent": "-999",
+      "expected": "1.86652723700E-301"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "base": "2",
+      "exponent": "999",
+      "expected": "5.35754303593E+300"
+    }
+  ],
+  "functions": [
+    {
+      "function": "ABS",
+      "input": "0",
+      "expected": "0"
+    },
+    {
+      "function": "SGN",
+      "input": "0",
+      "expected": "0"
+    },
+    {
+      "function": "INT",
+      "input": "0",
+      "expected": "0"
+    },
+    {
+      "function": "FRAC",
+      "input": "0",
+      "expected": "0"
+    },
+    {
+      "function": "ABS",
+      "input": "-0",
+      "expected": "0"
+    },
+    {
+      "function": "SGN",
+      "input": "-0",
+      "expected": "0"
+    },
+    {
+      "function": "INT",
+      "input": "-0",
+      "expected": "-0"
+    },
+    {
+      "function": "FRAC",
+      "input": "-0",
+      "expected": "0"
+    },
+    {
+      "function": "ABS",
+      "input": "1.2",
+      "expected": "1.2"
+    },
+    {
+      "function": "SGN",
+      "input": "1.2",
+      "expected": "1"
+    },
+    {
+      "function": "INT",
+      "input": "1.2",
+      "expected": "1"
+    },
+    {
+      "function": "FRAC",
+      "input": "1.2",
+      "expected": "0.2"
+    },
+    {
+      "function": "ABS",
+      "input": "-1.2",
+      "expected": "1.2"
+    },
+    {
+      "function": "SGN",
+      "input": "-1.2",
+      "expected": "-1"
+    },
+    {
+      "function": "INT",
+      "input": "-1.2",
+      "expected": "-2"
+    },
+    {
+      "function": "FRAC",
+      "input": "-1.2",
+      "expected": "-0.2"
+    },
+    {
+      "function": "ABS",
+      "input": "1",
+      "expected": "1"
+    },
+    {
+      "function": "SGN",
+      "input": "1",
+      "expected": "1"
+    },
+    {
+      "function": "INT",
+      "input": "1",
+      "expected": "1"
+    },
+    {
+      "function": "FRAC",
+      "input": "1",
+      "expected": "0"
+    },
+    {
+      "function": "ABS",
+      "input": "-1",
+      "expected": "1"
+    },
+    {
+      "function": "SGN",
+      "input": "-1",
+      "expected": "-1"
+    },
+    {
+      "function": "INT",
+      "input": "-1",
+      "expected": "-1"
+    },
+    {
+      "function": "FRAC",
+      "input": "-1",
+      "expected": "0"
+    },
+    {
+      "function": "ABS",
+      "input": "1E99",
+      "expected": "1E+99"
+    },
+    {
+      "function": "SGN",
+      "input": "1E99",
+      "expected": "1"
+    },
+    {
+      "function": "INT",
+      "input": "1E99",
+      "expected": "1E+99"
+    },
+    {
+      "function": "FRAC",
+      "input": "1E99",
+      "expected": "0E+99"
+    },
+    {
+      "function": "ABS",
+      "input": "-1E99",
+      "expected": "1E+99"
+    },
+    {
+      "function": "SGN",
+      "input": "-1E99",
+      "expected": "-1"
+    },
+    {
+      "function": "INT",
+      "input": "-1E99",
+      "expected": "-1E+99"
+    },
+    {
+      "function": "FRAC",
+      "input": "-1E99",
+      "expected": "0E+99"
+    },
+    {
+      "function": "ABS",
+      "input": "0.123456789012345",
+      "expected": "0.123456789012345"
+    },
+    {
+      "function": "SGN",
+      "input": "0.123456789012345",
+      "expected": "1"
+    },
+    {
+      "function": "INT",
+      "input": "0.123456789012345",
+      "expected": "0"
+    },
+    {
+      "function": "FRAC",
+      "input": "0.123456789012345",
+      "expected": "0.123456789012345"
+    },
+    {
+      "function": "ABS",
+      "input": "-0.123456789012345",
+      "expected": "0.123456789012345"
+    },
+    {
+      "function": "SGN",
+      "input": "-0.123456789012345",
+      "expected": "-1"
+    },
+    {
+      "function": "INT",
+      "input": "-0.123456789012345",
+      "expected": "-1"
+    },
+    {
+      "function": "FRAC",
+      "input": "-0.123456789012345",
+      "expected": "-0.123456789012345"
+    },
+    {
+      "function": "ABS",
+      "input": "1234567890123456789.123",
+      "expected": "1234567890123456789.123"
+    },
+    {
+      "function": "SGN",
+      "input": "1234567890123456789.123",
+      "expected": "1"
+    },
+    {
+      "function": "INT",
+      "input": "1234567890123456789.123",
+      "expected": "1234567890123456789"
+    },
+    {
+      "function": "FRAC",
+      "input": "1234567890123456789.123",
+      "expected": "0.123"
+    },
+    {
+      "function": "ABS",
+      "input": "-1234567890123456789.123",
+      "expected": "1234567890123456789.123"
+    },
+    {
+      "function": "SGN",
+      "input": "-1234567890123456789.123",
+      "expected": "-1"
+    },
+    {
+      "function": "INT",
+      "input": "-1234567890123456789.123",
+      "expected": "-1234567890123456790"
+    },
+    {
+      "function": "FRAC",
+      "input": "-1234567890123456789.123",
+      "expected": "-0.123"
+    },
+    {
+      "function": "ABS",
+      "input": "1E1000",
+      "expected": "1E+1000"
+    },
+    {
+      "function": "SGN",
+      "input": "1E1000",
+      "expected": "1"
+    },
+    {
+      "function": "INT",
+      "input": "1E1000",
+      "expected": "1E+1000"
+    },
+    {
+      "function": "FRAC",
+      "input": "1E1000",
+      "expected": "0E+1000"
+    },
+    {
+      "function": "ABS",
+      "input": "-1E1000",
+      "expected": "1E+1000"
+    },
+    {
+      "function": "SGN",
+      "input": "-1E1000",
+      "expected": "-1"
+    },
+    {
+      "function": "INT",
+      "input": "-1E1000",
+      "expected": "-1E+1000"
+    },
+    {
+      "function": "FRAC",
+      "input": "-1E1000",
+      "expected": "0E+1000"
+    }
+  ]
+}

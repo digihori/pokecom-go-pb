@@ -1,0 +1,171 @@
+{
+  "stage": "limited BASIC / platform / latency / window lifecycle",
+  "scope": "feasibility probe, not complete PB compatibility",
+  "suites": [
+    {
+      "target": "jvmTest",
+      "name": "BasicProbeTest[jvm]",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "jvmTest",
+      "name": "BasicSessionProbeTest[jvm]",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "jvmTest",
+      "name": "CandidateArithmeticOracleTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "jvmTest",
+      "name": "CandidateArithmeticVectorsTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "jvmTest",
+      "name": "ExactDivisionProbeTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "jvmTest",
+      "name": "ExactDivisionVectorsTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "jvmTest",
+      "name": "ProbeGlyphsTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "jvmTest",
+      "name": "SessionProbeTest[jvm]",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "iosSimulatorArm64Test",
+      "name": "iosSimulatorArm64Test.pb.evaluation.BasicProbeTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "iosSimulatorArm64Test",
+      "name": "iosSimulatorArm64Test.pb.evaluation.BasicSessionProbeTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "iosSimulatorArm64Test",
+      "name": "iosSimulatorArm64Test.pb.evaluation.CandidateArithmeticVectorsTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "iosSimulatorArm64Test",
+      "name": "iosSimulatorArm64Test.pb.evaluation.ExactDivisionProbeTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "iosSimulatorArm64Test",
+      "name": "iosSimulatorArm64Test.pb.evaluation.ExactDivisionVectorsTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "iosSimulatorArm64Test",
+      "name": "iosSimulatorArm64Test.pb.evaluation.ProbeGlyphsTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "iosSimulatorArm64Test",
+      "name": "iosSimulatorArm64Test.pb.evaluation.SessionProbeTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "Android API 36 arm64 emulator",
+      "name": "pb.evaluation.BasicProbeTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "Android API 36 arm64 emulator",
+      "name": "pb.evaluation.BasicSessionProbeTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "Android API 36 arm64 emulator",
+      "name": "pb.evaluation.SessionProbeTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "Android API 36 arm64 emulator",
+      "name": "pb.evaluation.ProbeGlyphsTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "Android API 36 arm64 emulator",
+      "name": "pb.evaluation.CandidateArithmeticVectorsTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "Android API 36 arm64 emulator",
+      "name": "pb.evaluation.ExactDivisionProbeTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "Android API 36 arm64 emulator",
+      "name": "pb.evaluation.ExactDivisionVectorsTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    }
+  ],
+  "iosPhysicalDevice": {
+    "build": "Release host built and signed with existing development profile",
+    "execution": "deferred; locked at installation; physical test paused",
+    "credentials": "no new profiles, certificates or device registrations created"
+  },
+  "otherDesktopOS": {
+    "Windows": "not executed",
+    "Linux": "not executed",
+    "availableRunningVMs": 0
+  },
+  "knownLibraryBaselineFailures": "remain in unselected direct-bignum tests"
+}

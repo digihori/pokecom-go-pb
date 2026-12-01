@@ -2,20 +2,49 @@
 
 **PBのプログラム工房**
 
+プロジェクト名は **Pokecom GO PB**。製品名は暫定的に、デスクトップ版を **Pokecom PB Atelier**、Android / iOS版を **Pokecom PB Player** とします。名称はストア審査結果などを踏まえて再検討できます。
+
 旧PB-100愛好家のための、CASIO PB-100系互換BASICアプリのリメイクプロジェクトです。
 昔のコードを読み解き、磨き、スマホや実機へ持ち出す体験を目指します。
 
-現在は要求仕様の整理と基本設計の段階です。主要技術はKotlin Multiplatform＋Compose Multiplatformを方針として選定し、製品実装に先立つ共通数値基盤の技術試作を進めています。
+macOSで外部BASICソースを読み込み、命令ごとに実行・停止して、変数・呼出し・ループ・角度・乱数を追える枠組みを実装しています。数値関数、文字列処理、KEY／KEY$の入力状態まで対応しています。PBの数値・入力互換性を含むI3全体は継続中で、技術試作は別プロジェクトとして残しています。
 
+- **[次スレッドへの引き継ぎ・現在地・次の作業](docs/handoff-2026-12-02.md)**
+- [KEY／KEY$と入力元別の押下状態](docs/implementation-i3d6.md)
+- [文字列全体のVAL変換とSTR$](docs/implementation-i3d5.md)
+- [PB文字順の文字列比較](docs/implementation-i3d4.md)
+- [LEN・MID／MID$](docs/implementation-i3d3.md)
+- [文字列INPUT](docs/implementation-i3d2.md)
+- [文字変数・連結・表示](docs/implementation-i3d1.md)
+- [実数指数のべき乗](docs/implementation-i3c6.md)
+
+- [PI・RND・RAN#と乱数の再現](docs/implementation-i3c5.md)
+- [角度モード・三角／逆三角関数と対応範囲](docs/implementation-i3c4.md)
+- [平方根・対数・指数関数と対応範囲](docs/implementation-i3c3.md)
+- [整数べき乗・基本関数・閉じ括弧省略](docs/implementation-i3c2.md)
+- [数値方針・範囲・表示と未確定事項](docs/implementation-i3c1.md)
+- [FOR／NEXTとループ状態・現在の対応範囲](docs/implementation-i3b.md)
+- [数値比較・分岐・サブルーチンと現在の対応範囲](docs/implementation-i3a.md)
+- [外部ソースの実行・デバッグと対応範囲](docs/implementation-i2.md)
+- [最小枠組みの実装・起動方法](docs/implementation-i1.md)
+- [現在の採用方式・初回範囲案・実装条件](docs/implementation-baseline.md)
 - [要求仕様書](docs/requirements.md)
 - [BASIC詳細仕様（pokecom2実装基準）](docs/basic-specification.md)
-- [基本設計（第1版・ドラフト）](docs/basic-design.md)
+- [基本設計](docs/basic-design.md)
+- [デスクトップの画面構成・外部エディタ・AI連携](docs/desktop-experience.md)
+- [ソース表記・アプリ内表現・実機コードの分離案](docs/code-representation-proposal.md)
 - [主要技術の選定](docs/technology-selection.md)
 - [技術選定 第2段階（実行制御・保存・周辺連携）](docs/technology-selection-details.md)
 - [バージョン構成・数値計算・iOS共通基盤の評価計画](docs/version-and-foundation-evaluation.md)
 - [技術試作・初回評価結果](docs/foundation-evaluation-results.md)
 - [除算の切り分け・補完候補の評価](docs/decimal-division-evaluation.md)
-- [システム設計・実装計画案](docs/design-and-implementation-plan.md)
+- [セッション制御・LCD・Compose接続の評価](docs/session-lcd-evaluation.md)
+- [BASIC・Android・停止応答の検証続報](docs/language-platform-evaluation.md)
+- [特殊記号・境界変換の検証](docs/symbol-boundary-evaluation.md)
+- [技術検証：段取り1〜4の結果](docs/phase14-evaluation.md)
+- [キー入力・コントローラの検証と残る実機確認](docs/key-input-evaluation.md)
+- [macOS・通常／Release配布物の検証](docs/macos-distribution-evaluation.md)
+- [システム設計・実装計画](docs/design-and-implementation-plan.md)
 - [追加インプット記録](docs/input-notes.md)
 - [特殊記号・エスケープ仕様](docs/references/escape-codes.md)
 - [既存WAV変換スクリプトの調査](docs/references/pbsavea-review.md)
@@ -24,3 +53,24 @@
 ![コンセプトイラスト](docs/images/pokecom-go-pb-concept-v2.png)
 
 デスクトップ（Windows / macOS / Linux）を先行し、Android / iOSのPlayerを後続で検討します。BrainuxやWindows CEなどの環境は、低い優先度で将来対応を検討しています。詳細な機能と公開範囲は要求仕様書を参照してください。
+
+## 起動
+
+macOSでは、プロジェクト直下の`run.command`をダブルクリックするか、ターミナルで実行します。
+
+```sh
+./run.command
+```
+
+JBR/JDK 21を自動検出し、最新のコードをビルドして起動します。初回ビルドにはネット接続が必要です。JAVA_HOMEがJDK 21を指していれば、その設定を使います。別の作業ディレクトリからも起動できます。
+
+## 製品用ビルド
+
+JBR/JDK 21をJAVA_HOMEへ設定し、リポジトリ直下で実行します。
+
+```sh
+./gradlew verify
+./gradlew :desktop-app:run
+```
+
+技術試作のビルドは従来どおり`prototypes/foundation`で実行します。

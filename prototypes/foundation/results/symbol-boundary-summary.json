@@ -1,0 +1,154 @@
+{
+  "date": "2026-11-29",
+  "scope": "symbol boundary probe; selected regression suites only",
+  "xcode": "27.2 (27B52)",
+  "targets": {
+    "jvmTest": {
+      "totals": {
+        "tests": 34,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "suite": "BasicProbeTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "BasicSessionProbeTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "CandidateArithmeticOracleTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "CandidateArithmeticVectorsTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "ExactDivisionProbeTest[jvm]",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "ExactDivisionVectorsTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "ProbeGlyphsTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "SessionProbeTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "SymbolBoundaryProbeTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "iosSimulatorArm64Test": {
+      "totals": {
+        "tests": 33,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.BasicProbeTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.BasicSessionProbeTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.CandidateArithmeticVectorsTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.ExactDivisionProbeTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.ExactDivisionVectorsTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.ProbeGlyphsTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.SessionProbeTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.SymbolBoundaryProbeTest",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    }
+  },
+  "android": "not rerun in this iteration",
+  "iosPhysicalDevice": "on hold",
+  "limitations": [
+    "No BASIC keyword tokenization or WAV framing",
+    "Not integrated with BASIC parser/runtime or LCD UI",
+    "Strict invalid-input rejection and canonical escape output are probe policies",
+    "Native linker emitted cache object warnings; tests passed"
+  ]
+}

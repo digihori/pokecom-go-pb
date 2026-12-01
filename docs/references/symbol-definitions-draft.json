@@ -1,0 +1,250 @@
+{
+  "status": "proposal; not the adopted runtime representation",
+  "source": "https://digihori.jimdofree.com/index/cassette-io-casio/",
+  "escapes": "pbsavea.pl v0.5",
+  "glyphSourceCommit": "9deb46a3c37c6cc2ae860cfc42df4297a4cf3988",
+  "notes": [
+    "wire codes and legacy glyph IDs are boundary metadata, not application enum values",
+    "operator aliases are context dependent; do not replace inside quoted strings",
+    "glyph associations are draft mappings to review; raw patterns stay unchanged",
+    "Power parsing / precedence is not implemented by the limited BASIC probe"
+  ],
+  "symbols": [
+    {
+      "id": "upArrow",
+      "escape": "\\UA",
+      "pbWireCodeHex": "05",
+      "legacyGlyphIdHex": "5E",
+      "expressionSpellings": [
+        "^"
+      ],
+      "operationKind": "Power",
+      "stringAliases": [
+        "^"
+      ]
+    },
+    {
+      "id": "greaterEqual",
+      "escape": "\\GE",
+      "pbWireCodeHex": "0B",
+      "legacyGlyphIdHex": "F5",
+      "expressionSpellings": [
+        ">="
+      ],
+      "operationKind": "GreaterEqual",
+      "stringAliases": []
+    },
+    {
+      "id": "lessEqual",
+      "escape": "\\LE",
+      "pbWireCodeHex": "0D",
+      "legacyGlyphIdHex": "F4",
+      "expressionSpellings": [
+        "<="
+      ],
+      "operationKind": "LessEqual",
+      "stringAliases": []
+    },
+    {
+      "id": "notEqual",
+      "escape": "\\NE",
+      "pbWireCodeHex": "0F",
+      "legacyGlyphIdHex": "F2",
+      "expressionSpellings": [
+        "<>",
+        "!="
+      ],
+      "operationKind": "NotEqual",
+      "stringAliases": []
+    },
+    {
+      "id": "pi",
+      "escape": "\\PI",
+      "pbWireCodeHex": "1B",
+      "legacyGlyphIdHex": "F3",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "negativeExponent",
+      "escape": "\\EM",
+      "pbWireCodeHex": "1E",
+      "legacyGlyphIdHex": "F1",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "positiveExponent",
+      "escape": "\\EX",
+      "pbWireCodeHex": "1F",
+      "legacyGlyphIdHex": "F0",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "circle",
+      "escape": "\\CI",
+      "pbWireCodeHex": "60",
+      "legacyGlyphIdHex": "E0",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "sigma",
+      "escape": "\\SG",
+      "pbWireCodeHex": "61",
+      "legacyGlyphIdHex": "EC",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "degree",
+      "escape": "\\DG",
+      "pbWireCodeHex": "62",
+      "legacyGlyphIdHex": "EB",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "triangle",
+      "escape": "\\TR",
+      "pbWireCodeHex": "63",
+      "legacyGlyphIdHex": "E2",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "multiplySign",
+      "escape": "\\CR",
+      "pbWireCodeHex": "65",
+      "legacyGlyphIdHex": "E3",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "divideSign",
+      "escape": "\\DV",
+      "pbWireCodeHex": "66",
+      "legacyGlyphIdHex": "E4",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "spade",
+      "escape": "\\SP",
+      "pbWireCodeHex": "67",
+      "legacyGlyphIdHex": "E5",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "leftArrow",
+      "escape": "\\LA",
+      "pbWireCodeHex": "68",
+      "legacyGlyphIdHex": "F6",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "heart",
+      "escape": "\\HT",
+      "pbWireCodeHex": "69",
+      "legacyGlyphIdHex": "E6",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "diamond",
+      "escape": "\\DI",
+      "pbWireCodeHex": "6A",
+      "legacyGlyphIdHex": "E7",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "club",
+      "escape": "\\CL",
+      "pbWireCodeHex": "6B",
+      "legacyGlyphIdHex": "E8",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "mu",
+      "escape": "\\MU",
+      "pbWireCodeHex": "6C",
+      "legacyGlyphIdHex": "EE",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "omega",
+      "escape": "\\OM",
+      "pbWireCodeHex": "6D",
+      "legacyGlyphIdHex": "ED",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "downArrow",
+      "escape": "\\DA",
+      "pbWireCodeHex": "6E",
+      "legacyGlyphIdHex": "F7",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "rightArrow",
+      "escape": "\\RA",
+      "pbWireCodeHex": "6F",
+      "legacyGlyphIdHex": "F8",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "square",
+      "escape": "\\SQ",
+      "pbWireCodeHex": "72",
+      "legacyGlyphIdHex": "E1",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "dot",
+      "escape": "\\DT",
+      "pbWireCodeHex": "77",
+      "legacyGlyphIdHex": "EA",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    },
+    {
+      "id": "box",
+      "escape": "\\BX",
+      "pbWireCodeHex": "79",
+      "legacyGlyphIdHex": "E9",
+      "expressionSpellings": [],
+      "operationKind": null,
+      "stringAliases": []
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+> Task :compileKotlinIosSimulatorArm64 UP-TO-DATE
+> Task :iosSimulatorArm64ProcessResources NO-SOURCE
+> Task :iosSimulatorArm64MainKlibrary UP-TO-DATE
+> Task :compileTestKotlinIosSimulatorArm64 UP-TO-DATE
+> Task :validateLocalSwiftPMDependencies
+> Task :computeLocalPackageDependencyInputFiles UP-TO-DATE
+> Task :fingerprintSyntheticPackage UP-TO-DATE
+> Task :generateSyntheticLinkageSwiftPMImportProjectForCinteropsAndLdDump SKIPPED
+> Task :serializeSwiftPMDependenciesMetadataForLockFiles UP-TO-DATE
+> Task :ui:serializeSwiftPMDependenciesMetadataForLockFiles UP-TO-DATE
+> Task :generateUmbrellaPackageIdentifierBasedResolutionForDefault SKIPPED
+> Task :fetchUmbrellaPackageIdentifierForDefault SKIPPED
+> Task :syncPersistedPackageResolvedToSynthetic SKIPPED
+> Task :fetchSyntheticImportProjectPackages SKIPPED
+> Task :fingerprintXcodebuildIphonesimulator UP-TO-DATE
+> Task :dumpXcodebuildArgsIphonesimulator SKIPPED
+> Task :convertSyntheticImportProjectIntoDefFileIphonesimulator UP-TO-DATE
+> Task :linkReleaseTestIosSimulatorArm64
+> Task :iosSimulatorArm64ReleaseTest
+
+BUILD SUCCESSFUL in 29s
+13 actionable tasks: 4 executed, 9 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.0/userguide/configuration_cache_enabling.html

@@ -1,0 +1,77 @@
+{
+  "api" : "Apple GameController",
+  "physicalControllerCount" : 0,
+  "scope" : "Synthetic native snapshots, not physical controller operation",
+  "virtualSnapshotSamples" : [
+    {
+      "axes" : {
+        "LX" : 0,
+        "LY" : -0
+      },
+      "buttons" : {
+        "DOWN" : false,
+        "EAST" : false,
+        "LEFT" : false,
+        "RIGHT" : false,
+        "SOUTH" : false,
+        "UP" : false
+      }
+    },
+    {
+      "axes" : {
+        "LX" : 0,
+        "LY" : -0
+      },
+      "buttons" : {
+        "DOWN" : false,
+        "EAST" : false,
+        "LEFT" : true,
+        "RIGHT" : false,
+        "SOUTH" : true,
+        "UP" : false
+      }
+    },
+    {
+      "axes" : {
+        "LX" : 0.80000001192092896,
+        "LY" : -0.80000001192092896
+      },
+      "buttons" : {
+        "DOWN" : false,
+        "EAST" : false,
+        "LEFT" : false,
+        "RIGHT" : false,
+        "SOUTH" : false,
+        "UP" : false
+      }
+    },
+    {
+      "axes" : {
+        "LX" : 0.5,
+        "LY" : -0.80000001192092896
+      },
+      "buttons" : {
+        "DOWN" : false,
+        "EAST" : false,
+        "LEFT" : false,
+        "RIGHT" : false,
+        "SOUTH" : false,
+        "UP" : false
+      }
+    },
+    {
+      "axes" : {
+        "LX" : 0.30000001192092896,
+        "LY" : -0
+      },
+      "buttons" : {
+        "DOWN" : false,
+        "EAST" : false,
+        "LEFT" : false,
+        "RIGHT" : false,
+        "SOUTH" : false,
+        "UP" : false
+      }
+    }
+  ]
+}

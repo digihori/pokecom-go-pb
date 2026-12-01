@@ -1,0 +1,325 @@
+{
+  "profile": "pokecom2-normal-key-v1",
+  "sourceCommit": "9deb46a3c37c6cc2ae860cfc42df4297a4cf3988",
+  "prototypeSha256": "0fb5ce2b96d28d98b56c9fe9cc725408ab0671f5780c281fa33c3c8724b85379",
+  "keys": [
+    {
+      "id": "Q",
+      "legacyNormalCode": 81,
+      "normalLabel": "Q",
+      "priority": 7
+    },
+    {
+      "id": "W",
+      "legacyNormalCode": 87,
+      "normalLabel": "W",
+      "priority": 8
+    },
+    {
+      "id": "E",
+      "legacyNormalCode": 69,
+      "normalLabel": "E",
+      "priority": 9
+    },
+    {
+      "id": "R",
+      "legacyNormalCode": 82,
+      "normalLabel": "R",
+      "priority": 10
+    },
+    {
+      "id": "T",
+      "legacyNormalCode": 84,
+      "normalLabel": "T",
+      "priority": 11
+    },
+    {
+      "id": "Y",
+      "legacyNormalCode": 89,
+      "normalLabel": "Y",
+      "priority": 12
+    },
+    {
+      "id": "U",
+      "legacyNormalCode": 85,
+      "normalLabel": "U",
+      "priority": 13
+    },
+    {
+      "id": "I",
+      "legacyNormalCode": 73,
+      "normalLabel": "I",
+      "priority": 14
+    },
+    {
+      "id": "O",
+      "legacyNormalCode": 79,
+      "normalLabel": "O",
+      "priority": 15
+    },
+    {
+      "id": "P",
+      "legacyNormalCode": 80,
+      "normalLabel": "P",
+      "priority": 16
+    },
+    {
+      "id": "A",
+      "legacyNormalCode": 65,
+      "normalLabel": "A",
+      "priority": 17
+    },
+    {
+      "id": "S",
+      "legacyNormalCode": 83,
+      "normalLabel": "S",
+      "priority": 18
+    },
+    {
+      "id": "D",
+      "legacyNormalCode": 68,
+      "normalLabel": "D",
+      "priority": 19
+    },
+    {
+      "id": "F",
+      "legacyNormalCode": 70,
+      "normalLabel": "F",
+      "priority": 20
+    },
+    {
+      "id": "G",
+      "legacyNormalCode": 71,
+      "normalLabel": "G",
+      "priority": 21
+    },
+    {
+      "id": "H",
+      "legacyNormalCode": 72,
+      "normalLabel": "H",
+      "priority": 22
+    },
+    {
+      "id": "J",
+      "legacyNormalCode": 74,
+      "normalLabel": "J",
+      "priority": 23
+    },
+    {
+      "id": "K",
+      "legacyNormalCode": 75,
+      "normalLabel": "K",
+      "priority": 24
+    },
+    {
+      "id": "L",
+      "legacyNormalCode": 76,
+      "normalLabel": "L",
+      "priority": 25
+    },
+    {
+      "id": "ANS",
+      "legacyNormalCode": 25,
+      "normalLabel": "\\ANS",
+      "priority": 26
+    },
+    {
+      "id": "Z",
+      "legacyNormalCode": 90,
+      "normalLabel": "Z",
+      "priority": 27
+    },
+    {
+      "id": "X",
+      "legacyNormalCode": 88,
+      "normalLabel": "X",
+      "priority": 28
+    },
+    {
+      "id": "C",
+      "legacyNormalCode": 67,
+      "normalLabel": "C",
+      "priority": 29
+    },
+    {
+      "id": "V",
+      "legacyNormalCode": 86,
+      "normalLabel": "V",
+      "priority": 30
+    },
+    {
+      "id": "B",
+      "legacyNormalCode": 66,
+      "normalLabel": "B",
+      "priority": 31
+    },
+    {
+      "id": "N",
+      "legacyNormalCode": 78,
+      "normalLabel": "N",
+      "priority": 32
+    },
+    {
+      "id": "M",
+      "legacyNormalCode": 77,
+      "normalLabel": "M",
+      "priority": 33
+    },
+    {
+      "id": "SPC",
+      "legacyNormalCode": 32,
+      "normalLabel": " ",
+      "priority": 34
+    },
+    {
+      "id": "EQ",
+      "legacyNormalCode": 61,
+      "normalLabel": "=",
+      "priority": 35
+    },
+    {
+      "id": "EXP",
+      "legacyNormalCode": 240,
+      "normalLabel": "\\EX",
+      "priority": 36
+    },
+    {
+      "id": "0",
+      "legacyNormalCode": 48,
+      "normalLabel": "0",
+      "priority": 53
+    },
+    {
+      "id": "1",
+      "legacyNormalCode": 49,
+      "normalLabel": "1",
+      "priority": 49
+    },
+    {
+      "id": "2",
+      "legacyNormalCode": 50,
+      "normalLabel": "2",
+      "priority": 50
+    },
+    {
+      "id": "3",
+      "legacyNormalCode": 51,
+      "normalLabel": "3",
+      "priority": 51
+    },
+    {
+      "id": "4",
+      "legacyNormalCode": 52,
+      "normalLabel": "4",
+      "priority": 45
+    },
+    {
+      "id": "5",
+      "legacyNormalCode": 53,
+      "normalLabel": "5",
+      "priority": 46
+    },
+    {
+      "id": "6",
+      "legacyNormalCode": 54,
+      "normalLabel": "6",
+      "priority": 47
+    },
+    {
+      "id": "7",
+      "legacyNormalCode": 55,
+      "normalLabel": "7",
+      "priority": 41
+    },
+    {
+      "id": "8",
+      "legacyNormalCode": 56,
+      "normalLabel": "8",
+      "priority": 42
+    },
+    {
+      "id": "9",
+      "legacyNormalCode": 57,
+      "normalLabel": "9",
+      "priority": 43
+    },
+    {
+      "id": "DOT",
+      "legacyNormalCode": 46,
+      "normalLabel": ".",
+      "priority": 54
+    },
+    {
+      "id": "PLS",
+      "legacyNormalCode": 43,
+      "normalLabel": "+",
+      "priority": 52
+    },
+    {
+      "id": "MINUS",
+      "legacyNormalCode": 45,
+      "normalLabel": "-",
+      "priority": 48
+    },
+    {
+      "id": "MLT",
+      "legacyNormalCode": 42,
+      "normalLabel": "*",
+      "priority": 44
+    },
+    {
+      "id": "DIV",
+      "legacyNormalCode": 47,
+      "normalLabel": "/",
+      "priority": 40
+    },
+    {
+      "id": "AC",
+      "legacyNormalCode": 26,
+      "normalLabel": "\\AC",
+      "priority": 37
+    },
+    {
+      "id": "EXE",
+      "legacyNormalCode": 27,
+      "normalLabel": "\\EXE",
+      "priority": 55
+    },
+    {
+      "id": "STOP",
+      "legacyNormalCode": 28,
+      "normalLabel": "\\STOP",
+      "priority": 39
+    },
+    {
+      "id": "DEL",
+      "legacyNormalCode": 29,
+      "normalLabel": "\\DEL",
+      "priority": 38
+    },
+    {
+      "id": "LA",
+      "legacyNormalCode": 16,
+      "normalLabel": "\\DMY",
+      "priority": 4
+    },
+    {
+      "id": "RA",
+      "legacyNormalCode": 17,
+      "normalLabel": "\\DMY",
+      "priority": 5
+    },
+    {
+      "id": "DA",
+      "legacyNormalCode": 18,
+      "normalLabel": "\\DMY",
+      "priority": 0
+    },
+    {
+      "id": "UA",
+      "legacyNormalCode": 19,
+      "normalLabel": "\\DMY",
+      "priority": 1
+    }
+  ]
+}

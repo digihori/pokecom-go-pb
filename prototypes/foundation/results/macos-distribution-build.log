@@ -1,0 +1,130 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :ui:checkJvmMainComposeLibrariesCompatibility
+> Task :ui:kmpPartiallyResolvedDependenciesChecker
+> Task :ui:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ui:convertXmlValueResourcesForCommonMain NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForCommonMain NO-SOURCE
+> Task :ui:prepareComposeResourcesTaskForCommonMain NO-SOURCE
+> Task :ui:generateResourceAccessorsForCommonMain SKIPPED
+> Task :ui:convertXmlValueResourcesForJvmMain NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForJvmMain NO-SOURCE
+> Task :ui:prepareComposeResourcesTaskForJvmMain NO-SOURCE
+> Task :ui:generateResourceAccessorsForJvmMain SKIPPED
+> Task :ui:generateActualResourceCollectorsForJvmMain SKIPPED
+> Task :ui:generateComposeResClass SKIPPED
+> Task :ui:generateExpectResourceCollectorsForCommonMain SKIPPED
+> Task :ui:checkJvmTestComposeLibrariesCompatibility
+> Task :ui:convertXmlValueResourcesForCommonTest NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForCommonTest NO-SOURCE
+> Task :ui:prepareComposeResourcesTaskForCommonTest NO-SOURCE
+> Task :ui:generateResourceAccessorsForCommonTest SKIPPED
+> Task :ui:convertXmlValueResourcesForJvmTest NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForJvmTest NO-SOURCE
+> Task :ui:prepareComposeResourcesTaskForJvmTest NO-SOURCE
+> Task :ui:generateResourceAccessorsForJvmTest SKIPPED
+> Task :ui:assembleJvmMainResources UP-TO-DATE
+> Task :ui:jvmProcessResources UP-TO-DATE
+> Task :ui:processJvmMainResources SKIPPED
+> Task :ui:assembleJvmTestResources UP-TO-DATE
+> Task :ui:jvmTestProcessResources UP-TO-DATE
+> Task :ui:processJvmTestResources SKIPPED
+> Task :ui:checkRuntime UP-TO-DATE
+> Task :ui:createRuntimeImage UP-TO-DATE
+> Task :ui:prepareAppResources NO-SOURCE
+> Task :ui:unpackDefaultComposeDesktopJvmApplicationResources UP-TO-DATE
+> Task :compileKotlinJvm
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+> Task :ui:compileKotlinJvm
+> Task :ui:compileJvmMainJava NO-SOURCE
+> Task :ui:jvmMainClasses
+> Task :ui:jvmJar
+> Task :ui:compileTestKotlinJvm
+
+> Task :ui:createDistributable
+The distribution is written to $PROJECT_ROOT/prototypes/foundation/ui/build/compose/binaries/main/app
+
+> Task :ui:compileJvmTestJava NO-SOURCE
+> Task :ui:jvmTestClasses
+> Task :ui:jvmTest
+
+> Task :ui:proguardReleaseJars
+ProGuard, version 7.8.0
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/lifecycle-runtime-compose.kotlin_module]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/savedstate-compose.kotlin_module]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/runtime-saveable.kotlin_module]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/navigationevent-compose.kotlin_module]
+Note: duplicate definition of resource file [META-INF/androidx/navigationevent/navigationevent-compose/LICENSE.txt]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/runtime.kotlin_module]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: there were 59 duplicate class definitions.
+      (https://www.guardsquare.com/proguard/manual/troubleshooting#duplicateclass)
+
+> Task :ui:createReleaseDistributable
+The distribution is written to $PROJECT_ROOT/prototypes/foundation/ui/build/compose/binaries/main-release/app
+
+> Task :ui:packageDmg
+The distribution is written to $PROJECT_ROOT/prototypes/foundation/ui/build/compose/binaries/main/dmg/PBSessionProbe-1.0.0.dmg
+
+> Task :ui:packageReleaseDmg
+The distribution is written to $PROJECT_ROOT/prototypes/foundation/ui/build/compose/binaries/main-release/dmg/PBSessionProbe-1.0.0.dmg
+
+BUILD SUCCESSFUL in 1m 37s
+22 actionable tasks: 15 executed, 7 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.0/userguide/configuration_cache_enabling.html

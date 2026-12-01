@@ -1,0 +1,707 @@
+{
+  "basis": "Python Decimal sqrt/ln/log10/exp, 80/120 digits agree after 12-digit final rounding; not PB observations",
+  "vectors": [
+    {
+      "rounding": "HALF_UP",
+      "function": "SQR",
+      "input": "0",
+      "expected": "0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "SQR",
+      "input": "1",
+      "expected": "1"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "SQR",
+      "input": "2",
+      "expected": "1.41421356237"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "SQR",
+      "input": "0.01",
+      "expected": "0.1"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "SQR",
+      "input": "1E-99",
+      "expected": "3.16227766017E-50"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "SQR",
+      "input": "9.999999999E99",
+      "expected": "9.99999999950E+49"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "SQR",
+      "input": "123456789.987654321",
+      "expected": "11111.1111050"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "SQR",
+      "input": "0.999999999999999999999999999999999999999999999999",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LN",
+      "input": "1",
+      "expected": "0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LN",
+      "input": "2",
+      "expected": "0.693147180560"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LN",
+      "input": "10",
+      "expected": "2.30258509299"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LN",
+      "input": "0.1",
+      "expected": "-2.30258509299"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LN",
+      "input": "1E-99",
+      "expected": "-227.955924206"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LN",
+      "input": "9.999999999E99",
+      "expected": "230.258509299"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LN",
+      "input": "1.000000000001",
+      "expected": "1.00000000000E-12"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LN",
+      "input": "0.999999999999",
+      "expected": "-1.00000000000E-12"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LN",
+      "input": "1.0000000000000000000000000000000000000001",
+      "expected": "1.00000000000E-40"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LN",
+      "input": "0.999999999999999999999999999999999999999999999999",
+      "expected": "-1.00000000000E-48"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LN",
+      "input": "0.9",
+      "expected": "-0.105360515658"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LN",
+      "input": "1.1",
+      "expected": "0.0953101798043"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LOG",
+      "input": "1",
+      "expected": "0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LOG",
+      "input": "10",
+      "expected": "1"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LOG",
+      "input": "100",
+      "expected": "2"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LOG",
+      "input": "0.01",
+      "expected": "-2"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LOG",
+      "input": "2",
+      "expected": "0.301029995664"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LOG",
+      "input": "1E-99",
+      "expected": "-99"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LOG",
+      "input": "9.999999999E99",
+      "expected": "100.000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LOG",
+      "input": "1.0000000000000000000000000000000000000001",
+      "expected": "4.34294481903E-41"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "LOG",
+      "input": "0.999999999999999999999999999999999999999999999999",
+      "expected": "-4.34294481903E-49"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "EXP",
+      "input": "0",
+      "expected": "1"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "EXP",
+      "input": "1",
+      "expected": "2.71828182846"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "EXP",
+      "input": "-1",
+      "expected": "0.367879441171"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "EXP",
+      "input": "2",
+      "expected": "7.38905609893"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "EXP",
+      "input": "-2",
+      "expected": "0.135335283237"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "EXP",
+      "input": "230",
+      "expected": "7.72201849998E+99"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "EXP",
+      "input": "-230",
+      "expected": "1.29499819251E-100"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "EXP",
+      "input": "1E-20",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "EXP",
+      "input": "-1E-20",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "function": "EXP",
+      "input": "1.234567890123456789",
+      "expected": "3.43689308435"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "SQR",
+      "input": "0",
+      "expected": "0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "SQR",
+      "input": "1",
+      "expected": "1"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "SQR",
+      "input": "2",
+      "expected": "1.41421356237"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "SQR",
+      "input": "0.01",
+      "expected": "0.1"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "SQR",
+      "input": "1E-99",
+      "expected": "3.16227766017E-50"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "SQR",
+      "input": "9.999999999E99",
+      "expected": "9.99999999950E+49"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "SQR",
+      "input": "123456789.987654321",
+      "expected": "11111.1111050"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "SQR",
+      "input": "0.999999999999999999999999999999999999999999999999",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LN",
+      "input": "1",
+      "expected": "0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LN",
+      "input": "2",
+      "expected": "0.693147180560"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LN",
+      "input": "10",
+      "expected": "2.30258509299"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LN",
+      "input": "0.1",
+      "expected": "-2.30258509299"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LN",
+      "input": "1E-99",
+      "expected": "-227.955924206"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LN",
+      "input": "9.999999999E99",
+      "expected": "230.258509299"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LN",
+      "input": "1.000000000001",
+      "expected": "1.00000000000E-12"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LN",
+      "input": "0.999999999999",
+      "expected": "-1.00000000000E-12"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LN",
+      "input": "1.0000000000000000000000000000000000000001",
+      "expected": "1.00000000000E-40"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LN",
+      "input": "0.999999999999999999999999999999999999999999999999",
+      "expected": "-1.00000000000E-48"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LN",
+      "input": "0.9",
+      "expected": "-0.105360515658"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LN",
+      "input": "1.1",
+      "expected": "0.0953101798043"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LOG",
+      "input": "1",
+      "expected": "0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LOG",
+      "input": "10",
+      "expected": "1"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LOG",
+      "input": "100",
+      "expected": "2"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LOG",
+      "input": "0.01",
+      "expected": "-2"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LOG",
+      "input": "2",
+      "expected": "0.301029995664"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LOG",
+      "input": "1E-99",
+      "expected": "-99"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LOG",
+      "input": "9.999999999E99",
+      "expected": "100.000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LOG",
+      "input": "1.0000000000000000000000000000000000000001",
+      "expected": "4.34294481903E-41"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "LOG",
+      "input": "0.999999999999999999999999999999999999999999999999",
+      "expected": "-4.34294481903E-49"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "EXP",
+      "input": "0",
+      "expected": "1"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "EXP",
+      "input": "1",
+      "expected": "2.71828182846"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "EXP",
+      "input": "-1",
+      "expected": "0.367879441171"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "EXP",
+      "input": "2",
+      "expected": "7.38905609893"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "EXP",
+      "input": "-2",
+      "expected": "0.135335283237"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "EXP",
+      "input": "230",
+      "expected": "7.72201849998E+99"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "EXP",
+      "input": "-230",
+      "expected": "1.29499819251E-100"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "EXP",
+      "input": "1E-20",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "EXP",
+      "input": "-1E-20",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "function": "EXP",
+      "input": "1.234567890123456789",
+      "expected": "3.43689308435"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "SQR",
+      "input": "0",
+      "expected": "0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "SQR",
+      "input": "1",
+      "expected": "1"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "SQR",
+      "input": "2",
+      "expected": "1.41421356237"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "SQR",
+      "input": "0.01",
+      "expected": "0.1"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "SQR",
+      "input": "1E-99",
+      "expected": "3.16227766016E-50"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "SQR",
+      "input": "9.999999999E99",
+      "expected": "9.99999999949E+49"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "SQR",
+      "input": "123456789.987654321",
+      "expected": "11111.1111049"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "SQR",
+      "input": "0.999999999999999999999999999999999999999999999999",
+      "expected": "0.999999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LN",
+      "input": "1",
+      "expected": "0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LN",
+      "input": "2",
+      "expected": "0.693147180559"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LN",
+      "input": "10",
+      "expected": "2.30258509299"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LN",
+      "input": "0.1",
+      "expected": "-2.30258509299"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LN",
+      "input": "1E-99",
+      "expected": "-227.955924206"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LN",
+      "input": "9.999999999E99",
+      "expected": "230.258509299"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LN",
+      "input": "1.000000000001",
+      "expected": "9.99999999999E-13"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LN",
+      "input": "0.999999999999",
+      "expected": "-1.00000000000E-12"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LN",
+      "input": "1.0000000000000000000000000000000000000001",
+      "expected": "9.99999999999E-41"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LN",
+      "input": "0.999999999999999999999999999999999999999999999999",
+      "expected": "-1.00000000000E-48"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LN",
+      "input": "0.9",
+      "expected": "-0.105360515657"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LN",
+      "input": "1.1",
+      "expected": "0.0953101798043"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LOG",
+      "input": "1",
+      "expected": "0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LOG",
+      "input": "10",
+      "expected": "1"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LOG",
+      "input": "100",
+      "expected": "2"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LOG",
+      "input": "0.01",
+      "expected": "-2"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LOG",
+      "input": "2",
+      "expected": "0.301029995663"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LOG",
+      "input": "1E-99",
+      "expected": "-99"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LOG",
+      "input": "9.999999999E99",
+      "expected": "99.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LOG",
+      "input": "1.0000000000000000000000000000000000000001",
+      "expected": "4.34294481903E-41"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "LOG",
+      "input": "0.999999999999999999999999999999999999999999999999",
+      "expected": "-4.34294481903E-49"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "EXP",
+      "input": "0",
+      "expected": "1"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "EXP",
+      "input": "1",
+      "expected": "2.71828182845"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "EXP",
+      "input": "-1",
+      "expected": "0.367879441171"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "EXP",
+      "input": "2",
+      "expected": "7.38905609893"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "EXP",
+      "input": "-2",
+      "expected": "0.135335283236"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "EXP",
+      "input": "230",
+      "expected": "7.72201849998E+99"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "EXP",
+      "input": "-230",
+      "expected": "1.29499819250E-100"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "EXP",
+      "input": "1E-20",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "EXP",
+      "input": "-1E-20",
+      "expected": "0.999999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "function": "EXP",
+      "input": "1.234567890123456789",
+      "expected": "3.43689308434"
+    }
+  ]
+}

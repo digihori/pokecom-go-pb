@@ -1,0 +1,48 @@
+Starting a Gradle Daemon, 2 busy Daemons could not be reused, use --status for details
+
+> Configure project :ui
+w: file://$PROJECT_ROOT/prototypes/foundation/ui/build.gradle.kts:14:36: 'val runtime: String' is deprecated. Specify dependency directly.
+w: file://$PROJECT_ROOT/prototypes/foundation/ui/build.gradle.kts:15:36: 'val foundation: String' is deprecated. Specify dependency directly.
+w: file://$PROJECT_ROOT/prototypes/foundation/ui/build.gradle.kts:16:36: 'val material3: String' is deprecated. Specify dependency directly.
+w: file://$PROJECT_ROOT/prototypes/foundation/ui/build.gradle.kts:17:36: 'val ui: String' is deprecated. Specify dependency directly.
+
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlinJvm UP-TO-DATE
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmMainClasses UP-TO-DATE
+> Task :jvmJar UP-TO-DATE
+> Task :ui:checkRuntime UP-TO-DATE
+> Task :ui:createRuntimeImage UP-TO-DATE
+> Task :ui:checkJvmMainComposeLibrariesCompatibility
+> Task :ui:kmpPartiallyResolvedDependenciesChecker
+> Task :ui:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ui:convertXmlValueResourcesForCommonMain NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForCommonMain NO-SOURCE
+> Task :ui:prepareComposeResourcesTaskForCommonMain NO-SOURCE
+> Task :ui:generateResourceAccessorsForCommonMain SKIPPED
+> Task :ui:convertXmlValueResourcesForJvmMain NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForJvmMain NO-SOURCE
+> Task :ui:prepareComposeResourcesTaskForJvmMain NO-SOURCE
+> Task :ui:generateResourceAccessorsForJvmMain SKIPPED
+> Task :ui:generateActualResourceCollectorsForJvmMain SKIPPED
+> Task :ui:generateComposeResClass SKIPPED
+> Task :ui:generateExpectResourceCollectorsForCommonMain SKIPPED
+> Task :ui:compileKotlinJvm UP-TO-DATE
+> Task :ui:compileJvmMainJava NO-SOURCE
+> Task :ui:assembleJvmMainResources UP-TO-DATE
+> Task :ui:jvmProcessResources UP-TO-DATE
+> Task :ui:processJvmMainResources SKIPPED
+> Task :ui:jvmMainClasses UP-TO-DATE
+> Task :ui:jvmJar UP-TO-DATE
+> Task :ui:prepareAppResources NO-SOURCE
+> Task :ui:unpackDefaultComposeDesktopJvmApplicationResources UP-TO-DATE
+
+> Task :ui:createDistributable
+The distribution is written to $PROJECT_ROOT/prototypes/foundation/ui/build/compose/binaries/main/app
+
+BUILD SUCCESSFUL in 21s
+13 actionable tasks: 4 executed, 9 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.0/userguide/configuration_cache_enabling.html

@@ -1,0 +1,386 @@
+{
+  "date": "2026-11-29",
+  "status": "Stages 1–4 technical evaluation performed; not complete PB compatibility",
+  "kotlin": "2.4.21",
+  "gradle": "9.5.0",
+  "xcode": "27.2 (27B52)",
+  "targets": {
+    "jvmTest": {
+      "totals": {
+        "tests": 47,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "suite": "BasicProbeTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "BasicSessionProbeTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "CandidateArithmeticOracleTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "CandidateArithmeticVectorsTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "ExactDivisionProbeTest[jvm]",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "ExactDivisionVectorsTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "MathDoubleBaselineProbeTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "MathFunctionsProbeTest[jvm]",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "NumberPolicyProbeTest[jvm]",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "ProbeGlyphsTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "ProgramMemoryProbeTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "SessionProbeTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "SymbolBoundaryProbeTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "SymbolIntegrationProbeTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "iosSimulatorArm64Test": {
+      "totals": {
+        "tests": 45,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.BasicProbeTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.BasicSessionProbeTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.CandidateArithmeticVectorsTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.ExactDivisionProbeTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.ExactDivisionVectorsTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.MathFunctionsProbeTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.NumberPolicyProbeTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.ProbeGlyphsTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.ProgramMemoryProbeTest",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.SessionProbeTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.SymbolBoundaryProbeTest",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.SymbolIntegrationProbeTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "iosSimulatorArm64ReleaseTest": {
+      "totals": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "suite": "iosSimulatorArm64ReleaseTest.pb.evaluation.MathFunctionsProbeTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    }
+  },
+  "math": {
+    "referenceVectors": 128,
+    "oracle": "mpmath 1.3.0 at 80/120 digits, rounded to 12 significant HALF_UP using Decimal",
+    "workPrecisions": [
+      36,
+      48
+    ],
+    "measurements": [
+      {
+        "target": "jvmTest",
+        "precision": 36,
+        "cases": 128,
+        "elapsedMs": 417,
+        "maximumMicrosByFunction": {
+          "SQR": 1730,
+          "LN": 28066,
+          "LOG": 14311,
+          "EXP": 1551,
+          "SIN": 9607,
+          "COS": 2363,
+          "TAN": 4556,
+          "ASN": 3097,
+          "ACS": 3442,
+          "ATN": 2856,
+          "POW": 10662
+        }
+      },
+      {
+        "target": "jvmTest",
+        "precision": 48,
+        "cases": 128,
+        "elapsedMs": 488,
+        "maximumMicrosByFunction": {
+          "SQR": 1419,
+          "LN": 14255,
+          "LOG": 14847,
+          "EXP": 3732,
+          "SIN": 1826,
+          "COS": 1791,
+          "TAN": 4598,
+          "ASN": 16328,
+          "ACS": 5573,
+          "ATN": 6214,
+          "POW": 14968
+        }
+      },
+      {
+        "target": "iosSimulatorArm64Test",
+        "precision": 36,
+        "cases": 128,
+        "elapsedMs": 15095,
+        "maximumMicrosByFunction": {
+          "SQR": 40791,
+          "LN": 436321,
+          "LOG": 480461,
+          "EXP": 93317,
+          "SIN": 72332,
+          "COS": 70804,
+          "TAN": 148521,
+          "ASN": 153664,
+          "ACS": 165785,
+          "ATN": 180583,
+          "POW": 496001
+        }
+      },
+      {
+        "target": "iosSimulatorArm64Test",
+        "precision": 48,
+        "cases": 128,
+        "elapsedMs": 29922,
+        "maximumMicrosByFunction": {
+          "SQR": 83212,
+          "LN": 893148,
+          "LOG": 899839,
+          "EXP": 196388,
+          "SIN": 116445,
+          "COS": 121091,
+          "TAN": 268222,
+          "ASN": 324848,
+          "ACS": 331965,
+          "ATN": 347585,
+          "POW": 1021866
+        }
+      },
+      {
+        "target": "iosSimulatorArm64ReleaseTest",
+        "precision": 36,
+        "cases": 128,
+        "elapsedMs": 579,
+        "maximumMicrosByFunction": {
+          "SQR": 1765,
+          "LN": 17554,
+          "LOG": 17782,
+          "EXP": 3384,
+          "SIN": 2666,
+          "COS": 2646,
+          "TAN": 5478,
+          "ASN": 5883,
+          "ACS": 6201,
+          "ATN": 5582,
+          "POW": 19499
+        }
+      },
+      {
+        "target": "iosSimulatorArm64ReleaseTest",
+        "precision": 48,
+        "cases": 128,
+        "elapsedMs": 1169,
+        "maximumMicrosByFunction": {
+          "SQR": 3310,
+          "LN": 35106,
+          "LOG": 35551,
+          "EXP": 7435,
+          "SIN": 4507,
+          "COS": 4674,
+          "TAN": 10232,
+          "ASN": 12392,
+          "ACS": 13295,
+          "ATN": 13500,
+          "POW": 40134
+        }
+      }
+    ],
+    "naiveDoubleBaseline": "PB_DOUBLE_BASELINE cases=128 mismatches=18"
+  },
+  "memory": {
+    "referenceCases": 16,
+    "allThreeAgree": 13,
+    "disagreements": [
+      {
+        "body": "PRINTMID(1,2)",
+        "probe": 6,
+        "legacy": 6,
+        "perl": 9
+      },
+      {
+        "body": "FORI=1TO3:NEXTI",
+        "probe": 9,
+        "legacy": 9,
+        "perl": 10
+      },
+      {
+        "body": "IFA\\NEBTHEN20",
+        "probe": 7,
+        "legacy": 10,
+        "perl": 10
+      }
+    ],
+    "physicalDeviceReadout": "not verified"
+  },
+  "uiCompile": [
+    "JVM",
+    "iOS Simulator arm64"
+  ],
+  "iosPhysicalDevice": "on hold",
+  "android": "not rerun",
+  "knownBaselineDivisionFailures": "excluded by explicit suite selection",
+  "totalTests": 94
+}

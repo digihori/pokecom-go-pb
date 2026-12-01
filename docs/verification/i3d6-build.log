@@ -1,0 +1,141 @@
+> Task :desktop-app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :desktop-app:convertXmlValueResourcesForMain NO-SOURCE
+> Task :desktop-app:copyNonXmlValueResourcesForMain NO-SOURCE
+> Task :desktop-app:prepareComposeResourcesTaskForMain NO-SOURCE
+> Task :desktop-app:generateResourceAccessorsForMain SKIPPED
+> Task :desktop-app:generateActualResourceCollectorsForMain SKIPPED
+> Task :desktop-app:generateComposeResClass SKIPPED
+> Task :pb-core:kmpPartiallyResolvedDependenciesChecker
+> Task :pb-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pb-core:jvmProcessResources NO-SOURCE
+> Task :pb-core:processJvmMainResources SKIPPED
+> Task :pb-session:kmpPartiallyResolvedDependenciesChecker
+> Task :pb-session:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pb-session:jvmProcessResources NO-SOURCE
+> Task :pb-session:processJvmMainResources SKIPPED
+> Task :desktop-app:assembleMainResources UP-TO-DATE
+> Task :desktop-app:processResources UP-TO-DATE
+> Task :desktop-app:convertXmlValueResourcesForTest NO-SOURCE
+> Task :desktop-app:copyNonXmlValueResourcesForTest NO-SOURCE
+> Task :desktop-app:prepareComposeResourcesTaskForTest NO-SOURCE
+> Task :desktop-app:generateResourceAccessorsForTest SKIPPED
+> Task :desktop-app:assembleTestResources UP-TO-DATE
+> Task :desktop-app:processTestResources UP-TO-DATE
+> Task :pb-core:jvmTestProcessResources NO-SOURCE
+> Task :pb-core:processJvmTestResources SKIPPED
+> Task :pb-session:jvmTestProcessResources NO-SOURCE
+> Task :pb-session:processJvmTestResources SKIPPED
+> Task :desktop-app:checkRuntime UP-TO-DATE
+> Task :desktop-app:createRuntimeImage UP-TO-DATE
+> Task :desktop-app:prepareAppResources NO-SOURCE
+> Task :desktop-app:unpackDefaultComposeDesktopJvmApplicationResources UP-TO-DATE
+
+> Task :pb-core:compileKotlinJvm
+w: file://$PROJECT/pb-core/src/commonMain/kotlin/org/digihori/pb/core/StringExpressions.kt:58:74 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Expression'.
+
+> Task :pb-core:compileJvmMainJava NO-SOURCE
+> Task :pb-core:jvmMainClasses
+> Task :pb-core:jvmJar
+> Task :pb-session:compileKotlinJvm
+> Task :pb-session:compileJvmMainJava NO-SOURCE
+> Task :pb-session:jvmMainClasses
+> Task :pb-session:jvmJar
+
+> Task :pb-core:compileTestKotlinJvm
+w: file://$PROJECT/pb-core/src/commonTest/kotlin/org/digihori/pb/core/TranscendentalTest.kt:33:52 Unnecessary non-null assertion (!!) on a non-null receiver of type 'CompiledProgram'.
+
+> Task :pb-core:compileJvmTestJava NO-SOURCE
+> Task :pb-core:jvmTestClasses
+
+> Task :pb-session:compileTestKotlinJvm
+w: file://$PROJECT/pb-session/src/commonTest/kotlin/org/digihori/pb/session/NumberSessionTest.kt:21:54 Unnecessary safe call on a non-null receiver of type 'FormattedNumber'.
+
+> Task :desktop-app:compileKotlin
+> Task :pb-core:jvmTest
+> Task :desktop-app:compileJava NO-SOURCE
+> Task :desktop-app:classes UP-TO-DATE
+> Task :desktop-app:jar
+> Task :pb-session:compileJvmTestJava NO-SOURCE
+> Task :pb-session:jvmTestClasses
+> Task :desktop-app:compileTestKotlin
+> Task :pb-session:jvmTest
+> Task :desktop-app:compileTestJava NO-SOURCE
+> Task :desktop-app:testClasses UP-TO-DATE
+> Task :desktop-app:test
+> Task :verify
+
+> Task :desktop-app:createDistributable
+The distribution is written to $PROJECT/desktop-app/build/compose/binaries/main/app
+
+> Task :desktop-app:proguardReleaseJars
+ProGuard, version 7.8.0
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/savedstate-compose.kotlin_module]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/navigationevent-compose.kotlin_module]
+Note: duplicate definition of resource file [META-INF/androidx/navigationevent/navigationevent-compose/LICENSE.txt]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/runtime-saveable.kotlin_module]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/lifecycle-runtime-compose.kotlin_module]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/runtime.kotlin_module]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: duplicate definition of resource file [META-INF/MANIFEST.MF]
+Note: there were 59 duplicate class definitions.
+      (https://www.guardsquare.com/proguard/manual/troubleshooting#duplicateclass)
+
+> Task :desktop-app:createReleaseDistributable
+The distribution is written to $PROJECT/desktop-app/build/compose/binaries/main-release/app
+
+[Incubating] Problems report is available at: file://$PROJECT/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 1m 4s
+24 actionable tasks: 17 executed, 7 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.0/userguide/configuration_cache_enabling.html

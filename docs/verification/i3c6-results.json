@@ -1,0 +1,105 @@
+{
+  "stage": "I3-c6",
+  "date": "2026-11-30",
+  "tests": {
+    "pb-core": {
+      "tests": 78,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "pb-session": {
+      "tests": 32,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "desktop-app": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "referenceVectors": 15,
+  "build": "BUILD SUCCESSFUL",
+  "macOS": {
+    "normal": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "subroutineWindowCycles": 5,
+        "controlFlowChecked": true,
+        "forLoopsChecked": true,
+        "numberDisplayChecked": true,
+        "basicMathChecked": true,
+        "transcendentalsChecked": true,
+        "trigonometryChecked": true,
+        "roundRandomChecked": true,
+        "randomWindowCycles": 5,
+        "angleWindowCycles": 5,
+        "forWindowCycles": 5,
+        "decimalResult": "4.6",
+        "reloadedResult": "5.2",
+        "frozenSource": true,
+        "externalEditProtected": true,
+        "javaHome": "$APP/Contents/runtime/Contents/Home"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_SOURCE_CHECK {\"passed\":true,\"windowCycles\":5,\"subroutineWindowCycles\":5,\"controlFlowChecked\":true,\"forLoopsChecked\":true,\"numberDisplayChecked\":true,\"basicMathChecked\":true,\"transcendentalsChecked\":true,\"trigonometryChecked\":true,\"roundRandomChecked\":true,\"randomWindowCycles\":5,\"angleWindowCycles\":5,\"forWindowCycles\":5,\"decimalResult\":\"4.6\",\"reloadedResult\":\"5.2\",\"frozenSource\":true,\"externalEditProtected\":true,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    },
+    "release": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "subroutineWindowCycles": 5,
+        "controlFlowChecked": true,
+        "forLoopsChecked": true,
+        "numberDisplayChecked": true,
+        "basicMathChecked": true,
+        "transcendentalsChecked": true,
+        "trigonometryChecked": true,
+        "roundRandomChecked": true,
+        "randomWindowCycles": 5,
+        "angleWindowCycles": 5,
+        "forWindowCycles": 5,
+        "decimalResult": "4.6",
+        "reloadedResult": "5.2",
+        "frozenSource": true,
+        "externalEditProtected": true,
+        "javaHome": "$APP/Contents/runtime/Contents/Home"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_SOURCE_CHECK {\"passed\":true,\"windowCycles\":5,\"subroutineWindowCycles\":5,\"controlFlowChecked\":true,\"forLoopsChecked\":true,\"numberDisplayChecked\":true,\"basicMathChecked\":true,\"transcendentalsChecked\":true,\"trigonometryChecked\":true,\"roundRandomChecked\":true,\"randomWindowCycles\":5,\"angleWindowCycles\":5,\"forWindowCycles\":5,\"decimalResult\":\"4.6\",\"reloadedResult\":\"5.2\",\"frozenSource\":true,\"externalEditProtected\":true,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    }
+  },
+  "sourceSha256": {
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/BasicDecimalMath.kt": "91b4c741084902a35663c23bc300ce385db37fd7b3ca8846b3afca047d636358",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/DecimalTranscendentals.kt": "ad5135367a480543bdbed002645bc603fe92ad6a6726a95342b5f2264f499f36",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/BasicMathTest.kt": "8e19c0bd75647938960b09a028c15335e1b57f3c7ac38a1b611284cb577ca337",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/RealPowerTest.kt": "d58f770459bf20bbbd11bd2f786aef86887ff0c0d0eb269ff93bfcecf48ba003",
+    "pb-session/src/commonTest/kotlin/org/digihori/pb/session/BasicMathSessionTest.kt": "830f7029a6587c859207f513a661245f8cab789b882ba29401a67f6a7cfc491d",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/BasicMathAcceptance.kt": "c3c0a4d7f0b7d89494bc3abe32df6edc1d0b0e2899c723f0ee04f7ab1e1f767a",
+    "tools/generate_real_power_vectors.py": "ce64e1d8fd7a688cbdfcc0600461a3d5f5803715352ac958a21f81af42670e40",
+    "docs/verification/i3c6-real-power-vectors.json": "a5f98162a057f10efb2073b08d6b002f9e19417c1c8daca914ac6ecec59a11ba"
+  },
+  "limitations": [
+    "PB rounding/domain/range behavior not physically verified",
+    "No manual UI/keyboard test",
+    "macOS minimum version and Intel not tested",
+    "Developer signing/notarization not tested",
+    "Windows/Linux/Android/iOS not retested for this stage"
+  ]
+}

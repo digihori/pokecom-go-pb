@@ -1,0 +1,471 @@
+{
+  "profile": "pb100-published-character-order-v1",
+  "source": "https://digihori.jimdofree.com/index/cassette-io-casio/",
+  "image": "pb100-character-codes.png",
+  "checked": "2026-12-01",
+  "imageSha256": "f752c6f69786fb9b563620900de2d3bc15291f94833a976e81e0aacf65374dd6",
+  "pbsaveaSha256": "2910bc57e970e00fec95c017aafeda8416ad85390f0ebcfd7f6aa2755a26394f",
+  "notes": [
+    "Published character table cross-checked with the archived pbsavea v0.5 0x00-0x7f table; blank cells omitted",
+    "PB code order is comparison metadata, not application character identity, font ID, or a WAV serializer",
+    "^ is the existing UP_ARROW alias, not an extra PB code"
+  ],
+  "characters": [
+    {
+      "pbCodeHex": "00",
+      "text": " "
+    },
+    {
+      "pbCodeHex": "01",
+      "text": "+"
+    },
+    {
+      "pbCodeHex": "02",
+      "text": "-"
+    },
+    {
+      "pbCodeHex": "03",
+      "text": "*"
+    },
+    {
+      "pbCodeHex": "04",
+      "text": "/"
+    },
+    {
+      "pbCodeHex": "05",
+      "text": "\\UA"
+    },
+    {
+      "pbCodeHex": "06",
+      "text": "!"
+    },
+    {
+      "pbCodeHex": "07",
+      "text": "\""
+    },
+    {
+      "pbCodeHex": "08",
+      "text": "#"
+    },
+    {
+      "pbCodeHex": "09",
+      "text": "$"
+    },
+    {
+      "pbCodeHex": "0A",
+      "text": ">"
+    },
+    {
+      "pbCodeHex": "0B",
+      "text": "\\GE"
+    },
+    {
+      "pbCodeHex": "0C",
+      "text": "="
+    },
+    {
+      "pbCodeHex": "0D",
+      "text": "\\LE"
+    },
+    {
+      "pbCodeHex": "0E",
+      "text": "<"
+    },
+    {
+      "pbCodeHex": "0F",
+      "text": "\\NE"
+    },
+    {
+      "pbCodeHex": "10",
+      "text": "0"
+    },
+    {
+      "pbCodeHex": "11",
+      "text": "1"
+    },
+    {
+      "pbCodeHex": "12",
+      "text": "2"
+    },
+    {
+      "pbCodeHex": "13",
+      "text": "3"
+    },
+    {
+      "pbCodeHex": "14",
+      "text": "4"
+    },
+    {
+      "pbCodeHex": "15",
+      "text": "5"
+    },
+    {
+      "pbCodeHex": "16",
+      "text": "6"
+    },
+    {
+      "pbCodeHex": "17",
+      "text": "7"
+    },
+    {
+      "pbCodeHex": "18",
+      "text": "8"
+    },
+    {
+      "pbCodeHex": "19",
+      "text": "9"
+    },
+    {
+      "pbCodeHex": "1A",
+      "text": "."
+    },
+    {
+      "pbCodeHex": "1B",
+      "text": "\\PI"
+    },
+    {
+      "pbCodeHex": "1C",
+      "text": ")"
+    },
+    {
+      "pbCodeHex": "1D",
+      "text": "("
+    },
+    {
+      "pbCodeHex": "1E",
+      "text": "\\EM"
+    },
+    {
+      "pbCodeHex": "1F",
+      "text": "\\EX"
+    },
+    {
+      "pbCodeHex": "20",
+      "text": "A"
+    },
+    {
+      "pbCodeHex": "21",
+      "text": "B"
+    },
+    {
+      "pbCodeHex": "22",
+      "text": "C"
+    },
+    {
+      "pbCodeHex": "23",
+      "text": "D"
+    },
+    {
+      "pbCodeHex": "24",
+      "text": "E"
+    },
+    {
+      "pbCodeHex": "25",
+      "text": "F"
+    },
+    {
+      "pbCodeHex": "26",
+      "text": "G"
+    },
+    {
+      "pbCodeHex": "27",
+      "text": "H"
+    },
+    {
+      "pbCodeHex": "28",
+      "text": "I"
+    },
+    {
+      "pbCodeHex": "29",
+      "text": "J"
+    },
+    {
+      "pbCodeHex": "2A",
+      "text": "K"
+    },
+    {
+      "pbCodeHex": "2B",
+      "text": "L"
+    },
+    {
+      "pbCodeHex": "2C",
+      "text": "M"
+    },
+    {
+      "pbCodeHex": "2D",
+      "text": "N"
+    },
+    {
+      "pbCodeHex": "2E",
+      "text": "O"
+    },
+    {
+      "pbCodeHex": "2F",
+      "text": "P"
+    },
+    {
+      "pbCodeHex": "30",
+      "text": "Q"
+    },
+    {
+      "pbCodeHex": "31",
+      "text": "R"
+    },
+    {
+      "pbCodeHex": "32",
+      "text": "S"
+    },
+    {
+      "pbCodeHex": "33",
+      "text": "T"
+    },
+    {
+      "pbCodeHex": "34",
+      "text": "U"
+    },
+    {
+      "pbCodeHex": "35",
+      "text": "V"
+    },
+    {
+      "pbCodeHex": "36",
+      "text": "W"
+    },
+    {
+      "pbCodeHex": "37",
+      "text": "X"
+    },
+    {
+      "pbCodeHex": "38",
+      "text": "Y"
+    },
+    {
+      "pbCodeHex": "39",
+      "text": "Z"
+    },
+    {
+      "pbCodeHex": "40",
+      "text": "a"
+    },
+    {
+      "pbCodeHex": "41",
+      "text": "b"
+    },
+    {
+      "pbCodeHex": "42",
+      "text": "c"
+    },
+    {
+      "pbCodeHex": "43",
+      "text": "d"
+    },
+    {
+      "pbCodeHex": "44",
+      "text": "e"
+    },
+    {
+      "pbCodeHex": "45",
+      "text": "f"
+    },
+    {
+      "pbCodeHex": "46",
+      "text": "g"
+    },
+    {
+      "pbCodeHex": "47",
+      "text": "h"
+    },
+    {
+      "pbCodeHex": "48",
+      "text": "i"
+    },
+    {
+      "pbCodeHex": "49",
+      "text": "j"
+    },
+    {
+      "pbCodeHex": "4A",
+      "text": "k"
+    },
+    {
+      "pbCodeHex": "4B",
+      "text": "l"
+    },
+    {
+      "pbCodeHex": "4C",
+      "text": "m"
+    },
+    {
+      "pbCodeHex": "4D",
+      "text": "n"
+    },
+    {
+      "pbCodeHex": "4E",
+      "text": "o"
+    },
+    {
+      "pbCodeHex": "4F",
+      "text": "p"
+    },
+    {
+      "pbCodeHex": "50",
+      "text": "q"
+    },
+    {
+      "pbCodeHex": "51",
+      "text": "r"
+    },
+    {
+      "pbCodeHex": "52",
+      "text": "s"
+    },
+    {
+      "pbCodeHex": "53",
+      "text": "t"
+    },
+    {
+      "pbCodeHex": "54",
+      "text": "u"
+    },
+    {
+      "pbCodeHex": "55",
+      "text": "v"
+    },
+    {
+      "pbCodeHex": "56",
+      "text": "w"
+    },
+    {
+      "pbCodeHex": "57",
+      "text": "x"
+    },
+    {
+      "pbCodeHex": "58",
+      "text": "y"
+    },
+    {
+      "pbCodeHex": "59",
+      "text": "z"
+    },
+    {
+      "pbCodeHex": "5C",
+      "text": "?"
+    },
+    {
+      "pbCodeHex": "5D",
+      "text": ","
+    },
+    {
+      "pbCodeHex": "5E",
+      "text": ";"
+    },
+    {
+      "pbCodeHex": "5F",
+      "text": ":"
+    },
+    {
+      "pbCodeHex": "60",
+      "text": "\\CI"
+    },
+    {
+      "pbCodeHex": "61",
+      "text": "\\SG"
+    },
+    {
+      "pbCodeHex": "62",
+      "text": "\\DG"
+    },
+    {
+      "pbCodeHex": "63",
+      "text": "\\TR"
+    },
+    {
+      "pbCodeHex": "64",
+      "text": "@"
+    },
+    {
+      "pbCodeHex": "65",
+      "text": "\\CR"
+    },
+    {
+      "pbCodeHex": "66",
+      "text": "\\DV"
+    },
+    {
+      "pbCodeHex": "67",
+      "text": "\\SP"
+    },
+    {
+      "pbCodeHex": "68",
+      "text": "\\LA"
+    },
+    {
+      "pbCodeHex": "69",
+      "text": "\\HT"
+    },
+    {
+      "pbCodeHex": "6A",
+      "text": "\\DI"
+    },
+    {
+      "pbCodeHex": "6B",
+      "text": "\\CL"
+    },
+    {
+      "pbCodeHex": "6C",
+      "text": "\\MU"
+    },
+    {
+      "pbCodeHex": "6D",
+      "text": "\\OM"
+    },
+    {
+      "pbCodeHex": "6E",
+      "text": "\\DA"
+    },
+    {
+      "pbCodeHex": "6F",
+      "text": "\\RA"
+    },
+    {
+      "pbCodeHex": "70",
+      "text": "%"
+    },
+    {
+      "pbCodeHex": "71",
+      "text": "\\"
+    },
+    {
+      "pbCodeHex": "72",
+      "text": "\\SQ"
+    },
+    {
+      "pbCodeHex": "73",
+      "text": "["
+    },
+    {
+      "pbCodeHex": "74",
+      "text": "&"
+    },
+    {
+      "pbCodeHex": "75",
+      "text": "_"
+    },
+    {
+      "pbCodeHex": "76",
+      "text": "'"
+    },
+    {
+      "pbCodeHex": "77",
+      "text": "\\DT"
+    },
+    {
+      "pbCodeHex": "78",
+      "text": "]"
+    },
+    {
+      "pbCodeHex": "79",
+      "text": "\\BX"
+    }
+  ]
+}

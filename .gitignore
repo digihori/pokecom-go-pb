@@ -4,3 +4,6 @@
 .gradle/
 .kotlin/
 **/build/
+
+# Machine-local Android SDK configuration
+local.properties

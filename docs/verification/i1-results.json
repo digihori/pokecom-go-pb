@@ -1,0 +1,148 @@
+{
+  "date": "2026-11-29",
+  "stage": "I1 product foundation",
+  "host": "macOS 27.2.1 arm64",
+  "build": {
+    "kotlin": "2.4.21",
+    "compose": "1.12.2",
+    "gradle": "9.5.0",
+    "jdk": "JBR 21.0.11",
+    "androidSdkEnvironment": "ANDROID_HOME and ANDROID_SDK_ROOT unset for the checkout build"
+  },
+  "tests": {
+    "core": {
+      "totals": {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "CoreContractTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "session": {
+      "totals": {
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "ExecutionSessionTest[jvm]",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "desktop": {
+      "totals": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "org.digihori.pb.desktop.AtelierFlowTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    }
+  },
+  "assetCheck": {
+    "fixedPatterns": 115,
+    "symbolReferences": 25,
+    "rawPatternsUnchanged": true
+  },
+  "distribution": {
+    "normal": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "inputPreserved": true,
+        "value": "2.50",
+        "glyphs": 115,
+        "javaHome": "$APP/Contents/runtime/Contents/Home",
+        "arch": "aarch64",
+        "javaRuntime": "21.0.11+10-b1163.116"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_FOUNDATION_CHECK {\"passed\":true,\"windowCycles\":5,\"inputPreserved\":true,\"value\":\"2.50\",\"glyphs\":115,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\",\"arch\":\"aarch64\",\"javaRuntime\":\"21.0.11+10-b1163.116\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    },
+    "release": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "inputPreserved": true,
+        "value": "2.50",
+        "glyphs": 115,
+        "javaHome": "$APP/Contents/runtime/Contents/Home",
+        "arch": "aarch64",
+        "javaRuntime": "21.0.11+10-b1163.116"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_FOUNDATION_CHECK {\"passed\":true,\"windowCycles\":5,\"inputPreserved\":true,\"value\":\"2.50\",\"glyphs\":115,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\",\"arch\":\"aarch64\",\"javaRuntime\":\"21.0.11+10-b1163.116\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    }
+  },
+  "sourceSha256": {
+    ".gitattributes": "e3e527b96c2dd2d9af3f687cf9488ca12a509881df73ec4156e38cc1bb3d59ce",
+    "build.gradle.kts": "42075ce389370f9f7f4f9073199bad04be2a066cded61e8df6ab0f56afab8476",
+    "desktop-app/build.gradle.kts": "ccbf1af6a2e3ad1c6bcef9d2e1729727b57e3477d7065f8e61ce6e5cee880b66",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/AtelierView.kt": "4dc6fc9132d2bc28cf918ad7a6ff25fcff532ea0853fbbd631e6c305df644732",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/FoundationSample.kt": "4409271eac38701007feda9f330f0c4f29100f38096d2e865e0ebd675b25b78e",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/Main.kt": "159e27d22ba32245ac9951d3eb0bc157aabbd8a92d7be8013800130fa2560dfd",
+    "desktop-app/src/test/kotlin/org/digihori/pb/desktop/AtelierFlowTest.kt": "4d0e5d3245a8ee33fd7309873016378a27d97ff8711eab8f5f8daaced08049d3",
+    "gradle.properties": "485ebed4f236eee3a6ad1ab8edbe2239c0caf75e695266c0591c52d481930ec5",
+    "gradle/libs.versions.toml": "3d2454853fbf29460eb7b00f330f76f0d7250ed3f47d30a6cc8b2c149d89d455",
+    "gradle/wrapper/gradle-wrapper.jar": "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7",
+    "gradle/wrapper/gradle-wrapper.properties": "14f17bc948b8cf06dd812ae30cf56da5118e129156bd059a74de37fe0524e36f",
+    "gradlew": "ab5c0cad16305af2e619c159c1f58dd68d07fab9c11e36701e109c0277407f7a",
+    "gradlew.bat": "475c4f08cd57cf2faa819e7f36d72aa93f0ad646ea23a8f7fa3ef54dee1cbc52",
+    "pb-core/build.gradle.kts": "7c22025014ab9762182110c697e5822167bef4dc0d77f6d5b87973ad61434db3",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/DecimalValue.kt": "8ea83d406a526c2d455ab3adaf62c05aa698ab6cb606cd7889fbd6cf2a177e65",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/Display.kt": "e28c6ca304574d10abf5ec21d5f1659496bfb112fee84300bc89d171a04fa5c7",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/Execution.kt": "3dcf4cef0117df95eda6fbf65a37cc0fda7c4ce2d573c3adc9120dbfc0bfa83e",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/LegacyGlyphs.kt": "7fa5f84fb1fb0e0401b6c4caaf9f74731c66b4f525c18667973b6f07af531057",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/PbSymbol.kt": "c46917810ceff57f8cf215146b72ca6e83dd59546e48636e80c25287956b0b99",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/Source.kt": "514c10e79756a863ab22ea02b6f37e40515e4fc144a0d3cc4fb6a1f97e38a454",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/CoreContractTest.kt": "e52e247f6437e58e77221c780e408303a515548c53471fdacba4a0622a142b85",
+    "pb-session/build.gradle.kts": "a8429b1ef12c615ed677baffeb644236d931d9bf54db8f4277c1854d189cf3a3",
+    "pb-session/src/commonMain/kotlin/org/digihori/pb/session/ExecutionSession.kt": "48a6760c5b57a10e795b4fdedce43aec97a6c806b9212766b44f30a9d4caa47e",
+    "pb-session/src/commonMain/kotlin/org/digihori/pb/session/SessionContract.kt": "b020ad0116399cd71662e788cd5be7a6728a32d67caa3e32fe7021caee47eedb",
+    "pb-session/src/commonTest/kotlin/org/digihori/pb/session/ExecutionSessionTest.kt": "6b224f3fbc1b055ea064dd022d71718ffdfdbbb93308923f3c2312e4da14ddec",
+    "settings.gradle.kts": "414dd445e1051919495e1c9f179d4816187e1390f04d4ac718dcf4dc8225b681",
+    "tools/check_legacy_assets.py": "f3775081fa8e2afbc0e072c5dd6aec1ab77d5a9346f41b775e52ac3b8fcdf384",
+    "tools/verify_macos_foundation.py": "b06080860430f02325a28e0b7d081e4e3eab508b9bc78c526eb85db9a2f5586e"
+  },
+  "limits": [
+    "Built-in instructions are constructed, not parsed BASIC",
+    "Arithmetic, PB rounding/range/formatting and complete BASIC are not implemented",
+    "Real keyboard/controller, other OS, minimum OS, Developer ID signing/notarization not verified"
+  ],
+  "totalTests": 17
+}

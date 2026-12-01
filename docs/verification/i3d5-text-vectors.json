@@ -1,0 +1,337 @@
+{
+  "oracle": "java.math.BigDecimal(String).toString; old VAL prefix included for comparison only",
+  "java": "openjdk 21.0.11 2026-04-21",
+  "selectedValPolicy": "whole-decimal-text-v1",
+  "vectors": [
+    {
+      "input": "12.34",
+      "wholeDecimal": "12.34",
+      "legacyVal": "12"
+    },
+    {
+      "input": "-12.34",
+      "wholeDecimal": "-12.34",
+      "legacyVal": "-12.34"
+    },
+    {
+      "input": "+12.34",
+      "wholeDecimal": "12.34",
+      "legacyVal": "12.34"
+    },
+    {
+      "input": ".5",
+      "wholeDecimal": "0.5",
+      "legacyVal": "0.5"
+    },
+    {
+      "input": "12E3",
+      "wholeDecimal": "1.2E+4",
+      "legacyVal": "12"
+    },
+    {
+      "input": "-12E3",
+      "wholeDecimal": "-1.2E+4",
+      "legacyVal": "-1.2E+4"
+    },
+    {
+      "input": "12PB",
+      "wholeDecimal": null,
+      "legacyVal": "12"
+    },
+    {
+      "input": "-12PB",
+      "wholeDecimal": null,
+      "legacyVal": null
+    },
+    {
+      "input": "",
+      "wholeDecimal": null,
+      "legacyVal": null
+    },
+    {
+      "input": " 12",
+      "wholeDecimal": null,
+      "legacyVal": null
+    },
+    {
+      "input": "12 ",
+      "wholeDecimal": null,
+      "legacyVal": "12"
+    },
+    {
+      "input": "1.2500",
+      "wholeDecimal": "1.2500",
+      "legacyVal": "1"
+    },
+    {
+      "input": "-0.00",
+      "wholeDecimal": "0.00",
+      "legacyVal": "0.00"
+    },
+    {
+      "input": "1E3",
+      "wholeDecimal": "1E+3",
+      "legacyVal": "1"
+    },
+    {
+      "input": "1.00E3",
+      "wholeDecimal": "1.00E+3",
+      "legacyVal": "1"
+    },
+    {
+      "input": "0E+3",
+      "wholeDecimal": "0E+3",
+      "legacyVal": "0"
+    },
+    {
+      "input": "00012.3400",
+      "wholeDecimal": "12.3400",
+      "legacyVal": "12"
+    },
+    {
+      "input": "+.5",
+      "wholeDecimal": "0.5",
+      "legacyVal": "0.5"
+    },
+    {
+      "input": "-.5",
+      "wholeDecimal": "-0.5",
+      "legacyVal": "-0.5"
+    },
+    {
+      "input": "1.",
+      "wholeDecimal": "1",
+      "legacyVal": "1"
+    },
+    {
+      "input": "1.2300E-7",
+      "wholeDecimal": "1.2300E-7",
+      "legacyVal": "1"
+    },
+    {
+      "input": "1.2300E+3",
+      "wholeDecimal": "1230.0",
+      "legacyVal": "1"
+    },
+    {
+      "input": "-0E-7",
+      "wholeDecimal": "0E-7",
+      "legacyVal": "0E-7"
+    },
+    {
+      "input": "1000",
+      "wholeDecimal": "1000",
+      "legacyVal": "1000"
+    },
+    {
+      "input": "1e+2",
+      "wholeDecimal": "1E+2",
+      "legacyVal": "1"
+    },
+    {
+      "input": "abc",
+      "wholeDecimal": null,
+      "legacyVal": null
+    },
+    {
+      "input": "00PB",
+      "wholeDecimal": null,
+      "legacyVal": "0"
+    },
+    {
+      "input": "-1E-99",
+      "wholeDecimal": "-1E-99",
+      "legacyVal": "-1E-99"
+    },
+    {
+      "input": "1E-99",
+      "wholeDecimal": "1E-99",
+      "legacyVal": "1"
+    },
+    {
+      "input": "9.999999999E99",
+      "wholeDecimal": "9.999999999E+99",
+      "legacyVal": "9"
+    },
+    {
+      "input": "0",
+      "wholeDecimal": "0",
+      "legacyVal": "0"
+    },
+    {
+      "input": "1",
+      "wholeDecimal": "1",
+      "legacyVal": "1"
+    },
+    {
+      "input": "12300",
+      "wholeDecimal": "12300",
+      "legacyVal": "12300"
+    },
+    {
+      "input": "-12300",
+      "wholeDecimal": "-12300",
+      "legacyVal": "-12300"
+    },
+    {
+      "input": "0.0",
+      "wholeDecimal": "0.0",
+      "legacyVal": "0"
+    },
+    {
+      "input": "0.1",
+      "wholeDecimal": "0.1",
+      "legacyVal": "0"
+    },
+    {
+      "input": "1230.0",
+      "wholeDecimal": "1230.0",
+      "legacyVal": "1230"
+    },
+    {
+      "input": "-1230.0",
+      "wholeDecimal": "-1230.0",
+      "legacyVal": "-1230.0"
+    },
+    {
+      "input": "0.00",
+      "wholeDecimal": "0.00",
+      "legacyVal": "0"
+    },
+    {
+      "input": "0.01",
+      "wholeDecimal": "0.01",
+      "legacyVal": "0"
+    },
+    {
+      "input": "123.00",
+      "wholeDecimal": "123.00",
+      "legacyVal": "123"
+    },
+    {
+      "input": "-123.00",
+      "wholeDecimal": "-123.00",
+      "legacyVal": "-123.00"
+    },
+    {
+      "input": "0.00000",
+      "wholeDecimal": "0.00000",
+      "legacyVal": "0"
+    },
+    {
+      "input": "0.00001",
+      "wholeDecimal": "0.00001",
+      "legacyVal": "0"
+    },
+    {
+      "input": "0.12300",
+      "wholeDecimal": "0.12300",
+      "legacyVal": "0"
+    },
+    {
+      "input": "-0.12300",
+      "wholeDecimal": "-0.12300",
+      "legacyVal": "-0.12300"
+    },
+    {
+      "input": "0.000000",
+      "wholeDecimal": "0.000000",
+      "legacyVal": "0"
+    },
+    {
+      "input": "0.000001",
+      "wholeDecimal": "0.000001",
+      "legacyVal": "0"
+    },
+    {
+      "input": "0.012300",
+      "wholeDecimal": "0.012300",
+      "legacyVal": "0"
+    },
+    {
+      "input": "-0.012300",
+      "wholeDecimal": "-0.012300",
+      "legacyVal": "-0.012300"
+    },
+    {
+      "input": "0E-7",
+      "wholeDecimal": "0E-7",
+      "legacyVal": "0"
+    },
+    {
+      "input": "1E-7",
+      "wholeDecimal": "1E-7",
+      "legacyVal": "1"
+    },
+    {
+      "input": "0.0012300",
+      "wholeDecimal": "0.0012300",
+      "legacyVal": "0"
+    },
+    {
+      "input": "-0.0012300",
+      "wholeDecimal": "-0.0012300",
+      "legacyVal": "-0.0012300"
+    },
+    {
+      "input": "0E-8",
+      "wholeDecimal": "0E-8",
+      "legacyVal": "0"
+    },
+    {
+      "input": "1E-8",
+      "wholeDecimal": "1E-8",
+      "legacyVal": "1"
+    },
+    {
+      "input": "0.00012300",
+      "wholeDecimal": "0.00012300",
+      "legacyVal": "0"
+    },
+    {
+      "input": "-0.00012300",
+      "wholeDecimal": "-0.00012300",
+      "legacyVal": "-0.00012300"
+    },
+    {
+      "input": "0E-12",
+      "wholeDecimal": "0E-12",
+      "legacyVal": "0"
+    },
+    {
+      "input": "1E-12",
+      "wholeDecimal": "1E-12",
+      "legacyVal": "1"
+    },
+    {
+      "input": "1.2300E-8",
+      "wholeDecimal": "1.2300E-8",
+      "legacyVal": "1"
+    },
+    {
+      "input": "-1.2300E-8",
+      "wholeDecimal": "-1.2300E-8",
+      "legacyVal": "-1.2300E-8"
+    },
+    {
+      "input": "0E-30",
+      "wholeDecimal": "0E-30",
+      "legacyVal": "0"
+    },
+    {
+      "input": "1E-30",
+      "wholeDecimal": "1E-30",
+      "legacyVal": "1"
+    },
+    {
+      "input": "1.2300E-26",
+      "wholeDecimal": "1.2300E-26",
+      "legacyVal": "1"
+    },
+    {
+      "input": "-1.2300E-26",
+      "wholeDecimal": "-1.2300E-26",
+      "legacyVal": "-1.2300E-26"
+    }
+  ]
+}

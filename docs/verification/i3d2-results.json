@@ -1,0 +1,167 @@
+{
+  "stage": "I3-d2",
+  "date": "2026-12-01",
+  "tests": {
+    "pb-core": {
+      "tests": 96,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "pb-session": {
+      "tests": 41,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "desktop-app": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "newTests": {
+    "core": 8,
+    "session": 5,
+    "desktop": 4
+  },
+  "build": "BUILD SUCCESSFUL",
+  "macOS": {
+    "normal": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "subroutineWindowCycles": 5,
+        "controlFlowChecked": true,
+        "forLoopsChecked": true,
+        "numberDisplayChecked": true,
+        "basicMathChecked": true,
+        "transcendentalsChecked": true,
+        "trigonometryChecked": true,
+        "roundRandomChecked": true,
+        "stringsChecked": true,
+        "stringInputChecked": true,
+        "stringInputWindowCycles": 5,
+        "stringWindowCycles": 5,
+        "randomWindowCycles": 5,
+        "angleWindowCycles": 5,
+        "forWindowCycles": 5,
+        "decimalResult": "4.6",
+        "reloadedResult": "5.2",
+        "frozenSource": true,
+        "externalEditProtected": true,
+        "javaHome": "$APP/Contents/runtime/Contents/Home"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_SOURCE_CHECK {\"passed\":true,\"windowCycles\":5,\"subroutineWindowCycles\":5,\"controlFlowChecked\":true,\"forLoopsChecked\":true,\"numberDisplayChecked\":true,\"basicMathChecked\":true,\"transcendentalsChecked\":true,\"trigonometryChecked\":true,\"roundRandomChecked\":true,\"stringsChecked\":true,\"stringInputChecked\":true,\"stringInputWindowCycles\":5,\"stringWindowCycles\":5,\"randomWindowCycles\":5,\"angleWindowCycles\":5,\"forWindowCycles\":5,\"decimalResult\":\"4.6\",\"reloadedResult\":\"5.2\",\"frozenSource\":true,\"externalEditProtected\":true,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    },
+    "release": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "subroutineWindowCycles": 5,
+        "controlFlowChecked": true,
+        "forLoopsChecked": true,
+        "numberDisplayChecked": true,
+        "basicMathChecked": true,
+        "transcendentalsChecked": true,
+        "trigonometryChecked": true,
+        "roundRandomChecked": true,
+        "stringsChecked": true,
+        "stringInputChecked": true,
+        "stringInputWindowCycles": 5,
+        "stringWindowCycles": 5,
+        "randomWindowCycles": 5,
+        "angleWindowCycles": 5,
+        "forWindowCycles": 5,
+        "decimalResult": "4.6",
+        "reloadedResult": "5.2",
+        "frozenSource": true,
+        "externalEditProtected": true,
+        "javaHome": "$APP/Contents/runtime/Contents/Home"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_SOURCE_CHECK {\"passed\":true,\"windowCycles\":5,\"subroutineWindowCycles\":5,\"controlFlowChecked\":true,\"forLoopsChecked\":true,\"numberDisplayChecked\":true,\"basicMathChecked\":true,\"transcendentalsChecked\":true,\"trigonometryChecked\":true,\"roundRandomChecked\":true,\"stringsChecked\":true,\"stringInputChecked\":true,\"stringInputWindowCycles\":5,\"stringWindowCycles\":5,\"randomWindowCycles\":5,\"angleWindowCycles\":5,\"forWindowCycles\":5,\"decimalResult\":\"4.6\",\"reloadedResult\":\"5.2\",\"frozenSource\":true,\"externalEditProtected\":true,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    },
+    "foundation": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "inputPreserved": true,
+        "value": "2.50",
+        "glyphs": 115,
+        "javaHome": "$APP/Contents/runtime/Contents/Home",
+        "arch": "aarch64",
+        "javaRuntime": "21.0.11+10-b1163.116"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_FOUNDATION_CHECK {\"passed\":true,\"windowCycles\":5,\"inputPreserved\":true,\"value\":\"2.50\",\"glyphs\":115,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\",\"arch\":\"aarch64\",\"javaRuntime\":\"21.0.11+10-b1163.116\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    }
+  },
+  "sourceSha256": {
+    "examples/i3d2-string-input.bas": "dd49b9b1cc843705a61a48f19546280cb9584ecfe636456b8afd4e911c455919",
+    "pb-session/src/commonTest/kotlin/org/digihori/pb/session/StringInputSessionTest.kt": "1942b07461947061ad0eec485d467964986be65c96d0211d0cc420a989d1b27b",
+    "pb-session/src/commonMain/kotlin/org/digihori/pb/session/ExecutionSession.kt": "bb541402ea85d355df405519bd9e916a87e01c3628bf3c750b9eb08cc23aacec",
+    "pb-session/src/commonMain/kotlin/org/digihori/pb/session/SessionContract.kt": "ec6813e8bd5010f4d0d8f414bb07d5bb62eb1cba5d3a8a95cb6a6b95d2bba7bc",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/Main.kt": "ba23f9dd9be28802359ded3c90278fa94b8cd911210465c317c3566943b9bacb",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/InputPreparation.kt": "4da192d51c59defefb39e16f3342478978911504326a677637fc08d7eeb1fde9",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/StringInputAcceptance.kt": "df2ae76f43db5958de4f84cde6edd156a4bfd82cef3c75421cbb6dbd46b84160",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/AtelierView.kt": "f230366e5d954d99906ce1fbca5b16e6f0e86d1e4f8fa6a517e0b6fff6427300",
+    "desktop-app/src/test/kotlin/org/digihori/pb/desktop/InputPreparationTest.kt": "bc9106c9cc29d7b7ef8ccec6d83fd830f8ae94abe4157f09d575d73aebfe3050",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/BasicCompilerTest.kt": "5df6d79487cf0e50be518b11e29c55087ea2b2d1614def1a546e95ba947585f4",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/StringInputTest.kt": "49a3a5671c915938be6f7ad52beb9a3cb4b1b14d9bc8cac29867571de26f960b",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/StringVariablesTest.kt": "45e29e20aeffd751704d6d6cf69ee7ade2d0b6b937bbeab573f59ba57312abc0",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/NumberFormatterTest.kt": "f04fe22c52a780e08fe7a84b65c1c2c795d0fc1b42ce0461126945fa0a53d7b9",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/StringExpressions.kt": "1eed6bfff71d62df6fba6558b0c26a134f8dfdafc6e5c471a940d774b6217562",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/InputTarget.kt": "89d3cfbb3259175e88d45935636db816ebfda0ba0fe08b10159038e430749a04",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/Execution.kt": "80a8225949a19580aada16634c3278e8981e9c9520640659b3ef340d07a016d2",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/BasicCompiler.kt": "9dbc980f3e4be9bae70c338067fe63b9ca55c26ac1a2105c4edbf8bd128dff24",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/PbTextCodec.kt": "8a0bfba5f810197c7b923875a8393407796b0e1494c5d6fbc1888017110c7c4f",
+    "build.gradle.kts": "42075ce389370f9f7f4f9073199bad04be2a066cded61e8df6ab0f56afab8476",
+    "settings.gradle.kts": "414dd445e1051919495e1c9f179d4816187e1390f04d4ac718dcf4dc8225b681",
+    "pb-core/build.gradle.kts": "509319d8f1601e207dea4056004545dfc46555c1ec4c3725d779a4617502d2c2",
+    "pb-session/build.gradle.kts": "a8429b1ef12c615ed677baffeb644236d931d9bf54db8f4277c1854d189cf3a3",
+    "desktop-app/build.gradle.kts": "ccbf1af6a2e3ad1c6bcef9d2e1729727b57e3477d7065f8e61ce6e5cee880b66",
+    "tools/verify_macos_foundation.py": "c053854c0b6393c916496e52cef7e551cf94f2d7bee00c735c867b305da26a92"
+  },
+  "legacyAssets": {
+    "packedPatterns": 115,
+    "symbolReferences": 25,
+    "unchanged": true
+  },
+  "specificationBasis": {
+    "repository": "digihori/pokecom2",
+    "commit": "9deb46a3c37c6cc2ae860cfc42df4297a4cf3988",
+    "paths": [
+      "SBasic.java: string INPUT branches near lines 1690-1736"
+    ],
+    "physicalObservationAdded": false
+  },
+  "limitations": [
+    "Single-target INPUT only; prompts, multiple targets and subscripts remain unsupported",
+    "String functions/comparison remain unsupported",
+    "Desktop preparation and actor were tested; no manual keyboard/UI event test",
+    "macOS minimum version and Intel not tested",
+    "Developer signing/notarization not tested",
+    "Windows/Linux/Android/iOS not retested for this stage"
+  ]
+}

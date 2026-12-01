@@ -1,0 +1,464 @@
+{
+  "date": "2026-11-29",
+  "stage": "I3-c5 PI, decimal-position RND and execution-owned RAN#",
+  "i3OverallComplete": false,
+  "pbNumericCompatibilityConfirmed": false,
+  "pbRandomSequenceConfirmed": false,
+  "host": "macOS 27.2.1 arm64",
+  "build": {
+    "kotlin": "2.4.21",
+    "compose": "1.12.2",
+    "gradle": "9.5.0",
+    "jdk": "JBR 21.0.11",
+    "bignum": "0.3.10",
+    "androidSdkEnvironment": "ANDROID_HOME and ANDROID_SDK_ROOT unset for checkout build"
+  },
+  "tests": {
+    "core": {
+      "totals": {
+        "tests": 75,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "BasicCompilerTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "BasicMathTest[jvm]",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ConstantsRoundRandomTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ControlFlowTest[jvm]",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "CoreContractTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ForLoopTest[jvm]",
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "NumberFormatterTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "NumericPolicyTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "TranscendentalTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "TrigonometryTest[jvm]",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "session": {
+      "totals": {
+        "tests": 32,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "AngleSessionTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "BasicMathSessionTest[jvm]",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ControlFlowSessionTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ExecutionSessionTest[jvm]",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "ForSessionTest[jvm]",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "NumberSessionTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "RandomSessionTest[jvm]",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "TranscendentalSessionTest[jvm]",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "desktop": {
+      "totals": {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "org.digihori.pb.desktop.AtelierFlowTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "org.digihori.pb.desktop.SourceFilesTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "org.digihori.pb.desktop.SourceWorkspaceTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    }
+  },
+  "independentReferences": [
+    {
+      "path": "docs/verification/i3c-numeric-vectors.json",
+      "basis": "Python standard-library Decimal, precision 12; one operation on exact operands; not PB reference values",
+      "counts": {
+        "vectors": 120
+      },
+      "sha256": "2feb8d45cb9416ce1390499ec88602fd849ef741ab94ca5bcf5882471d3780c7",
+      "physicalPbObservations": false
+    },
+    {
+      "path": "docs/verification/i3c2-math-vectors.json",
+      "basis": "Python Decimal; 80/120 working precision -> 12 final digits for selected integer powers, exact elementary functions; not PB observations",
+      "counts": {
+        "powers": 48,
+        "functions": 56
+      },
+      "sha256": "e9c4bdd08d56a8777143b0b9ef3f973c961922deef56d9b137504a548552ba5d",
+      "physicalPbObservations": false
+    },
+    {
+      "path": "docs/verification/i3c3-transcendental-vectors.json",
+      "basis": "Python Decimal sqrt/ln/log10/exp, 80/120 digits agree after 12-digit final rounding; not PB observations",
+      "counts": {
+        "vectors": 117
+      },
+      "sha256": "eab5040a350bd175f8ce8ca78c5d6cfbee94fa0ae7b129169ad6b194c0e46ea9",
+      "physicalPbObservations": false
+    },
+    {
+      "path": "docs/verification/i3c4-trigonometry-vectors.json",
+      "basis": "mpmath 1.3.0, 100/160 digits agree after Decimal final rounding to 12 digits; exact known angles handled explicitly; not PB observations",
+      "counts": {
+        "vectors": 474
+      },
+      "sha256": "6afd54a13b65ad5949d1e84c5b15e8293bb955e8b7a88a6b871778e61951a6fa",
+      "physicalPbObservations": false
+    },
+    {
+      "path": "docs/verification/i3c5-round-random-vectors.json",
+      "basis": "Python Decimal.quantize at 1200 digits, Gauss-Legendre PI at 100/160 digits, and arbitrary-size integer recurrence; not PB observations",
+      "counts": {
+        "rounding": 117,
+        "random": 48,
+        "pi": 3
+      },
+      "sha256": "6b0bfc6d931c6360b0fd00ee5aa117c2e31986c4e860beb1499d9f4c45328ca5",
+      "physicalPbObservations": false
+    }
+  ],
+  "distribution": {
+    "normal": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "subroutineWindowCycles": 5,
+        "controlFlowChecked": true,
+        "forLoopsChecked": true,
+        "numberDisplayChecked": true,
+        "basicMathChecked": true,
+        "transcendentalsChecked": true,
+        "trigonometryChecked": true,
+        "roundRandomChecked": true,
+        "randomWindowCycles": 5,
+        "angleWindowCycles": 5,
+        "forWindowCycles": 5,
+        "decimalResult": "4.6",
+        "reloadedResult": "5.2",
+        "frozenSource": true,
+        "externalEditProtected": true,
+        "javaHome": "$APP/Contents/runtime/Contents/Home"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_SOURCE_CHECK {\"passed\":true,\"windowCycles\":5,\"subroutineWindowCycles\":5,\"controlFlowChecked\":true,\"forLoopsChecked\":true,\"numberDisplayChecked\":true,\"basicMathChecked\":true,\"transcendentalsChecked\":true,\"trigonometryChecked\":true,\"roundRandomChecked\":true,\"randomWindowCycles\":5,\"angleWindowCycles\":5,\"forWindowCycles\":5,\"decimalResult\":\"4.6\",\"reloadedResult\":\"5.2\",\"frozenSource\":true,\"externalEditProtected\":true,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    },
+    "release": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "subroutineWindowCycles": 5,
+        "controlFlowChecked": true,
+        "forLoopsChecked": true,
+        "numberDisplayChecked": true,
+        "basicMathChecked": true,
+        "transcendentalsChecked": true,
+        "trigonometryChecked": true,
+        "roundRandomChecked": true,
+        "randomWindowCycles": 5,
+        "angleWindowCycles": 5,
+        "forWindowCycles": 5,
+        "decimalResult": "4.6",
+        "reloadedResult": "5.2",
+        "frozenSource": true,
+        "externalEditProtected": true,
+        "javaHome": "$APP/Contents/runtime/Contents/Home"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_SOURCE_CHECK {\"passed\":true,\"windowCycles\":5,\"subroutineWindowCycles\":5,\"controlFlowChecked\":true,\"forLoopsChecked\":true,\"numberDisplayChecked\":true,\"basicMathChecked\":true,\"transcendentalsChecked\":true,\"trigonometryChecked\":true,\"roundRandomChecked\":true,\"randomWindowCycles\":5,\"angleWindowCycles\":5,\"forWindowCycles\":5,\"decimalResult\":\"4.6\",\"reloadedResult\":\"5.2\",\"frozenSource\":true,\"externalEditProtected\":true,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    },
+    "foundation": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "inputPreserved": true,
+        "value": "2.50",
+        "glyphs": 115,
+        "javaHome": "$APP/Contents/runtime/Contents/Home",
+        "arch": "aarch64",
+        "javaRuntime": "21.0.11+10-b1163.116"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_FOUNDATION_CHECK {\"passed\":true,\"windowCycles\":5,\"inputPreserved\":true,\"value\":\"2.50\",\"glyphs\":115,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\",\"arch\":\"aarch64\",\"javaRuntime\":\"21.0.11+10-b1163.116\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    }
+  },
+  "assetCheck": {
+    "fixedPatterns": 115,
+    "symbolReferences": 25,
+    "rawPatternsUnchanged": true
+  },
+  "basis": {
+    "legacySourceCommit": "9deb46a3c37c6cc2ae860cfc42df4297a4cf3988",
+    "legacySource": "SBasic.java PI/RND/RAN static inspection",
+    "newPhysicalPbObservations": false
+  },
+  "developmentPolicies": {
+    "pi": "PI/π/\\PI, shared high-precision source rounded to arithmetic policy; default 3.14159265359",
+    "rnd": "HALF_UP to 10^(n+1), n truncated toward zero into [-99,99], independent of research arithmetic rounding switch",
+    "rndSyntax": "strict comma, parenthesized two-argument call or bare signed atoms; nested forms supported, parsing work limited to 4096 atom visits",
+    "randomAlgorithm": "park-miller-48271-decimal12-v1",
+    "randomRecurrence": "state = state * 48271 mod 2147483647",
+    "randomOutput": "floor(state * 10^12 / 2147483647) / 10^12, two six-digit Long divisions, no Double",
+    "seedRange": [
+      1,
+      2147483646
+    ],
+    "ownership": "machine-owned mutable generator, immutable state/seed/draw-count snapshots",
+    "lifecycle": "continue across RUN/restart and Load/reload; fresh desktop session supplies host seed; common API default seed 1",
+    "seedSetting": "development session API and inspector control, rejected while RUNNING including pause/input wait",
+    "evaluation": "left-to-right, only executed occurrences draw; already evaluated random draws survive a later error while failed assignment is not committed",
+    "noDrawOn": [
+      "compile/load",
+      "snapshot/query",
+      "format/render",
+      "input/foreground waits",
+      "observer window opening/closing"
+    ],
+    "persistence": "no on-disk execution-state or time-travel restoration"
+  },
+  "pending": [
+    "fractional powers",
+    "full omitted-parenthesis and RND boundaries",
+    "PB PI/RND/random precision, sequences, retention, error and model details",
+    "pages, variables/strings, DEFM, memory accounting and thresholds"
+  ],
+  "excludedVerification": [
+    "physical PB",
+    "minimum macOS and Intel",
+    "manual seed-button/dialog interactions and physical keys/controllers",
+    "statistical quality guarantee",
+    "Developer ID signing and notarization",
+    "Player/iPhone, WAV, QR and MCP"
+  ],
+  "sourceSha256": {
+    ".gitattributes": "e3e527b96c2dd2d9af3f687cf9488ca12a509881df73ec4156e38cc1bb3d59ce",
+    "build.gradle.kts": "42075ce389370f9f7f4f9073199bad04be2a066cded61e8df6ab0f56afab8476",
+    "desktop-app/build.gradle.kts": "ccbf1af6a2e3ad1c6bcef9d2e1729727b57e3477d7065f8e61ce6e5cee880b66",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/AtelierView.kt": "2d9c58b24c0f7d1bb23f77316ea1dc373f09349a8d3a8fed00033dafdd26761c",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/BasicMathAcceptance.kt": "5371d3bbb2260dcb8bb28234b07583e9d8ff63b80a6bdd26422f649b8c5e33a3",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/ControlFlowAcceptance.kt": "8c7bc8e1747fca094efc868d20e41f1c8ea46a42cbf59d6254d2a773f43dc250",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/ForAcceptance.kt": "03b4e1ba42bf065312eead985431fe0542c7f63c5330b03073b266762b06dcbc",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/FoundationSample.kt": "e11e524514522de96ed7ec32a7bf7db6cf35de1b3a5665d6682617c551f9380e",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/Main.kt": "1c390c4e78cf8525d77e47a63d2899167c83776d0f22fdffaa6e3e6488476bb7",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/NumberAcceptance.kt": "0a97310826a2b28989ec3e33fdfae5db232afe7060c1ab2cb9865d935bd3a8c0",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/RoundRandomAcceptance.kt": "f151d994cca6e721722290abffe72255ab9813df292f397c5824ca27cd905462",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/SourceAcceptance.kt": "93032e23bd030e039613333d18da921b7172669f567636275ca56c610855edfa",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/SourceFiles.kt": "2915dbda3a3f47bf40bd1c060431abf43159a94e62b2bb1da2552398e3ed8476",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/SourceWorkspace.kt": "46a03d009a1c97539604a9906394692c19e2ba609fab3b1c27a9fdb48a40d81c",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/TranscendentalAcceptance.kt": "ddc22ce5bc11d4f94440340f157f148c19a491959e3ea35f3b0d9c9be0f5a70c",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/TrigonometryAcceptance.kt": "7c407a41d156d842f144bcf582dedc9fb87219ce50c491888f8eed7de7565dac",
+    "desktop-app/src/test/kotlin/org/digihori/pb/desktop/AtelierFlowTest.kt": "ff78fc5ff3009307b57eecd4f923070fb43be3acd0730dec95825c92406c5f1a",
+    "desktop-app/src/test/kotlin/org/digihori/pb/desktop/SourceFilesTest.kt": "325581c03e300076669110d273f7876fb644379c7ae08694e7ea2be76264e340",
+    "desktop-app/src/test/kotlin/org/digihori/pb/desktop/SourceWorkspaceTest.kt": "ab0ba0a36b29e8843d2652f8880ab0aaa535b90f346443cf00ed7320bee9258c",
+    "examples/i2-arithmetic.bas": "823bef2caa737e5de64fd56e9965ead796eb4c810423908d6f13d3e69437cb98",
+    "examples/i3a-control-flow.bas": "2a4b58338b1f14cd45eca6d05f6fc8185c6945589d12b1b71da6fd1954d16f6c",
+    "examples/i3b-for-loops.bas": "16aaa371ed66f3e8e12dd03757c948ab29a174fad84019fccff59984bcfbca20",
+    "examples/i3c1-number-display.bas": "f5bb11251c4b5dacfabeac2f3297353e109e4c13e7a715e9d0ef90b1619abb3f",
+    "examples/i3c2-basic-math.bas": "fe94d675bba99653c97aaa14b08a3a5f92a2b387963d6a999b190d9cd2631169",
+    "examples/i3c3-transcendentals.bas": "8ee143ca37bb56b0f753623559386a24011bc0e429671572769e62c62f2a915d",
+    "examples/i3c4-trigonometry.bas": "9c8c873076e26e5e70f2b2fa954a349618eeac8d371c2112225e522d432a3134",
+    "examples/i3c5-round-random.bas": "a1abaab22575caca34e0fbb406b27765741284770158b96d8ec20b8935d4af0d",
+    "gradle/libs.versions.toml": "8a8acb94c0ddee443a31be15388362cbc011e21d748f6800e3bd3d0f6f779d15",
+    "gradle/wrapper/gradle-wrapper.jar": "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7",
+    "gradle/wrapper/gradle-wrapper.properties": "14f17bc948b8cf06dd812ae30cf56da5118e129156bd059a74de37fe0524e36f",
+    "gradle.properties": "485ebed4f236eee3a6ad1ab8edbe2239c0caf75e695266c0591c52d481930ec5",
+    "gradlew": "ab5c0cad16305af2e619c159c1f58dd68d07fab9c11e36701e109c0277407f7a",
+    "gradlew.bat": "475c4f08cd57cf2faa819e7f36d72aa93f0ad646ea23a8f7fa3ef54dee1cbc52",
+    "pb-core/build.gradle.kts": "509319d8f1601e207dea4056004545dfc46555c1ec4c3725d779a4617502d2c2",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/BasicCompiler.kt": "7e6e8e2bca5ac9b09ebaffe5b83986315f02c8bb1f6d1b6c5199980571f60a94",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/BasicDecimalMath.kt": "409bb95118c52b07fc21700ec302e8c71e98542bb436c114ea4f913d902ed780",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/DecimalPositionRound.kt": "84a321bdff1bd48ffdfad9a60a534eb262a9f7c259a83ee10b5bebb7f9391d97",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/DecimalTranscendentals.kt": "35d8a7a544ea9244f55190c217ea875d7fdd8ab672fa3a97f20d5c77ff090c1e",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/DecimalValue.kt": "eb344266be3ba83228c3054a46e3cd8e86c0969153491663573a2b468758c814",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/Display.kt": "e28c6ca304574d10abf5ec21d5f1659496bfb112fee84300bc89d171a04fa5c7",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/EvaluationArithmetic.kt": "b3c2195cfa01fa57bcd9e575b16a944de75cce91c5d141792a317f7d424906e3",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/Execution.kt": "e3b110bf088785fecfdf5322ac94d5b0fc19ee02a98ed472a2f8d212b66dc5dd",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/Expressions.kt": "c03fb0a42fcad8606c6469a5ec00f24848205ce1b67e401b6d4f2916bbb7c174",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/IntegerDecimalDivision.kt": "fef53388149649fca8929a77100b972682bd9149d185e8db40dd120b491c96dc",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/LegacyGlyphs.kt": "7fa5f84fb1fb0e0401b6c4caaf9f74731c66b4f525c18667973b6f07af531057",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/NumberFormatter.kt": "3245c272a1cbcae7a112453fbddbb068c64dc614a3d6256a490520773abd7d91",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/NumericConstants.kt": "6ad9c8a2903c92bd654d2c863e351e903ed580fd49525a8ce149c85ead0e8e57",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/NumericDecimal.kt": "b22ace6471aac259d0bb0d0808b6ea12f96998a94342241e795170c4adf43a4e",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/NumericPolicy.kt": "4c6648817e0814802f55e5dc5ca65824f45c4c413952b987ca8996b02e96e91e",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/PbSymbol.kt": "c46917810ceff57f8cf215146b72ca6e83dd59546e48636e80c25287956b0b99",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/RandomState.kt": "fc15164c15b16de9e9625dd79a718b4ac6cfd5ad4a447c294618ad92cb86bc18",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/Source.kt": "c3249a91e09bb6c9a4bcb87b979c9f1577f9a2e0370a905f78d269dde1825209",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/ArithmeticReferenceVectors.kt": "161836c61c4cceaedef269770c76eb986c9baffc3a876f8e6a1e06661e1138a0",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/BasicCompilerTest.kt": "256834fca177a949ba3b59ce1812d9b949039e797e3b6e88530b2601552ccf98",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/BasicMathReferenceVectors.kt": "5e09b8f0a7388c94ae61bb7e90437d167d01d582ef5827bf068d6c990a5fbdb4",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/BasicMathTest.kt": "0970692edbbe025a28c7c6a876a5f726c53486d370df0f88cbe72c399c7f3442",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/ConstantsRoundRandomTest.kt": "c6125a0e2d83a5756d00f67ceb810816d13651f1d1ea36fb584e4fa3b1b68968",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/ControlFlowTest.kt": "19ab46964e0a1056c4b72d2d75d83f36bbe9868cae5f2956cc5ce8fbec1a3212",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/CoreContractTest.kt": "e52e247f6437e58e77221c780e408303a515548c53471fdacba4a0622a142b85",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/ForLoopTest.kt": "4504a78f5e2d83f22bb5a845d1740fd69cffabad3331605860effc87ffe2d4d0",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/NumberFormatterTest.kt": "f2844bb6d98894319d854ad545f50911cb7a72e7aea9ef54953bc0636829dedd",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/NumericPolicyTest.kt": "02e0a0df451cc35a44918a2fbacd52440dd05d32f454bba1bdcac3a13a6be3ae",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/RoundRandomReferenceVectors.kt": "70e53de7da6e53a06e3ed2777c9b340ad02f849f42e049f937fe936d50542ede",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/TranscendentalReferenceVectors.kt": "89ac6d04b49a42db64c3288ea57711578a864f30fad3469107261c22fd2a238e",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/TranscendentalTest.kt": "4783b10f7e33b5b882314bc030d4d5851638677423626ab42d3e3d75175f1665",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/TrigReferenceVectors.kt": "e1b236fd0477c6edf0d57af50e3efe1bd3e8c1d9e0133661e6d892d37a1384c2",
+    "pb-core/src/commonTest/kotlin/org/digihori/pb/core/TrigonometryTest.kt": "a1b76d0d06fdb9d81ed89d54318bc267c6d6007121937e5757631aa6d0712908",
+    "pb-session/build.gradle.kts": "a8429b1ef12c615ed677baffeb644236d931d9bf54db8f4277c1854d189cf3a3",
+    "pb-session/src/commonMain/kotlin/org/digihori/pb/session/ExecutionSession.kt": "bbb5641da5659279a34d6a6eba7aa8a5879c3b2a1204523ad4c320747e54159b",
+    "pb-session/src/commonMain/kotlin/org/digihori/pb/session/SessionContract.kt": "8f2b0342d1628174cdd42a90893eb2f6b8f37c03e81429c4c93aedf145d2424a",
+    "pb-session/src/commonTest/kotlin/org/digihori/pb/session/AngleSessionTest.kt": "52e7de2b1f736aab217ac7c2ab7e915ac008a4dce582b923db7e9d14404d6e26",
+    "pb-session/src/commonTest/kotlin/org/digihori/pb/session/BasicMathSessionTest.kt": "5a51c3ffc473fab84b4202b2ffb04a265ba27b547932e1c0ed735a843a33184a",
+    "pb-session/src/commonTest/kotlin/org/digihori/pb/session/ControlFlowSessionTest.kt": "94b2b4d64be407bcbb714a012e5e63800a1c427e4f55a8b6781f016dabed1b12",
+    "pb-session/src/commonTest/kotlin/org/digihori/pb/session/ExecutionSessionTest.kt": "6b224f3fbc1b055ea064dd022d71718ffdfdbbb93308923f3c2312e4da14ddec",
+    "pb-session/src/commonTest/kotlin/org/digihori/pb/session/ForSessionTest.kt": "a0da926d04c8bfdb98a08f9481c33f45f5eb3c832b665440a628417499ba9016",
+    "pb-session/src/commonTest/kotlin/org/digihori/pb/session/NumberSessionTest.kt": "e840b3958580c056ddee659deeaf2eb208b7cb15e5a0076bbe0ca4d9a12e1d13",
+    "pb-session/src/commonTest/kotlin/org/digihori/pb/session/RandomSessionTest.kt": "c6474269fe6d38c062f70e75f47a678ae20c0e66bd1b2a6d5e2d56f005b66c8e",
+    "pb-session/src/commonTest/kotlin/org/digihori/pb/session/TranscendentalSessionTest.kt": "7d147afe0b5f8b01d1f1d564f87b6282e7790cb3c635eeafada14648e2f76714",
+    "run.command": "f84130a1a3bd455504ec2c0ca8117de565f707eac0e99b3881041660ae8efd35",
+    "settings.gradle.kts": "414dd445e1051919495e1c9f179d4816187e1390f04d4ac718dcf4dc8225b681",
+    "tools/check_legacy_assets.py": "f3775081fa8e2afbc0e072c5dd6aec1ab77d5a9346f41b775e52ac3b8fcdf384",
+    "tools/generate_basic_math_vectors.py": "840c81aea859ffba05f431a4f5e5a74a8f11efa1cd54e1dba891e59cfbec9b45",
+    "tools/generate_numeric_vectors.py": "7717475c6df3ce17a8dc9ff325587df832245b5f1fcd99362dc773a6d5213e68",
+    "tools/generate_round_random_vectors.py": "af9d42204a76be988975c877f2a63ca3a4ec2b6c39e1283196d422795fc3cf97",
+    "tools/generate_transcendental_vectors.py": "06bcda6e587c8523e9bbd98e871d006a58a2a375451a35257dab3252673030f7",
+    "tools/generate_trigonometry_vectors.py": "a6454be11b5592cd3a3244485075d9307c9e2e68b8ca3f5d177bd690fcb9842d",
+    "tools/verify_macos_foundation.py": "c053854c0b6393c916496e52cef7e551cf94f2d7bee00c735c867b305da26a92"
+  }
+}

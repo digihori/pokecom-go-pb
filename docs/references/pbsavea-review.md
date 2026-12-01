@@ -1,6 +1,6 @@
 # pbsavea.pl v0.5 読み取り調査
 
-確認日: 2026-11-03。私が作成・公開したスクリプトの調査記録。
+確認日: 2026-11-03。過去に作成・公開したスクリプトの調査記録。
 
 取得元: https://drive.google.com/file/d/1YGKLmqjFIYropl1lCty0qFy-MerrIIre/view
 

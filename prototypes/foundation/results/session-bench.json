@@ -1,0 +1,21 @@
+{
+  "durationSeconds": 30,
+  "pauseSamples": 30,
+  "pauseP50Millis": 0.129042,
+  "pauseP95Millis": 0.553625,
+  "pauseMaxMillis": 6.444,
+  "provisional100msTargetMet": true,
+  "counter": "1.2061E+4",
+  "heapBeforeGcBaselineBytes": 3548288,
+  "heapAfterCloseGcBytes": 3360280,
+  "heapDeltaBytes": -188008,
+  "heapSamplesBytes": [
+    7198408,
+    22412832,
+    36897192,
+    17873424,
+    32535368,
+    9326016
+  ],
+  "scope": "macOS JVM probe only; not a proof of no leaks or mobile performance"
+}

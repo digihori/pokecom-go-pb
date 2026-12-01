@@ -2,7 +2,7 @@
 
 作成日: 2026-11-03 / 第1版
 
-状態: 主要5OS向けの採用方針を選定。依存ライブラリの版固定・評価試作・実装は未実施。公式資料に記載された対応と、本プロジェクトでの動作確認を区別する。
+状態更新（2026-11-29）: KMP＋Composeを用いた技術試作・評価を実施済み。現在の採用方式・数値候補の条件・評価版は[実装方針](implementation-baseline.md)を優先する。以下は初期の選定理由と構成案を含み、製品実装・実機保証の完了を意味しない。
 
 参照: [基本設計](basic-design.md)、[BASIC詳細仕様](basic-specification.md)、[実装計画](design-and-implementation-plan.md)。
 
@@ -27,9 +27,9 @@ Windows CEの想定機器はBrain。ただし、Windows CEとBrainuxは必要な
 | iOS Player | Kotlin/Native + Compose Multiplatform、起動・権限等はiOS接続層 | 主要方針として選定 |
 | 文法・命令処理 | 共通Kotlinで実装し、命令表現・原文対応・継続状態を保持 | 基本設計を具体化 |
 | 十進数演算 | 共通のPB数値型で隠蔽し、純KotlinのBigDecimal相当実装を使う | 方針選定。ライブラリは評価候補 |
-| 十進数ライブラリ | ionspin/kotlin-multiplatform-bignumを第一評価候補 | API・計算結果・現行ツールとの適合は未検証 |
-| ビルド | Gradle Kotlin DSL、KMPのソースセットで分割 | 方針選定。具体バージョンは後で固定 |
-| 共通試験 | commonTestの仕様試験をJVM・Android・iOSで実行する構成 | 方針選定。試験は未作成 |
+| 十進数ライブラリ | ionspin/kotlin-multiplatform-bignumを第一評価候補 | 評価済み。元除算に既知問題があり直接採用しない。補完候補・数学関数は条件付き |
+| ビルド | Gradle Kotlin DSL、KMPのソースセットで分割 | 試作版を固定して検証済み。製品の版管理は実装I1 |
+| 共通試験 | commonTestの仕様試験をJVM・Android・iOSで実行する構成 | 共通試験を作成・実行済み。OS・範囲の証跡は実装方針を参照 |
 | 実行制御・状態通知 | Coroutines＋Channel、UI状態はStateFlow | 第2段階で方式選定 |
 | 保存・メタ情報 | 旧形式のBASICテキスト＋kotlinx.serialization JSON | 第2段階で方式選定 |
 | 外部機能 | WAV/QR/MCPは個別モジュール。詳細は第2段階 | 一部の版・OS接続は未確定 |

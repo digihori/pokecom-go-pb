@@ -1,0 +1,901 @@
+{
+  "oracle": "mpmath 1.3.0, 80/120 digits agree after Decimal HALF_UP rounding to 12 digits",
+  "vectors": [
+    {
+      "function": "SQR",
+      "input": "0",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.0"
+    },
+    {
+      "function": "SQR",
+      "input": "1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.0"
+    },
+    {
+      "function": "SQR",
+      "input": "2",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.41421356237"
+    },
+    {
+      "function": "SQR",
+      "input": "0.01",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.1"
+    },
+    {
+      "function": "SQR",
+      "input": "1E-99",
+      "right": null,
+      "angle": "RAD",
+      "expected": "3.16227766017E-50"
+    },
+    {
+      "function": "SQR",
+      "input": "9.999999999E99",
+      "right": null,
+      "angle": "RAD",
+      "expected": "9.99999999950E+49"
+    },
+    {
+      "function": "SQR",
+      "input": "0.000000000001",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.000001"
+    },
+    {
+      "function": "SQR",
+      "input": "123456789",
+      "right": null,
+      "angle": "RAD",
+      "expected": "11111.1110606"
+    },
+    {
+      "function": "LN",
+      "input": "1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.0"
+    },
+    {
+      "function": "LN",
+      "input": "2",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.693147180560"
+    },
+    {
+      "function": "LN",
+      "input": "10",
+      "right": null,
+      "angle": "RAD",
+      "expected": "2.30258509299"
+    },
+    {
+      "function": "LN",
+      "input": "0.1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-2.30258509299"
+    },
+    {
+      "function": "LN",
+      "input": "1E-99",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-227.955924206"
+    },
+    {
+      "function": "LN",
+      "input": "9.999999999E99",
+      "right": null,
+      "angle": "RAD",
+      "expected": "230.258509299"
+    },
+    {
+      "function": "LN",
+      "input": "1.00000000001",
+      "right": null,
+      "angle": "RAD",
+      "expected": "9.99999999995E-12"
+    },
+    {
+      "function": "LN",
+      "input": "0.99999999999",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-1.00000000001E-11"
+    },
+    {
+      "function": "LOG",
+      "input": "1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.0"
+    },
+    {
+      "function": "LOG",
+      "input": "2",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.301029995664"
+    },
+    {
+      "function": "LOG",
+      "input": "10",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.0"
+    },
+    {
+      "function": "LOG",
+      "input": "0.1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-1.0"
+    },
+    {
+      "function": "LOG",
+      "input": "1E-99",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-99.0"
+    },
+    {
+      "function": "LOG",
+      "input": "9.999999999E99",
+      "right": null,
+      "angle": "RAD",
+      "expected": "100.000000000"
+    },
+    {
+      "function": "LOG",
+      "input": "1.00000000001",
+      "right": null,
+      "angle": "RAD",
+      "expected": "4.34294481901E-12"
+    },
+    {
+      "function": "LOG",
+      "input": "0.99999999999",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-4.34294481905E-12"
+    },
+    {
+      "function": "EXP",
+      "input": "0",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.0"
+    },
+    {
+      "function": "EXP",
+      "input": "1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "2.71828182846"
+    },
+    {
+      "function": "EXP",
+      "input": "-1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.367879441171"
+    },
+    {
+      "function": "EXP",
+      "input": "0.00000000001",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.00000000001"
+    },
+    {
+      "function": "EXP",
+      "input": "-0.00000000001",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.999999999990"
+    },
+    {
+      "function": "EXP",
+      "input": "100",
+      "right": null,
+      "angle": "RAD",
+      "expected": "2.68811714182E+43"
+    },
+    {
+      "function": "EXP",
+      "input": "-100",
+      "right": null,
+      "angle": "RAD",
+      "expected": "3.72007597602E-44"
+    },
+    {
+      "function": "EXP",
+      "input": "227",
+      "right": null,
+      "angle": "RAD",
+      "expected": "3.84456662997E+98"
+    },
+    {
+      "function": "EXP",
+      "input": "-227",
+      "right": null,
+      "angle": "RAD",
+      "expected": "2.60107340111E-99"
+    },
+    {
+      "function": "SIN",
+      "input": "0",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.0"
+    },
+    {
+      "function": "SIN",
+      "input": "0.1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.0998334166468"
+    },
+    {
+      "function": "SIN",
+      "input": "-0.1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-0.0998334166468"
+    },
+    {
+      "function": "SIN",
+      "input": "1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.841470984808"
+    },
+    {
+      "function": "SIN",
+      "input": "-2",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-0.909297426826"
+    },
+    {
+      "function": "SIN",
+      "input": "1000000000000",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-0.611238702377"
+    },
+    {
+      "function": "SIN",
+      "input": "1E-99",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.0E-99"
+    },
+    {
+      "function": "SIN",
+      "input": "0",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.0"
+    },
+    {
+      "function": "SIN",
+      "input": "30",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.5"
+    },
+    {
+      "function": "SIN",
+      "input": "45",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.707106781187"
+    },
+    {
+      "function": "SIN",
+      "input": "60",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.866025403784"
+    },
+    {
+      "function": "SIN",
+      "input": "90",
+      "right": null,
+      "angle": "DEG",
+      "expected": "1.0"
+    },
+    {
+      "function": "SIN",
+      "input": "180",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.0"
+    },
+    {
+      "function": "SIN",
+      "input": "270",
+      "right": null,
+      "angle": "DEG",
+      "expected": "-1.0"
+    },
+    {
+      "function": "SIN",
+      "input": "360",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.0"
+    },
+    {
+      "function": "SIN",
+      "input": "-90",
+      "right": null,
+      "angle": "DEG",
+      "expected": "-1.0"
+    },
+    {
+      "function": "SIN",
+      "input": "50",
+      "right": null,
+      "angle": "GRAD",
+      "expected": "0.707106781187"
+    },
+    {
+      "function": "SIN",
+      "input": "100",
+      "right": null,
+      "angle": "GRAD",
+      "expected": "1.0"
+    },
+    {
+      "function": "SIN",
+      "input": "200",
+      "right": null,
+      "angle": "GRAD",
+      "expected": "0.0"
+    },
+    {
+      "function": "SIN",
+      "input": "-50",
+      "right": null,
+      "angle": "GRAD",
+      "expected": "-0.707106781187"
+    },
+    {
+      "function": "COS",
+      "input": "0",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.0"
+    },
+    {
+      "function": "COS",
+      "input": "0.1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.995004165278"
+    },
+    {
+      "function": "COS",
+      "input": "-0.1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.995004165278"
+    },
+    {
+      "function": "COS",
+      "input": "1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.540302305868"
+    },
+    {
+      "function": "COS",
+      "input": "-2",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-0.416146836547"
+    },
+    {
+      "function": "COS",
+      "input": "1000000000000",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.791446301853"
+    },
+    {
+      "function": "COS",
+      "input": "1E-99",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.0"
+    },
+    {
+      "function": "COS",
+      "input": "0",
+      "right": null,
+      "angle": "DEG",
+      "expected": "1.0"
+    },
+    {
+      "function": "COS",
+      "input": "30",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.866025403784"
+    },
+    {
+      "function": "COS",
+      "input": "45",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.707106781187"
+    },
+    {
+      "function": "COS",
+      "input": "60",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.5"
+    },
+    {
+      "function": "COS",
+      "input": "90",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.0"
+    },
+    {
+      "function": "COS",
+      "input": "180",
+      "right": null,
+      "angle": "DEG",
+      "expected": "-1.0"
+    },
+    {
+      "function": "COS",
+      "input": "270",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.0"
+    },
+    {
+      "function": "COS",
+      "input": "360",
+      "right": null,
+      "angle": "DEG",
+      "expected": "1.0"
+    },
+    {
+      "function": "COS",
+      "input": "-90",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.0"
+    },
+    {
+      "function": "COS",
+      "input": "50",
+      "right": null,
+      "angle": "GRAD",
+      "expected": "0.707106781187"
+    },
+    {
+      "function": "COS",
+      "input": "100",
+      "right": null,
+      "angle": "GRAD",
+      "expected": "0.0"
+    },
+    {
+      "function": "COS",
+      "input": "200",
+      "right": null,
+      "angle": "GRAD",
+      "expected": "-1.0"
+    },
+    {
+      "function": "COS",
+      "input": "-50",
+      "right": null,
+      "angle": "GRAD",
+      "expected": "0.707106781187"
+    },
+    {
+      "function": "TAN",
+      "input": "0",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.0"
+    },
+    {
+      "function": "TAN",
+      "input": "0.1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.100334672085"
+    },
+    {
+      "function": "TAN",
+      "input": "-0.1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-0.100334672085"
+    },
+    {
+      "function": "TAN",
+      "input": "1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.55740772465"
+    },
+    {
+      "function": "TAN",
+      "input": "-2",
+      "right": null,
+      "angle": "RAD",
+      "expected": "2.18503986326"
+    },
+    {
+      "function": "TAN",
+      "input": "1000000000000",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-0.772305968132"
+    },
+    {
+      "function": "TAN",
+      "input": "1E-99",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.0E-99"
+    },
+    {
+      "function": "TAN",
+      "input": "0",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.0"
+    },
+    {
+      "function": "TAN",
+      "input": "30",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.577350269190"
+    },
+    {
+      "function": "TAN",
+      "input": "45",
+      "right": null,
+      "angle": "DEG",
+      "expected": "1.0"
+    },
+    {
+      "function": "TAN",
+      "input": "89.99999999",
+      "right": null,
+      "angle": "DEG",
+      "expected": "5729577951.31"
+    },
+    {
+      "function": "TAN",
+      "input": "90.00000001",
+      "right": null,
+      "angle": "DEG",
+      "expected": "-5729577951.31"
+    },
+    {
+      "function": "TAN",
+      "input": "180",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.0"
+    },
+    {
+      "function": "TAN",
+      "input": "360",
+      "right": null,
+      "angle": "DEG",
+      "expected": "0.0"
+    },
+    {
+      "function": "TAN",
+      "input": "50",
+      "right": null,
+      "angle": "GRAD",
+      "expected": "1.0"
+    },
+    {
+      "function": "TAN",
+      "input": "200",
+      "right": null,
+      "angle": "GRAD",
+      "expected": "0.0"
+    },
+    {
+      "function": "TAN",
+      "input": "-50",
+      "right": null,
+      "angle": "GRAD",
+      "expected": "-1.0"
+    },
+    {
+      "function": "ASN",
+      "input": "-1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-1.57079632679"
+    },
+    {
+      "function": "ASN",
+      "input": "-0.99999999999",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-1.57079185466"
+    },
+    {
+      "function": "ASN",
+      "input": "-0.5",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-0.523598775598"
+    },
+    {
+      "function": "ASN",
+      "input": "0",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.0"
+    },
+    {
+      "function": "ASN",
+      "input": "0.5",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.523598775598"
+    },
+    {
+      "function": "ASN",
+      "input": "0.99999999999",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.57079185466"
+    },
+    {
+      "function": "ASN",
+      "input": "1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.57079632679"
+    },
+    {
+      "function": "ASN",
+      "input": "0.5",
+      "right": null,
+      "angle": "DEG",
+      "expected": "30.0"
+    },
+    {
+      "function": "ASN",
+      "input": "0.5",
+      "right": null,
+      "angle": "GRAD",
+      "expected": "33.3333333333"
+    },
+    {
+      "function": "ACS",
+      "input": "-1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "3.14159265359"
+    },
+    {
+      "function": "ACS",
+      "input": "-0.99999999999",
+      "right": null,
+      "angle": "RAD",
+      "expected": "3.14158818145"
+    },
+    {
+      "function": "ACS",
+      "input": "-0.5",
+      "right": null,
+      "angle": "RAD",
+      "expected": "2.09439510239"
+    },
+    {
+      "function": "ACS",
+      "input": "0",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.57079632679"
+    },
+    {
+      "function": "ACS",
+      "input": "0.5",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.04719755120"
+    },
+    {
+      "function": "ACS",
+      "input": "0.99999999999",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.00000447213595500"
+    },
+    {
+      "function": "ACS",
+      "input": "1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.0"
+    },
+    {
+      "function": "ACS",
+      "input": "0.5",
+      "right": null,
+      "angle": "DEG",
+      "expected": "60.0"
+    },
+    {
+      "function": "ACS",
+      "input": "0.5",
+      "right": null,
+      "angle": "GRAD",
+      "expected": "66.6666666667"
+    },
+    {
+      "function": "ATN",
+      "input": "-1E99",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-1.57079632679"
+    },
+    {
+      "function": "ATN",
+      "input": "-2",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-1.10714871779"
+    },
+    {
+      "function": "ATN",
+      "input": "-1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-0.785398163397"
+    },
+    {
+      "function": "ATN",
+      "input": "-0.5",
+      "right": null,
+      "angle": "RAD",
+      "expected": "-0.463647609001"
+    },
+    {
+      "function": "ATN",
+      "input": "0",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.0"
+    },
+    {
+      "function": "ATN",
+      "input": "0.5",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.463647609001"
+    },
+    {
+      "function": "ATN",
+      "input": "1",
+      "right": null,
+      "angle": "RAD",
+      "expected": "0.785398163397"
+    },
+    {
+      "function": "ATN",
+      "input": "2",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.10714871779"
+    },
+    {
+      "function": "ATN",
+      "input": "1E99",
+      "right": null,
+      "angle": "RAD",
+      "expected": "1.57079632679"
+    },
+    {
+      "function": "ATN",
+      "input": "1",
+      "right": null,
+      "angle": "DEG",
+      "expected": "45.0"
+    },
+    {
+      "function": "ATN",
+      "input": "1",
+      "right": null,
+      "angle": "GRAD",
+      "expected": "50.0"
+    },
+    {
+      "function": "POW",
+      "input": "2",
+      "right": "0.5",
+      "angle": "RAD",
+      "expected": "1.41421356237"
+    },
+    {
+      "function": "POW",
+      "input": "10",
+      "right": "0.1",
+      "angle": "RAD",
+      "expected": "1.25892541179"
+    },
+    {
+      "function": "POW",
+      "input": "2",
+      "right": "-3",
+      "angle": "RAD",
+      "expected": "0.125"
+    },
+    {
+      "function": "POW",
+      "input": "-2",
+      "right": "3",
+      "angle": "RAD",
+      "expected": "-8.0"
+    },
+    {
+      "function": "POW",
+      "input": "-2",
+      "right": "4",
+      "angle": "RAD",
+      "expected": "16.0"
+    },
+    {
+      "function": "POW",
+      "input": "0",
+      "right": "2",
+      "angle": "RAD",
+      "expected": "0.0"
+    },
+    {
+      "function": "POW",
+      "input": "1.00000000001",
+      "right": "0.5",
+      "angle": "RAD",
+      "expected": "1.00000000000"
+    },
+    {
+      "function": "POW",
+      "input": "1E-99",
+      "right": "0.5",
+      "angle": "RAD",
+      "expected": "3.16227766017E-50"
+    },
+    {
+      "function": "POW",
+      "input": "9.999999999E99",
+      "right": "0.5",
+      "angle": "RAD",
+      "expected": "9.99999999950E+49"
+    }
+  ]
+}

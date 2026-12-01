@@ -2,7 +2,7 @@
 
 作成日: 2026-11-03
 
-KMP＋Composeを前提に、基本設計を実現する方式を選ぶ。選定は設計上の採用方針であり、依存の導入・版固定・試作・実機検証はまだ行っていない。
+KMP＋Composeを前提に、基本設計を実現する方式を整理する。実行制御・文字・数値・入力・macOS配布は技術試作で評価済み。現在の判断は[実装方針](implementation-baseline.md)を優先する。WAV・QR・MCP等は方式案のままで、段取り7の試作は今回見送った。
 
 参照: [主要技術の選定](technology-selection.md)、[基本設計](basic-design.md)、[要求仕様](requirements.md)。
 
@@ -159,7 +159,7 @@ MCPの標準はstdioとStreamable HTTPを定義し、ローカルHTTPにはOrigi
 
 ## 9. 検証と導入順序
 
-選定結果の検証は、実装に進む段階で実施する。
+以下は初期の導入順序。実施済みの評価と持ち越しは[実装方針](implementation-baseline.md)と[現在の実装計画](design-and-implementation-plan.md)を参照する。
 
 1. 数値評価候補とiOS共通コードのビルド可能性を先に確認する。
 2. パーサーの原文対応と、命令単位実行の最小経路を確認する。

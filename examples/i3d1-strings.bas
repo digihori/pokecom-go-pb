@@ -1,0 +1,6 @@
+10 A$="PB":B$=A$+"\HT"
+20 $=B$+":END"
+30 FORI=1TO2:$=$+A$:NEXTI
+40 $=$+"123":PRINT$
+50 A=7:PRINTA$
+60 END

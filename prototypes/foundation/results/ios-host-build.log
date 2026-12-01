@@ -1,0 +1,2 @@
+clang: warning: using sysroot for 'MacOSX' but targeting 'iPhone' [-Wincompatible-sysroot]
+$PROJECT_ROOT/prototypes/foundation/ui/build/iosHost/PBSessionProbe.app

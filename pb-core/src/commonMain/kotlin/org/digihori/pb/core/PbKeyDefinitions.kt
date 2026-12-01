@@ -1,0 +1,63 @@
+package org.digihori.pb.core
+
+// Generated normal KEY policy from the pinned legacy profile; these are not PB cassette codes.
+object PbKeyDefinitions {
+    const val PROFILE = "pokecom2-normal-key-v1"
+    val all: List<PbKeyDefinition> = listOf(
+        PbKeyDefinition(PbKeyId("Q"), 81, PbCharacter.Text(81.toChar()), 7),
+        PbKeyDefinition(PbKeyId("W"), 87, PbCharacter.Text(87.toChar()), 8),
+        PbKeyDefinition(PbKeyId("E"), 69, PbCharacter.Text(69.toChar()), 9),
+        PbKeyDefinition(PbKeyId("R"), 82, PbCharacter.Text(82.toChar()), 10),
+        PbKeyDefinition(PbKeyId("T"), 84, PbCharacter.Text(84.toChar()), 11),
+        PbKeyDefinition(PbKeyId("Y"), 89, PbCharacter.Text(89.toChar()), 12),
+        PbKeyDefinition(PbKeyId("U"), 85, PbCharacter.Text(85.toChar()), 13),
+        PbKeyDefinition(PbKeyId("I"), 73, PbCharacter.Text(73.toChar()), 14),
+        PbKeyDefinition(PbKeyId("O"), 79, PbCharacter.Text(79.toChar()), 15),
+        PbKeyDefinition(PbKeyId("P"), 80, PbCharacter.Text(80.toChar()), 16),
+        PbKeyDefinition(PbKeyId("A"), 65, PbCharacter.Text(65.toChar()), 17),
+        PbKeyDefinition(PbKeyId("S"), 83, PbCharacter.Text(83.toChar()), 18),
+        PbKeyDefinition(PbKeyId("D"), 68, PbCharacter.Text(68.toChar()), 19),
+        PbKeyDefinition(PbKeyId("F"), 70, PbCharacter.Text(70.toChar()), 20),
+        PbKeyDefinition(PbKeyId("G"), 71, PbCharacter.Text(71.toChar()), 21),
+        PbKeyDefinition(PbKeyId("H"), 72, PbCharacter.Text(72.toChar()), 22),
+        PbKeyDefinition(PbKeyId("J"), 74, PbCharacter.Text(74.toChar()), 23),
+        PbKeyDefinition(PbKeyId("K"), 75, PbCharacter.Text(75.toChar()), 24),
+        PbKeyDefinition(PbKeyId("L"), 76, PbCharacter.Text(76.toChar()), 25),
+        PbKeyDefinition(PbKeyId("ANS"), 25, null, 26),
+        PbKeyDefinition(PbKeyId("Z"), 90, PbCharacter.Text(90.toChar()), 27),
+        PbKeyDefinition(PbKeyId("X"), 88, PbCharacter.Text(88.toChar()), 28),
+        PbKeyDefinition(PbKeyId("C"), 67, PbCharacter.Text(67.toChar()), 29),
+        PbKeyDefinition(PbKeyId("V"), 86, PbCharacter.Text(86.toChar()), 30),
+        PbKeyDefinition(PbKeyId("B"), 66, PbCharacter.Text(66.toChar()), 31),
+        PbKeyDefinition(PbKeyId("N"), 78, PbCharacter.Text(78.toChar()), 32),
+        PbKeyDefinition(PbKeyId("M"), 77, PbCharacter.Text(77.toChar()), 33),
+        PbKeyDefinition(PbKeyId("SPC"), 32, PbCharacter.Text(32.toChar()), 34),
+        PbKeyDefinition(PbKeyId("EQ"), 61, PbCharacter.Text(61.toChar()), 35),
+        PbKeyDefinition(PbKeyId("EXP"), 240, PbCharacter.Special(PbSymbol.POSITIVE_EXPONENT), 36),
+        PbKeyDefinition(PbKeyId("0"), 48, PbCharacter.Text(48.toChar()), 53),
+        PbKeyDefinition(PbKeyId("1"), 49, PbCharacter.Text(49.toChar()), 49),
+        PbKeyDefinition(PbKeyId("2"), 50, PbCharacter.Text(50.toChar()), 50),
+        PbKeyDefinition(PbKeyId("3"), 51, PbCharacter.Text(51.toChar()), 51),
+        PbKeyDefinition(PbKeyId("4"), 52, PbCharacter.Text(52.toChar()), 45),
+        PbKeyDefinition(PbKeyId("5"), 53, PbCharacter.Text(53.toChar()), 46),
+        PbKeyDefinition(PbKeyId("6"), 54, PbCharacter.Text(54.toChar()), 47),
+        PbKeyDefinition(PbKeyId("7"), 55, PbCharacter.Text(55.toChar()), 41),
+        PbKeyDefinition(PbKeyId("8"), 56, PbCharacter.Text(56.toChar()), 42),
+        PbKeyDefinition(PbKeyId("9"), 57, PbCharacter.Text(57.toChar()), 43),
+        PbKeyDefinition(PbKeyId("DOT"), 46, PbCharacter.Text(46.toChar()), 54),
+        PbKeyDefinition(PbKeyId("PLS"), 43, PbCharacter.Text(43.toChar()), 52),
+        PbKeyDefinition(PbKeyId("MINUS"), 45, PbCharacter.Text(45.toChar()), 48),
+        PbKeyDefinition(PbKeyId("MLT"), 42, PbCharacter.Text(42.toChar()), 44),
+        PbKeyDefinition(PbKeyId("DIV"), 47, PbCharacter.Text(47.toChar()), 40),
+        PbKeyDefinition(PbKeyId("AC"), 26, null, 37),
+        PbKeyDefinition(PbKeyId("EXE"), 27, null, 55),
+        PbKeyDefinition(PbKeyId("STOP"), 28, null, 39),
+        PbKeyDefinition(PbKeyId("DEL"), 29, null, 38),
+        PbKeyDefinition(PbKeyId("LA"), 16, null, 4),
+        PbKeyDefinition(PbKeyId("RA"), 17, null, 5),
+        PbKeyDefinition(PbKeyId("DA"), 18, null, 0),
+        PbKeyDefinition(PbKeyId("UA"), 19, null, 1)
+    )
+    private val byId = all.associateBy { it.id }
+    fun find(id: PbKeyId): PbKeyDefinition? = byId[id]
+}

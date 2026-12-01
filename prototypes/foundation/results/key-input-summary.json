@@ -1,0 +1,177 @@
+{
+  "date": "2026-11-29",
+  "stage": 5,
+  "status": "Common input and automated evaluation complete; live keyboard/layout and physical controller checks remain",
+  "targets": {
+    "coreJvm": {
+      "totals": {
+        "tests": 38,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "suite": "BasicProbeTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "BasicSessionProbeTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "ControllerSnapshotProbeTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "KeyInputProbeTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "SessionProbeTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "SymbolBoundaryProbeTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "SymbolIntegrationProbeTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "coreIosSimulator": {
+      "totals": {
+        "tests": 38,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.BasicProbeTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.BasicSessionProbeTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.ControllerSnapshotProbeTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.KeyInputProbeTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.SessionProbeTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.SymbolBoundaryProbeTest",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "iosSimulatorArm64Test.pb.evaluation.SymbolIntegrationProbeTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "desktopAdapterJvm": {
+      "totals": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "suite": "DesktopKeyboardProbeTest[jvm]",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    }
+  },
+  "jbr": {
+    "api": "org.jetbrains.runtime:jbr-api:1.9.0",
+    "runtime": "21.0.11+10-b1163.116",
+    "keyboardServiceSupported": true,
+    "source": "Standalone capability probe in JBR; live native events not observed"
+  },
+  "legacy": {
+    "commit": "9deb46a3c37c6cc2ae860cfc42df4297a4cf3988",
+    "keys": 53,
+    "facesPerKey": 5,
+    "numericKeyValue": "Legacy behavior only; not confirmed PB key numeric codes"
+  },
+  "controller": {
+    "nativeApi": "Apple GameController",
+    "physicalControllerCount": 0,
+    "macOS": "Compiled and executed synthetic snapshots",
+    "iosSimulator": "Swift typecheck only; no physical device access",
+    "commonReplay": "Five native snapshots replayed through common input"
+  },
+  "ui": {
+    "compiled": [
+      "JVM",
+      "iOS Simulator arm64"
+    ],
+    "packaged": true,
+    "appLaunched": true,
+    "manualInteraction": "Not completed: computer-use helper could not start"
+  },
+  "remaining": [
+    "Physical vs Logical live keyboard checks including non-QWERTY and ANSI/ISO/JIS",
+    "Physical controller operation, hotplug, multiple device checks",
+    "Android/iOS hardware adapters and Windows/Linux backend execution",
+    "Full PB line editor, complete real-machine legends, KEY numeric compatibility"
+  ],
+  "totalTests": 78
+}

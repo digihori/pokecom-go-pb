@@ -1,0 +1,845 @@
+{
+  "basis": "Python standard-library Decimal, precision 12; one operation on exact operands; not PB reference values",
+  "vectors": [
+    {
+      "rounding": "HALF_UP",
+      "operator": "ADD",
+      "left": "0.1",
+      "right": "0.2",
+      "expected": "0.3"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "ADD",
+      "left": "1",
+      "right": "3",
+      "expected": "4"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "ADD",
+      "left": "2",
+      "right": "3",
+      "expected": "5"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "ADD",
+      "left": "123456789012",
+      "right": "0.5",
+      "expected": "123456789013"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "ADD",
+      "left": "-123456789012",
+      "right": "-0.5",
+      "expected": "-123456789013"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "ADD",
+      "left": "1E-99",
+      "right": "3E-100",
+      "expected": "1.3E-99"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "ADD",
+      "left": "9.999999999E99",
+      "right": "1E90",
+      "expected": "1.0000000000E+100"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "ADD",
+      "left": "1.234567890125",
+      "right": "1",
+      "expected": "2.23456789013"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "ADD",
+      "left": "-1.234567890125",
+      "right": "1",
+      "expected": "-0.234567890125"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "ADD",
+      "left": "999999999999",
+      "right": "999999999999",
+      "expected": "2.00000000000E+12"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "SUBTRACT",
+      "left": "0.1",
+      "right": "0.2",
+      "expected": "-0.1"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "SUBTRACT",
+      "left": "1",
+      "right": "3",
+      "expected": "-2"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "SUBTRACT",
+      "left": "2",
+      "right": "3",
+      "expected": "-1"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "SUBTRACT",
+      "left": "123456789012",
+      "right": "0.5",
+      "expected": "123456789012"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "SUBTRACT",
+      "left": "-123456789012",
+      "right": "-0.5",
+      "expected": "-123456789012"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "SUBTRACT",
+      "left": "1E-99",
+      "right": "3E-100",
+      "expected": "7E-100"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "SUBTRACT",
+      "left": "9.999999999E99",
+      "right": "1E90",
+      "expected": "9.999999998E+99"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "SUBTRACT",
+      "left": "1.234567890125",
+      "right": "1",
+      "expected": "0.234567890125"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "SUBTRACT",
+      "left": "-1.234567890125",
+      "right": "1",
+      "expected": "-2.23456789013"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "SUBTRACT",
+      "left": "999999999999",
+      "right": "999999999999",
+      "expected": "0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "MULTIPLY",
+      "left": "0.1",
+      "right": "0.2",
+      "expected": "0.02"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "MULTIPLY",
+      "left": "1",
+      "right": "3",
+      "expected": "3"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "MULTIPLY",
+      "left": "2",
+      "right": "3",
+      "expected": "6"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "MULTIPLY",
+      "left": "123456789012",
+      "right": "0.5",
+      "expected": "61728394506.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "MULTIPLY",
+      "left": "-123456789012",
+      "right": "-0.5",
+      "expected": "61728394506.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "MULTIPLY",
+      "left": "1E-99",
+      "right": "3E-100",
+      "expected": "3E-199"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "MULTIPLY",
+      "left": "9.999999999E99",
+      "right": "1E90",
+      "expected": "9.999999999E+189"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "MULTIPLY",
+      "left": "1.234567890125",
+      "right": "1",
+      "expected": "1.23456789013"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "MULTIPLY",
+      "left": "-1.234567890125",
+      "right": "1",
+      "expected": "-1.23456789013"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "MULTIPLY",
+      "left": "999999999999",
+      "right": "999999999999",
+      "expected": "9.99999999998E+23"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "DIVIDE",
+      "left": "0.1",
+      "right": "0.2",
+      "expected": "0.5"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "DIVIDE",
+      "left": "1",
+      "right": "3",
+      "expected": "0.333333333333"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "DIVIDE",
+      "left": "2",
+      "right": "3",
+      "expected": "0.666666666667"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "DIVIDE",
+      "left": "123456789012",
+      "right": "0.5",
+      "expected": "246913578024"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "DIVIDE",
+      "left": "-123456789012",
+      "right": "-0.5",
+      "expected": "246913578024"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "DIVIDE",
+      "left": "1E-99",
+      "right": "3E-100",
+      "expected": "3.33333333333"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "DIVIDE",
+      "left": "9.999999999E99",
+      "right": "1E90",
+      "expected": "9999999999"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "DIVIDE",
+      "left": "1.234567890125",
+      "right": "1",
+      "expected": "1.23456789013"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "DIVIDE",
+      "left": "-1.234567890125",
+      "right": "1",
+      "expected": "-1.23456789013"
+    },
+    {
+      "rounding": "HALF_UP",
+      "operator": "DIVIDE",
+      "left": "999999999999",
+      "right": "999999999999",
+      "expected": "1"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "ADD",
+      "left": "0.1",
+      "right": "0.2",
+      "expected": "0.3"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "ADD",
+      "left": "1",
+      "right": "3",
+      "expected": "4"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "ADD",
+      "left": "2",
+      "right": "3",
+      "expected": "5"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "ADD",
+      "left": "123456789012",
+      "right": "0.5",
+      "expected": "123456789012"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "ADD",
+      "left": "-123456789012",
+      "right": "-0.5",
+      "expected": "-123456789012"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "ADD",
+      "left": "1E-99",
+      "right": "3E-100",
+      "expected": "1.3E-99"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "ADD",
+      "left": "9.999999999E99",
+      "right": "1E90",
+      "expected": "1.0000000000E+100"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "ADD",
+      "left": "1.234567890125",
+      "right": "1",
+      "expected": "2.23456789012"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "ADD",
+      "left": "-1.234567890125",
+      "right": "1",
+      "expected": "-0.234567890125"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "ADD",
+      "left": "999999999999",
+      "right": "999999999999",
+      "expected": "2.00000000000E+12"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "SUBTRACT",
+      "left": "0.1",
+      "right": "0.2",
+      "expected": "-0.1"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "SUBTRACT",
+      "left": "1",
+      "right": "3",
+      "expected": "-2"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "SUBTRACT",
+      "left": "2",
+      "right": "3",
+      "expected": "-1"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "SUBTRACT",
+      "left": "123456789012",
+      "right": "0.5",
+      "expected": "123456789012"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "SUBTRACT",
+      "left": "-123456789012",
+      "right": "-0.5",
+      "expected": "-123456789012"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "SUBTRACT",
+      "left": "1E-99",
+      "right": "3E-100",
+      "expected": "7E-100"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "SUBTRACT",
+      "left": "9.999999999E99",
+      "right": "1E90",
+      "expected": "9.999999998E+99"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "SUBTRACT",
+      "left": "1.234567890125",
+      "right": "1",
+      "expected": "0.234567890125"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "SUBTRACT",
+      "left": "-1.234567890125",
+      "right": "1",
+      "expected": "-2.23456789012"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "SUBTRACT",
+      "left": "999999999999",
+      "right": "999999999999",
+      "expected": "0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "MULTIPLY",
+      "left": "0.1",
+      "right": "0.2",
+      "expected": "0.02"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "MULTIPLY",
+      "left": "1",
+      "right": "3",
+      "expected": "3"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "MULTIPLY",
+      "left": "2",
+      "right": "3",
+      "expected": "6"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "MULTIPLY",
+      "left": "123456789012",
+      "right": "0.5",
+      "expected": "61728394506.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "MULTIPLY",
+      "left": "-123456789012",
+      "right": "-0.5",
+      "expected": "61728394506.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "MULTIPLY",
+      "left": "1E-99",
+      "right": "3E-100",
+      "expected": "3E-199"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "MULTIPLY",
+      "left": "9.999999999E99",
+      "right": "1E90",
+      "expected": "9.999999999E+189"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "MULTIPLY",
+      "left": "1.234567890125",
+      "right": "1",
+      "expected": "1.23456789012"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "MULTIPLY",
+      "left": "-1.234567890125",
+      "right": "1",
+      "expected": "-1.23456789012"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "MULTIPLY",
+      "left": "999999999999",
+      "right": "999999999999",
+      "expected": "9.99999999998E+23"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "DIVIDE",
+      "left": "0.1",
+      "right": "0.2",
+      "expected": "0.5"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "DIVIDE",
+      "left": "1",
+      "right": "3",
+      "expected": "0.333333333333"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "DIVIDE",
+      "left": "2",
+      "right": "3",
+      "expected": "0.666666666667"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "DIVIDE",
+      "left": "123456789012",
+      "right": "0.5",
+      "expected": "246913578024"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "DIVIDE",
+      "left": "-123456789012",
+      "right": "-0.5",
+      "expected": "246913578024"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "DIVIDE",
+      "left": "1E-99",
+      "right": "3E-100",
+      "expected": "3.33333333333"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "DIVIDE",
+      "left": "9.999999999E99",
+      "right": "1E90",
+      "expected": "9999999999"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "DIVIDE",
+      "left": "1.234567890125",
+      "right": "1",
+      "expected": "1.23456789012"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "DIVIDE",
+      "left": "-1.234567890125",
+      "right": "1",
+      "expected": "-1.23456789012"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "operator": "DIVIDE",
+      "left": "999999999999",
+      "right": "999999999999",
+      "expected": "1"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "ADD",
+      "left": "0.1",
+      "right": "0.2",
+      "expected": "0.3"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "ADD",
+      "left": "1",
+      "right": "3",
+      "expected": "4"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "ADD",
+      "left": "2",
+      "right": "3",
+      "expected": "5"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "ADD",
+      "left": "123456789012",
+      "right": "0.5",
+      "expected": "123456789012"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "ADD",
+      "left": "-123456789012",
+      "right": "-0.5",
+      "expected": "-123456789012"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "ADD",
+      "left": "1E-99",
+      "right": "3E-100",
+      "expected": "1.3E-99"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "ADD",
+      "left": "9.999999999E99",
+      "right": "1E90",
+      "expected": "1.0000000000E+100"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "ADD",
+      "left": "1.234567890125",
+      "right": "1",
+      "expected": "2.23456789012"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "ADD",
+      "left": "-1.234567890125",
+      "right": "1",
+      "expected": "-0.234567890125"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "ADD",
+      "left": "999999999999",
+      "right": "999999999999",
+      "expected": "1.99999999999E+12"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "SUBTRACT",
+      "left": "0.1",
+      "right": "0.2",
+      "expected": "-0.1"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "SUBTRACT",
+      "left": "1",
+      "right": "3",
+      "expected": "-2"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "SUBTRACT",
+      "left": "2",
+      "right": "3",
+      "expected": "-1"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "SUBTRACT",
+      "left": "123456789012",
+      "right": "0.5",
+      "expected": "123456789011"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "SUBTRACT",
+      "left": "-123456789012",
+      "right": "-0.5",
+      "expected": "-123456789011"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "SUBTRACT",
+      "left": "1E-99",
+      "right": "3E-100",
+      "expected": "7E-100"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "SUBTRACT",
+      "left": "9.999999999E99",
+      "right": "1E90",
+      "expected": "9.999999998E+99"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "SUBTRACT",
+      "left": "1.234567890125",
+      "right": "1",
+      "expected": "0.234567890125"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "SUBTRACT",
+      "left": "-1.234567890125",
+      "right": "1",
+      "expected": "-2.23456789012"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "SUBTRACT",
+      "left": "999999999999",
+      "right": "999999999999",
+      "expected": "0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "MULTIPLY",
+      "left": "0.1",
+      "right": "0.2",
+      "expected": "0.02"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "MULTIPLY",
+      "left": "1",
+      "right": "3",
+      "expected": "3"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "MULTIPLY",
+      "left": "2",
+      "right": "3",
+      "expected": "6"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "MULTIPLY",
+      "left": "123456789012",
+      "right": "0.5",
+      "expected": "61728394506.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "MULTIPLY",
+      "left": "-123456789012",
+      "right": "-0.5",
+      "expected": "61728394506.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "MULTIPLY",
+      "left": "1E-99",
+      "right": "3E-100",
+      "expected": "3E-199"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "MULTIPLY",
+      "left": "9.999999999E99",
+      "right": "1E90",
+      "expected": "9.999999999E+189"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "MULTIPLY",
+      "left": "1.234567890125",
+      "right": "1",
+      "expected": "1.23456789012"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "MULTIPLY",
+      "left": "-1.234567890125",
+      "right": "1",
+      "expected": "-1.23456789012"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "MULTIPLY",
+      "left": "999999999999",
+      "right": "999999999999",
+      "expected": "9.99999999998E+23"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "DIVIDE",
+      "left": "0.1",
+      "right": "0.2",
+      "expected": "0.5"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "DIVIDE",
+      "left": "1",
+      "right": "3",
+      "expected": "0.333333333333"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "DIVIDE",
+      "left": "2",
+      "right": "3",
+      "expected": "0.666666666666"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "DIVIDE",
+      "left": "123456789012",
+      "right": "0.5",
+      "expected": "246913578024"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "DIVIDE",
+      "left": "-123456789012",
+      "right": "-0.5",
+      "expected": "246913578024"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "DIVIDE",
+      "left": "1E-99",
+      "right": "3E-100",
+      "expected": "3.33333333333"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "DIVIDE",
+      "left": "9.999999999E99",
+      "right": "1E90",
+      "expected": "9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "DIVIDE",
+      "left": "1.234567890125",
+      "right": "1",
+      "expected": "1.23456789012"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "DIVIDE",
+      "left": "-1.234567890125",
+      "right": "1",
+      "expected": "-1.23456789012"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "operator": "DIVIDE",
+      "left": "999999999999",
+      "right": "999999999999",
+      "expected": "1"
+    }
+  ]
+}

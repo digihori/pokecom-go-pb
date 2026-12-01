@@ -1,0 +1,210 @@
+{
+  "legacyCommit": "9deb46a3c37c6cc2ae860cfc42df4297a4cf3988",
+  "scope": "Extracted getProgSteps method only; no old Android UI/import path execution",
+  "lineOverhead": 3,
+  "vectors": [
+    {
+      "body": "PRINTA",
+      "legacyBodySteps": 2,
+      "scriptBodySteps": 2,
+      "scriptWireBody": [
+        166,
+        32
+      ]
+    },
+    {
+      "body": "END",
+      "legacyBodySteps": 1,
+      "scriptBodySteps": 1,
+      "scriptWireBody": [
+        170
+      ]
+    },
+    {
+      "body": "A=1",
+      "legacyBodySteps": 3,
+      "scriptBodySteps": 3,
+      "scriptWireBody": [
+        32,
+        12,
+        17
+      ]
+    },
+    {
+      "body": "PRINT\"A B\"",
+      "legacyBodySteps": 6,
+      "scriptBodySteps": 6,
+      "scriptWireBody": [
+        166,
+        7,
+        32,
+        0,
+        33,
+        7
+      ]
+    },
+    {
+      "body": "PRINT\"<>\"",
+      "legacyBodySteps": 5,
+      "scriptBodySteps": 5,
+      "scriptWireBody": [
+        166,
+        7,
+        14,
+        10,
+        7
+      ]
+    },
+    {
+      "body": "PRINT\"\\NE\"",
+      "legacyBodySteps": 4,
+      "scriptBodySteps": 4,
+      "scriptWireBody": [
+        166,
+        7,
+        15,
+        7
+      ]
+    },
+    {
+      "body": "PRINT\"^\"",
+      "legacyBodySteps": 4,
+      "scriptBodySteps": 4,
+      "scriptWireBody": [
+        166,
+        7,
+        5,
+        7
+      ]
+    },
+    {
+      "body": "PRINT\"\\\\\"",
+      "legacyBodySteps": 4,
+      "scriptBodySteps": 4,
+      "scriptWireBody": [
+        166,
+        7,
+        113,
+        7
+      ]
+    },
+    {
+      "body": "A=LEN(\"ABC\")",
+      "legacyBodySteps": 9,
+      "scriptBodySteps": 9,
+      "scriptWireBody": [
+        32,
+        12,
+        144,
+        7,
+        32,
+        33,
+        34,
+        7,
+        28
+      ]
+    },
+    {
+      "body": "A=VAL(\"12\")",
+      "legacyBodySteps": 8,
+      "scriptBodySteps": 8,
+      "scriptWireBody": [
+        32,
+        12,
+        145,
+        7,
+        17,
+        18,
+        7,
+        28
+      ]
+    },
+    {
+      "body": "PRINTMID(1,2)",
+      "legacyBodySteps": 6,
+      "scriptBodySteps": 9,
+      "scriptWireBody": [
+        166,
+        44,
+        40,
+        35,
+        29,
+        17,
+        93,
+        18,
+        28
+      ]
+    },
+    {
+      "body": "FORI=1TO3:NEXTI",
+      "legacyBodySteps": 9,
+      "scriptBodySteps": 10,
+      "scriptWireBody": [
+        160,
+        40,
+        12,
+        17,
+        51,
+        46,
+        19,
+        254,
+        161,
+        40
+      ]
+    },
+    {
+      "body": "A=SIN30",
+      "legacyBodySteps": 5,
+      "scriptBodySteps": 5,
+      "scriptWireBody": [
+        32,
+        12,
+        128,
+        19,
+        16
+      ]
+    },
+    {
+      "body": "IFA\\NEBTHEN20",
+      "legacyBodySteps": 10,
+      "scriptBodySteps": 10,
+      "scriptWireBody": [
+        165,
+        32,
+        15,
+        33,
+        51,
+        39,
+        36,
+        45,
+        18,
+        16
+      ]
+    },
+    {
+      "body": "PRINT\"A:B\"",
+      "legacyBodySteps": 6,
+      "scriptBodySteps": 6,
+      "scriptWireBody": [
+        166,
+        7,
+        32,
+        95,
+        33,
+        7
+      ]
+    },
+    {
+      "body": "PRINT\"\\SP \"",
+      "legacyBodySteps": 5,
+      "scriptBodySteps": 5,
+      "scriptWireBody": [
+        166,
+        7,
+        103,
+        0,
+        7
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3323 @@
+{
+  "basis": "mpmath 1.3.0, 100/160 digits agree after Decimal final rounding to 12 digits; exact known angles handled explicitly; not PB observations",
+  "vectors": [
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "30",
+      "expected": "0.5"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "45",
+      "expected": "0.707106781187"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "60",
+      "expected": "0.866025403784"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "90",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "180",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "270",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "-30",
+      "expected": "-0.5"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "360",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "1E12",
+      "expected": "-0.984807753012"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "1E-24",
+      "expected": "1.74532925199E-26"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "89.999999999999",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "0",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "30",
+      "expected": "0.866025403784"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "45",
+      "expected": "0.707106781187"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "60",
+      "expected": "0.5"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "90",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "180",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "270",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "-30",
+      "expected": "0.866025403784"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "360",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "1E12",
+      "expected": "0.173648177667"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "1E-24",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "89.999999999999",
+      "expected": "1.74532925199E-14"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "30",
+      "expected": "0.577350269190"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "45",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "60",
+      "expected": "1.73205080757"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "180",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "-30",
+      "expected": "-0.577350269190"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "360",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "1E12",
+      "expected": "-5.67128181962"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "1E-24",
+      "expected": "1.74532925199E-26"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "89.999999999999",
+      "expected": "5.72957795131E+13"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "-1",
+      "expected": "-90.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "-0.5",
+      "expected": "-30.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "0.5",
+      "expected": "30.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "1",
+      "expected": "90.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "0.999999999999999999999999",
+      "expected": "89.9999999999"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-89.9999999999"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "1E-24",
+      "expected": "5.72957795131E-23"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "-1",
+      "expected": "180.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "-0.5",
+      "expected": "120.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "0",
+      "expected": "90.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "0.5",
+      "expected": "60.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "1",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "0.999999999999999999999999",
+      "expected": "8.10284684541E-11"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "-0.999999999999999999999999",
+      "expected": "180.000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "1E-24",
+      "expected": "90.0000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "-1",
+      "expected": "-45.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "-0.5",
+      "expected": "-26.5650511771"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "0.5",
+      "expected": "26.5650511771"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "1",
+      "expected": "45.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "0.999999999999999999999999",
+      "expected": "45.0000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-45.0000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "1E-24",
+      "expected": "5.72957795131E-23"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "1E12",
+      "expected": "89.9999999999"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "-1E12",
+      "expected": "-89.9999999999"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "0.1",
+      "expected": "0.0998334166468"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "-0.1",
+      "expected": "-0.0998334166468"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "1",
+      "expected": "0.841470984808"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "-1",
+      "expected": "-0.841470984808"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "3.14159265358979323846264",
+      "expected": "3.38327950288E-24"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "1E12",
+      "expected": "-0.611238702377"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "1E-24",
+      "expected": "1.00000000000E-24"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "0",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "0.1",
+      "expected": "0.995004165278"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "-0.1",
+      "expected": "0.995004165278"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "1",
+      "expected": "0.540302305868"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "-1",
+      "expected": "0.540302305868"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "3.14159265358979323846264",
+      "expected": "-1.00000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "1E12",
+      "expected": "0.791446301853"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "1E-24",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "0.1",
+      "expected": "0.100334672085"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "-0.1",
+      "expected": "-0.100334672085"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "1",
+      "expected": "1.55740772465"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "-1",
+      "expected": "-1.55740772465"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "3.14159265358979323846264",
+      "expected": "-3.38327950288E-24"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "1E12",
+      "expected": "-0.772305968132"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "1E-24",
+      "expected": "1.00000000000E-24"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "-1",
+      "expected": "-1.57079632679"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "-0.5",
+      "expected": "-0.523598775598"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "0.5",
+      "expected": "0.523598775598"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "1",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "0.999999999999999999999999",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-1.57079632679"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "1E-24",
+      "expected": "1.00000000000E-24"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "-1",
+      "expected": "3.14159265359"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "-0.5",
+      "expected": "2.09439510239"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "0",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "0.5",
+      "expected": "1.04719755120"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "1",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "0.999999999999999999999999",
+      "expected": "1.41421356237E-12"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "-0.999999999999999999999999",
+      "expected": "3.14159265359"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "1E-24",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "-1",
+      "expected": "-0.785398163397"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "-0.5",
+      "expected": "-0.463647609001"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "0.5",
+      "expected": "0.463647609001"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "1",
+      "expected": "0.785398163397"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "0.999999999999999999999999",
+      "expected": "0.785398163397"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-0.785398163397"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "1E-24",
+      "expected": "1.00000000000E-24"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "1E12",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "-1E12",
+      "expected": "-1.57079632679"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "50",
+      "expected": "0.707106781187"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "100",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "200",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "300",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "-50",
+      "expected": "-0.707106781187"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "400",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "1E-24",
+      "expected": "1.57079632679E-26"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "0",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "50",
+      "expected": "0.707106781187"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "100",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "200",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "300",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "-50",
+      "expected": "0.707106781187"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "400",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "1E-24",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "50",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "200",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "-50",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "400",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "1E-24",
+      "expected": "1.57079632679E-26"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "-1",
+      "expected": "-100.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "-0.5",
+      "expected": "-33.3333333333"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "0.5",
+      "expected": "33.3333333333"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "1",
+      "expected": "100.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "0.999999999999999999999999",
+      "expected": "99.9999999999"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-99.9999999999"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "1E-24",
+      "expected": "6.36619772368E-23"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "-1",
+      "expected": "200.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "-0.5",
+      "expected": "133.333333333"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "0",
+      "expected": "100.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "0.5",
+      "expected": "66.6666666667"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "1",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "0.999999999999999999999999",
+      "expected": "9.00316316157E-11"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "-0.999999999999999999999999",
+      "expected": "200.000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "1E-24",
+      "expected": "100.000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "-1",
+      "expected": "-50.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "-0.5",
+      "expected": "-29.5167235301"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "0.5",
+      "expected": "29.5167235301"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "1",
+      "expected": "50.0"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "0.999999999999999999999999",
+      "expected": "50.0000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-50.0000000000"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "1E-24",
+      "expected": "6.36619772368E-23"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "1E12",
+      "expected": "99.9999999999"
+    },
+    {
+      "rounding": "HALF_UP",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "-1E12",
+      "expected": "-99.9999999999"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "30",
+      "expected": "0.5"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "45",
+      "expected": "0.707106781187"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "60",
+      "expected": "0.866025403784"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "90",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "180",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "270",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "-30",
+      "expected": "-0.5"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "360",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "1E12",
+      "expected": "-0.984807753012"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "1E-24",
+      "expected": "1.74532925199E-26"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "89.999999999999",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "0",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "30",
+      "expected": "0.866025403784"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "45",
+      "expected": "0.707106781187"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "60",
+      "expected": "0.5"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "90",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "180",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "270",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "-30",
+      "expected": "0.866025403784"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "360",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "1E12",
+      "expected": "0.173648177667"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "1E-24",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "89.999999999999",
+      "expected": "1.74532925199E-14"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "30",
+      "expected": "0.577350269190"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "45",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "60",
+      "expected": "1.73205080757"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "180",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "-30",
+      "expected": "-0.577350269190"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "360",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "1E12",
+      "expected": "-5.67128181962"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "1E-24",
+      "expected": "1.74532925199E-26"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "89.999999999999",
+      "expected": "5.72957795131E+13"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "-1",
+      "expected": "-90.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "-0.5",
+      "expected": "-30.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "0.5",
+      "expected": "30.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "1",
+      "expected": "90.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "0.999999999999999999999999",
+      "expected": "89.9999999999"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-89.9999999999"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "1E-24",
+      "expected": "5.72957795131E-23"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "-1",
+      "expected": "180.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "-0.5",
+      "expected": "120.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "0",
+      "expected": "90.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "0.5",
+      "expected": "60.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "1",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "0.999999999999999999999999",
+      "expected": "8.10284684541E-11"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "-0.999999999999999999999999",
+      "expected": "180.000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "1E-24",
+      "expected": "90.0000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "-1",
+      "expected": "-45.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "-0.5",
+      "expected": "-26.5650511771"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "0.5",
+      "expected": "26.5650511771"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "1",
+      "expected": "45.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "0.999999999999999999999999",
+      "expected": "45.0000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-45.0000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "1E-24",
+      "expected": "5.72957795131E-23"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "1E12",
+      "expected": "89.9999999999"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "-1E12",
+      "expected": "-89.9999999999"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "0.1",
+      "expected": "0.0998334166468"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "-0.1",
+      "expected": "-0.0998334166468"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "1",
+      "expected": "0.841470984808"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "-1",
+      "expected": "-0.841470984808"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "3.14159265358979323846264",
+      "expected": "3.38327950288E-24"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "1E12",
+      "expected": "-0.611238702377"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "1E-24",
+      "expected": "1.00000000000E-24"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "0",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "0.1",
+      "expected": "0.995004165278"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "-0.1",
+      "expected": "0.995004165278"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "1",
+      "expected": "0.540302305868"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "-1",
+      "expected": "0.540302305868"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "3.14159265358979323846264",
+      "expected": "-1.00000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "1E12",
+      "expected": "0.791446301853"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "1E-24",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "0.1",
+      "expected": "0.100334672085"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "-0.1",
+      "expected": "-0.100334672085"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "1",
+      "expected": "1.55740772465"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "-1",
+      "expected": "-1.55740772465"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "3.14159265358979323846264",
+      "expected": "-3.38327950288E-24"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "1E12",
+      "expected": "-0.772305968132"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "1E-24",
+      "expected": "1.00000000000E-24"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "-1",
+      "expected": "-1.57079632679"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "-0.5",
+      "expected": "-0.523598775598"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "0.5",
+      "expected": "0.523598775598"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "1",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "0.999999999999999999999999",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-1.57079632679"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "1E-24",
+      "expected": "1.00000000000E-24"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "-1",
+      "expected": "3.14159265359"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "-0.5",
+      "expected": "2.09439510239"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "0",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "0.5",
+      "expected": "1.04719755120"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "1",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "0.999999999999999999999999",
+      "expected": "1.41421356237E-12"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "-0.999999999999999999999999",
+      "expected": "3.14159265359"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "1E-24",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "-1",
+      "expected": "-0.785398163397"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "-0.5",
+      "expected": "-0.463647609001"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "0.5",
+      "expected": "0.463647609001"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "1",
+      "expected": "0.785398163397"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "0.999999999999999999999999",
+      "expected": "0.785398163397"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-0.785398163397"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "1E-24",
+      "expected": "1.00000000000E-24"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "1E12",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "-1E12",
+      "expected": "-1.57079632679"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "50",
+      "expected": "0.707106781187"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "100",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "200",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "300",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "-50",
+      "expected": "-0.707106781187"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "400",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "1E-24",
+      "expected": "1.57079632679E-26"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "0",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "50",
+      "expected": "0.707106781187"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "100",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "200",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "300",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "-50",
+      "expected": "0.707106781187"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "400",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "1E-24",
+      "expected": "1.00000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "50",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "200",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "-50",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "400",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "1E-24",
+      "expected": "1.57079632679E-26"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "-1",
+      "expected": "-100.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "-0.5",
+      "expected": "-33.3333333333"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "0.5",
+      "expected": "33.3333333333"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "1",
+      "expected": "100.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "0.999999999999999999999999",
+      "expected": "99.9999999999"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-99.9999999999"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "1E-24",
+      "expected": "6.36619772368E-23"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "-1",
+      "expected": "200.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "-0.5",
+      "expected": "133.333333333"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "0",
+      "expected": "100.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "0.5",
+      "expected": "66.6666666667"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "1",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "0.999999999999999999999999",
+      "expected": "9.00316316157E-11"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "-0.999999999999999999999999",
+      "expected": "200.000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "1E-24",
+      "expected": "100.000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "-1",
+      "expected": "-50.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "-0.5",
+      "expected": "-29.5167235301"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "0.5",
+      "expected": "29.5167235301"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "1",
+      "expected": "50.0"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "0.999999999999999999999999",
+      "expected": "50.0000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-50.0000000000"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "1E-24",
+      "expected": "6.36619772368E-23"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "1E12",
+      "expected": "99.9999999999"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "-1E12",
+      "expected": "-99.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "30",
+      "expected": "0.5"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "45",
+      "expected": "0.707106781186"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "60",
+      "expected": "0.866025403784"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "90",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "180",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "270",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "-30",
+      "expected": "-0.5"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "360",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "1E12",
+      "expected": "-0.984807753012"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "1E-24",
+      "expected": "1.74532925199E-26"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "SIN",
+      "input": "89.999999999999",
+      "expected": "0.999999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "0",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "30",
+      "expected": "0.866025403784"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "45",
+      "expected": "0.707106781186"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "60",
+      "expected": "0.5"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "90",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "180",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "270",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "-30",
+      "expected": "0.866025403784"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "360",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "1E12",
+      "expected": "0.173648177666"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "1E-24",
+      "expected": "0.999999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "COS",
+      "input": "89.999999999999",
+      "expected": "1.74532925199E-14"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "30",
+      "expected": "0.577350269189"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "45",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "60",
+      "expected": "1.73205080756"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "180",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "-30",
+      "expected": "-0.577350269189"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "360",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "1E12",
+      "expected": "-5.67128181961"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "1E-24",
+      "expected": "1.74532925199E-26"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "TAN",
+      "input": "89.999999999999",
+      "expected": "5.72957795130E+13"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "-1",
+      "expected": "-90.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "-0.5",
+      "expected": "-30.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "0.5",
+      "expected": "30.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "1",
+      "expected": "90.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "0.999999999999999999999999",
+      "expected": "89.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-89.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ASN",
+      "input": "1E-24",
+      "expected": "5.72957795130E-23"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "-1",
+      "expected": "180.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "-0.5",
+      "expected": "120.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "0",
+      "expected": "90.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "0.5",
+      "expected": "60.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "1",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "0.999999999999999999999999",
+      "expected": "8.10284684541E-11"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "-0.999999999999999999999999",
+      "expected": "179.999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ACS",
+      "input": "1E-24",
+      "expected": "89.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "-1",
+      "expected": "-45.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "-0.5",
+      "expected": "-26.5650511770"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "0.5",
+      "expected": "26.5650511770"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "1",
+      "expected": "45.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "0.999999999999999999999999",
+      "expected": "44.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-44.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "1E-24",
+      "expected": "5.72957795130E-23"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "1E12",
+      "expected": "89.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "DEG",
+      "function": "ATN",
+      "input": "-1E12",
+      "expected": "-89.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "0.1",
+      "expected": "0.0998334166468"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "-0.1",
+      "expected": "-0.0998334166468"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "1",
+      "expected": "0.841470984807"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "-1",
+      "expected": "-0.841470984807"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "3.14159265358979323846264",
+      "expected": "3.38327950288E-24"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "1E12",
+      "expected": "-0.611238702376"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "SIN",
+      "input": "1E-24",
+      "expected": "9.99999999999E-25"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "0",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "0.1",
+      "expected": "0.995004165278"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "-0.1",
+      "expected": "0.995004165278"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "1",
+      "expected": "0.540302305868"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "-1",
+      "expected": "0.540302305868"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "3.14159265358979323846264",
+      "expected": "-0.999999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "1E12",
+      "expected": "0.791446301852"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "COS",
+      "input": "1E-24",
+      "expected": "0.999999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "0.1",
+      "expected": "0.100334672085"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "-0.1",
+      "expected": "-0.100334672085"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "1",
+      "expected": "1.55740772465"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "-1",
+      "expected": "-1.55740772465"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "3.14159265358979323846264",
+      "expected": "-3.38327950288E-24"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "1E12",
+      "expected": "-0.772305968131"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "TAN",
+      "input": "1E-24",
+      "expected": "1.00000000000E-24"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "-1",
+      "expected": "-1.57079632679"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "-0.5",
+      "expected": "-0.523598775598"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "0.5",
+      "expected": "0.523598775598"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "1",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "0.999999999999999999999999",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-1.57079632679"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ASN",
+      "input": "1E-24",
+      "expected": "1.00000000000E-24"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "-1",
+      "expected": "3.14159265358"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "-0.5",
+      "expected": "2.09439510239"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "0",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "0.5",
+      "expected": "1.04719755119"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "1",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "0.999999999999999999999999",
+      "expected": "1.41421356237E-12"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "-0.999999999999999999999999",
+      "expected": "3.14159265358"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ACS",
+      "input": "1E-24",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "-1",
+      "expected": "-0.785398163397"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "-0.5",
+      "expected": "-0.463647609000"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "0.5",
+      "expected": "0.463647609000"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "1",
+      "expected": "0.785398163397"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "0.999999999999999999999999",
+      "expected": "0.785398163397"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-0.785398163397"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "1E-24",
+      "expected": "9.99999999999E-25"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "1E12",
+      "expected": "1.57079632679"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "RAD",
+      "function": "ATN",
+      "input": "-1E12",
+      "expected": "-1.57079632679"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "50",
+      "expected": "0.707106781186"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "100",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "200",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "300",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "-50",
+      "expected": "-0.707106781186"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "400",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "SIN",
+      "input": "1E-24",
+      "expected": "1.57079632679E-26"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "0",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "50",
+      "expected": "0.707106781186"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "100",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "200",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "300",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "-50",
+      "expected": "0.707106781186"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "400",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "COS",
+      "input": "1E-24",
+      "expected": "0.999999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "50",
+      "expected": "1.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "200",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "-50",
+      "expected": "-1.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "400",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "TAN",
+      "input": "1E-24",
+      "expected": "1.57079632679E-26"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "-1",
+      "expected": "-100.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "-0.5",
+      "expected": "-33.3333333333"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "0.5",
+      "expected": "33.3333333333"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "1",
+      "expected": "100.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "0.999999999999999999999999",
+      "expected": "99.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-99.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ASN",
+      "input": "1E-24",
+      "expected": "6.36619772367E-23"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "-1",
+      "expected": "200.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "-0.5",
+      "expected": "133.333333333"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "0",
+      "expected": "100.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "0.5",
+      "expected": "66.6666666666"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "1",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "0.999999999999999999999999",
+      "expected": "9.00316316157E-11"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "-0.999999999999999999999999",
+      "expected": "199.999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ACS",
+      "input": "1E-24",
+      "expected": "99.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "-1",
+      "expected": "-50.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "-0.5",
+      "expected": "-29.5167235300"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "0",
+      "expected": "0.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "0.5",
+      "expected": "29.5167235300"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "1",
+      "expected": "50.0"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "0.999999999999999999999999",
+      "expected": "49.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "-0.999999999999999999999999",
+      "expected": "-49.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "1E-24",
+      "expected": "6.36619772367E-23"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "1E12",
+      "expected": "99.9999999999"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "angle": "GRAD",
+      "function": "ATN",
+      "input": "-1E12",
+      "expected": "-99.9999999999"
+    }
+  ]
+}

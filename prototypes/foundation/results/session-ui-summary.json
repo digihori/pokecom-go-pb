@@ -1,0 +1,100 @@
+{
+  "date": "2026-11-04",
+  "kind": "scripted session / fixed LCD glyph / Compose integration evaluation",
+  "compose": "1.12.2",
+  "kotlin": "2.4.21",
+  "glyphCount": 115,
+  "suites": [
+    {
+      "target": "iosSimulatorArm64Test",
+      "name": "iosSimulatorArm64Test.pb.evaluation.CandidateArithmeticVectorsTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "iosSimulatorArm64Test",
+      "name": "iosSimulatorArm64Test.pb.evaluation.ExactDivisionProbeTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "iosSimulatorArm64Test",
+      "name": "iosSimulatorArm64Test.pb.evaluation.ExactDivisionVectorsTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "iosSimulatorArm64Test",
+      "name": "iosSimulatorArm64Test.pb.evaluation.ProbeGlyphsTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "iosSimulatorArm64Test",
+      "name": "iosSimulatorArm64Test.pb.evaluation.SessionProbeTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "jvmTest",
+      "name": "CandidateArithmeticOracleTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "jvmTest",
+      "name": "CandidateArithmeticVectorsTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "jvmTest",
+      "name": "ExactDivisionProbeTest[jvm]",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "jvmTest",
+      "name": "ExactDivisionVectorsTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "jvmTest",
+      "name": "ProbeGlyphsTest[jvm]",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "target": "jvmTest",
+      "name": "SessionProbeTest[jvm]",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0
+    }
+  ],
+  "manualChecks": [
+    "macOS .app launch",
+    "debug window observes same run and input request",
+    "iOS Simulator launch / pause / input / step",
+    "iOS Simulator Home and return preserves run and input request",
+    "safe drawing insets after layout correction"
+  ],
+  "notCompleted": [
+    "desktop debug-window close and reopen: automation timeout, cause unconfirmed",
+    "iOS physical device / release runtime",
+    "Android / Windows / Linux",
+    "wall-clock pause latency and memory measurement",
+    "BASIC parser / complete keyboard"
+  ]
+}

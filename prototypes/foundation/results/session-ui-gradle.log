@@ -1,0 +1,96 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlinJvm UP-TO-DATE
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmMainClasses UP-TO-DATE
+> Task :jvmJar UP-TO-DATE
+> Task :compileTestKotlinJvm UP-TO-DATE
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :jvmTestClasses UP-TO-DATE
+> Task :jvmTest UP-TO-DATE
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+> Task :compileKotlinIosSimulatorArm64 UP-TO-DATE
+> Task :iosSimulatorArm64ProcessResources NO-SOURCE
+> Task :iosSimulatorArm64MainKlibrary UP-TO-DATE
+> Task :compileTestKotlinIosSimulatorArm64 UP-TO-DATE
+> Task :validateLocalSwiftPMDependencies
+> Task :computeLocalPackageDependencyInputFiles UP-TO-DATE
+> Task :fingerprintSyntheticPackage UP-TO-DATE
+> Task :generateSyntheticLinkageSwiftPMImportProjectForCinteropsAndLdDump SKIPPED
+> Task :serializeSwiftPMDependenciesMetadataForLockFiles UP-TO-DATE
+> Task :ui:serializeSwiftPMDependenciesMetadataForLockFiles UP-TO-DATE
+> Task :generateUmbrellaPackageIdentifierBasedResolutionForDefault SKIPPED
+> Task :fetchUmbrellaPackageIdentifierForDefault SKIPPED
+> Task :syncPersistedPackageResolvedToSynthetic SKIPPED
+> Task :fetchSyntheticImportProjectPackages SKIPPED
+> Task :fingerprintXcodebuildIphonesimulator UP-TO-DATE
+> Task :dumpXcodebuildArgsIphonesimulator SKIPPED
+> Task :convertSyntheticImportProjectIntoDefFileIphonesimulator UP-TO-DATE
+> Task :linkDebugTestIosSimulatorArm64 UP-TO-DATE
+> Task :iosSimulatorArm64Test UP-TO-DATE
+> Task :ui:checkRuntime UP-TO-DATE
+> Task :ui:createRuntimeImage UP-TO-DATE
+> Task :ui:checkJvmMainComposeLibrariesCompatibility
+> Task :ui:kmpPartiallyResolvedDependenciesChecker
+> Task :ui:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ui:convertXmlValueResourcesForCommonMain NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForCommonMain NO-SOURCE
+> Task :ui:prepareComposeResourcesTaskForCommonMain NO-SOURCE
+> Task :ui:generateResourceAccessorsForCommonMain SKIPPED
+> Task :ui:convertXmlValueResourcesForJvmMain NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForJvmMain NO-SOURCE
+> Task :ui:prepareComposeResourcesTaskForJvmMain NO-SOURCE
+> Task :ui:generateResourceAccessorsForJvmMain SKIPPED
+> Task :ui:generateActualResourceCollectorsForJvmMain SKIPPED
+> Task :ui:generateComposeResClass SKIPPED
+> Task :ui:generateExpectResourceCollectorsForCommonMain SKIPPED
+> Task :ui:compileKotlinJvm UP-TO-DATE
+> Task :ui:compileJvmMainJava NO-SOURCE
+> Task :ui:assembleJvmMainResources UP-TO-DATE
+> Task :ui:jvmProcessResources UP-TO-DATE
+> Task :ui:processJvmMainResources SKIPPED
+> Task :ui:jvmMainClasses UP-TO-DATE
+> Task :ui:jvmJar UP-TO-DATE
+> Task :ui:prepareAppResources NO-SOURCE
+> Task :ui:unpackDefaultComposeDesktopJvmApplicationResources UP-TO-DATE
+> Task :ui:createDistributable UP-TO-DATE
+> Task :exportCrossCompilationMetadataForIosSimulatorArm64ApiElements UP-TO-DATE
+> Task :ui:checkIosSimulatorArm64MainComposeLibrariesCompatibility
+> Task :ui:downloadKotlinNativeDistribution UP-TO-DATE
+> Task :ui:convertXmlValueResourcesForAppleMain NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForAppleMain NO-SOURCE
+> Task :ui:prepareComposeResourcesTaskForAppleMain NO-SOURCE
+> Task :ui:generateResourceAccessorsForAppleMain SKIPPED
+> Task :ui:convertXmlValueResourcesForIosMain NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForIosMain NO-SOURCE
+> Task :ui:prepareComposeResourcesTaskForIosMain NO-SOURCE
+> Task :ui:generateResourceAccessorsForIosMain SKIPPED
+> Task :ui:convertXmlValueResourcesForIosSimulatorArm64Main NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForIosSimulatorArm64Main NO-SOURCE
+> Task :ui:prepareComposeResourcesTaskForIosSimulatorArm64Main NO-SOURCE
+> Task :ui:generateResourceAccessorsForIosSimulatorArm64Main SKIPPED
+> Task :ui:convertXmlValueResourcesForNativeMain NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForNativeMain NO-SOURCE
+> Task :ui:prepareComposeResourcesTaskForNativeMain NO-SOURCE
+> Task :ui:generateResourceAccessorsForNativeMain SKIPPED
+> Task :ui:generateActualResourceCollectorsForIosSimulatorArm64Main SKIPPED
+> Task :ui:compileKotlinIosSimulatorArm64 UP-TO-DATE
+> Task :ui:linkDebugFrameworkIosSimulatorArm64 UP-TO-DATE
+> Task :compileKotlinIosArm64 UP-TO-DATE
+> Task :exportCrossCompilationMetadataForIosArm64ApiElements UP-TO-DATE
+> Task :ui:checkIosArm64MainComposeLibrariesCompatibility
+> Task :ui:convertXmlValueResourcesForIosArm64Main NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForIosArm64Main NO-SOURCE
+> Task :ui:prepareComposeResourcesTaskForIosArm64Main NO-SOURCE
+> Task :ui:generateResourceAccessorsForIosArm64Main SKIPPED
+> Task :ui:generateActualResourceCollectorsForIosArm64Main SKIPPED
+> Task :ui:compileKotlinIosArm64 UP-TO-DATE
+> Task :ui:linkReleaseFrameworkIosArm64 UP-TO-DATE
+
+BUILD SUCCESSFUL in 1s
+37 actionable tasks: 6 executed, 31 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.0/userguide/configuration_cache_enabling.html

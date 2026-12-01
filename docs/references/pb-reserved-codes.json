@@ -1,0 +1,194 @@
+{
+  "source": "https://digihori.jimdofree.com/index/cassette-io-casio/",
+  "checked": "2026-11-29",
+  "status": "Published wire metadata for probe; not all words are supported by the interpreter",
+  "discrepancies": [
+    "Published 0xC3 VAR differs from pbsavea VER; do not silently alias"
+  ],
+  "keywords": [
+    {
+      "spelling": "SIN",
+      "pbWireCodeHex": "80"
+    },
+    {
+      "spelling": "COS",
+      "pbWireCodeHex": "81"
+    },
+    {
+      "spelling": "TAN",
+      "pbWireCodeHex": "82"
+    },
+    {
+      "spelling": "ASN",
+      "pbWireCodeHex": "83"
+    },
+    {
+      "spelling": "ACS",
+      "pbWireCodeHex": "84"
+    },
+    {
+      "spelling": "ATN",
+      "pbWireCodeHex": "85"
+    },
+    {
+      "spelling": "LOG",
+      "pbWireCodeHex": "86"
+    },
+    {
+      "spelling": "LN",
+      "pbWireCodeHex": "87"
+    },
+    {
+      "spelling": "EXP",
+      "pbWireCodeHex": "88"
+    },
+    {
+      "spelling": "SQR",
+      "pbWireCodeHex": "89"
+    },
+    {
+      "spelling": "INT",
+      "pbWireCodeHex": "8A"
+    },
+    {
+      "spelling": "FRAC",
+      "pbWireCodeHex": "8B"
+    },
+    {
+      "spelling": "ABS",
+      "pbWireCodeHex": "8C"
+    },
+    {
+      "spelling": "SGN",
+      "pbWireCodeHex": "8D"
+    },
+    {
+      "spelling": "RND",
+      "pbWireCodeHex": "8E"
+    },
+    {
+      "spelling": "RAN#",
+      "pbWireCodeHex": "8F"
+    },
+    {
+      "spelling": "LEN(",
+      "pbWireCodeHex": "90"
+    },
+    {
+      "spelling": "VAL(",
+      "pbWireCodeHex": "91"
+    },
+    {
+      "spelling": "MID(",
+      "pbWireCodeHex": "92"
+    },
+    {
+      "spelling": "KEY",
+      "pbWireCodeHex": "93"
+    },
+    {
+      "spelling": "CSR",
+      "pbWireCodeHex": "94"
+    },
+    {
+      "spelling": "TO",
+      "pbWireCodeHex": "95"
+    },
+    {
+      "spelling": "STEP",
+      "pbWireCodeHex": "96"
+    },
+    {
+      "spelling": "THEN",
+      "pbWireCodeHex": "97"
+    },
+    {
+      "spelling": "FOR",
+      "pbWireCodeHex": "A0"
+    },
+    {
+      "spelling": "NEXT",
+      "pbWireCodeHex": "A1"
+    },
+    {
+      "spelling": "GOTO",
+      "pbWireCodeHex": "A2"
+    },
+    {
+      "spelling": "GOSUB",
+      "pbWireCodeHex": "A3"
+    },
+    {
+      "spelling": "RETURN",
+      "pbWireCodeHex": "A4"
+    },
+    {
+      "spelling": "IF",
+      "pbWireCodeHex": "A5"
+    },
+    {
+      "spelling": "PRINT",
+      "pbWireCodeHex": "A6"
+    },
+    {
+      "spelling": "INPUT",
+      "pbWireCodeHex": "A7"
+    },
+    {
+      "spelling": "MODE",
+      "pbWireCodeHex": "A8"
+    },
+    {
+      "spelling": "STOP",
+      "pbWireCodeHex": "A9"
+    },
+    {
+      "spelling": "END",
+      "pbWireCodeHex": "AA"
+    },
+    {
+      "spelling": "VAC",
+      "pbWireCodeHex": "B0"
+    },
+    {
+      "spelling": "SET",
+      "pbWireCodeHex": "B1"
+    },
+    {
+      "spelling": "PUT",
+      "pbWireCodeHex": "B2"
+    },
+    {
+      "spelling": "GET",
+      "pbWireCodeHex": "B3"
+    },
+    {
+      "spelling": "DEFM",
+      "pbWireCodeHex": "C0"
+    },
+    {
+      "spelling": "SAVE",
+      "pbWireCodeHex": "C1"
+    },
+    {
+      "spelling": "LOAD",
+      "pbWireCodeHex": "C2"
+    },
+    {
+      "spelling": "VAR",
+      "pbWireCodeHex": "C3"
+    },
+    {
+      "spelling": "LIST",
+      "pbWireCodeHex": "C4"
+    },
+    {
+      "spelling": "RUN",
+      "pbWireCodeHex": "C5"
+    },
+    {
+      "spelling": "CLEAR",
+      "pbWireCodeHex": "C6"
+    }
+  ]
+}

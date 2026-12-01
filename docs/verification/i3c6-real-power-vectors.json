@@ -1,0 +1,80 @@
+{
+  "oracle": "Python decimal.power at precision 100 and 160; final 12 digits ROUND_HALF_UP",
+  "vectors": [
+    {
+      "base": "2",
+      "exponent": ".5",
+      "expected": "1.41421356237"
+    },
+    {
+      "base": "9",
+      "exponent": ".5",
+      "expected": "3.00000000000"
+    },
+    {
+      "base": "27",
+      "exponent": ".333333333333",
+      "expected": "3.00000000000"
+    },
+    {
+      "base": "2",
+      "exponent": "-.5",
+      "expected": "0.707106781187"
+    },
+    {
+      "base": "10",
+      "exponent": ".1",
+      "expected": "1.25892541179"
+    },
+    {
+      "base": ".1",
+      "exponent": ".5",
+      "expected": "0.316227766017"
+    },
+    {
+      "base": "1E-99",
+      "exponent": ".5",
+      "expected": "3.16227766017E-50"
+    },
+    {
+      "base": "9.999999999E99",
+      "exponent": ".5",
+      "expected": "9.99999999950E+49"
+    },
+    {
+      "base": "1.00000000000000000000000000000000000000000000001",
+      "exponent": ".5",
+      "expected": "1.00000000000"
+    },
+    {
+      "base": "0",
+      "exponent": ".5",
+      "expected": "0"
+    },
+    {
+      "base": "1",
+      "exponent": "999.5",
+      "expected": "1.00000000000"
+    },
+    {
+      "base": "1.0001",
+      "exponent": "999.5",
+      "expected": "1.10511013848"
+    },
+    {
+      "base": ".9999",
+      "exponent": "-999.5",
+      "expected": "1.10512118411"
+    },
+    {
+      "base": "2",
+      "exponent": "1E-99",
+      "expected": "1.00000000000"
+    },
+    {
+      "base": "123456789",
+      "exponent": ".123456789",
+      "expected": "9.97590850296"
+    }
+  ]
+}

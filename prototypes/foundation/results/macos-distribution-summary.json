@@ -1,0 +1,379 @@
+{
+  "date": "2026-11-29",
+  "scope": "Stage 6 narrowed to macOS only by project decision",
+  "host": {
+    "system": "macOS 27.2.1 (26B131)",
+    "architecture": "arm64",
+    "java": "JBR 21.0.11+10-b1163.116",
+    "kotlin": "2.4.21",
+    "compose": "1.12.2",
+    "gradle": "9.5.0"
+  },
+  "minimumOs": {
+    "declared": "13.0",
+    "actuallyExecuted": "27.2.1",
+    "macOS13RuntimeVerified": false,
+    "intelVerified": false
+  },
+  "tests": {
+    "coreJvm": {
+      "totals": {
+        "tests": 56,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "suite": "BasicProbeTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "BasicSessionProbeTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "CandidateArithmeticOracleTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "CandidateArithmeticVectorsTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "ControllerSnapshotProbeTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "ExactDivisionProbeTest[jvm]",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "ExactDivisionVectorsTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "KeyInputProbeTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "MathDoubleBaselineProbeTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "MathFunctionsProbeTest[jvm]",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "NumberPolicyProbeTest[jvm]",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "ProbeGlyphsTest[jvm]",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "ProgramMemoryProbeTest[jvm]",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "SessionProbeTest[jvm]",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "SymbolBoundaryProbeTest[jvm]",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "suite": "SymbolIntegrationProbeTest[jvm]",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "desktopAdapterJvm": {
+      "totals": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "suite": "DesktopKeyboardProbeTest[jvm]",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    }
+  },
+  "distributionRuns": {
+    "normalApp": {
+      "bundle": "PBSessionProbe.app",
+      "bundleId": "org.digihori.pb.sessionprobe.desktop",
+      "minimumSystemVersion": "13.0",
+      "version": "1.0.0",
+      "exitCode": 0,
+      "run": {
+        "passed": true,
+        "coreSmoke": {
+          "checks": 4,
+          "passed": 4,
+          "basicSteps": 19,
+          "glyphs": 115
+        },
+        "physicalApi": true,
+        "windowCycles": 5,
+        "result": "6.66666666667",
+        "javaHome": "$APP/Contents/runtime/Contents/Home",
+        "javaVersion": "21.0.11+10-b1163.116",
+        "osArch": "aarch64"
+      },
+      "embeddedRuntimeUsed": true,
+      "unicodeAndSpacesPath": true,
+      "console": "PB_MAC_DISTRIBUTION {\"passed\":true,\"coreSmoke\":{\"checks\":4,\"passed\":4,\"basicSteps\":19,\"glyphs\":115},\"physicalApi\":true,\"windowCycles\":5,\"result\":\"6.66666666667\",\"javaHome\":\"$APP/Contents/runtime/Contents/Home\",\"javaVersion\":\"21.0.11+10-b1163.116\",\"osArch\":\"aarch64\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "file": {
+        "exitCode": 0,
+        "output": "$APP/Contents/MacOS/PBSessionProbe: Mach-O 64-bit executable arm64\n"
+      },
+      "signature": {
+        "exitCode": 0,
+        "output": ""
+      },
+      "signatureDetails": {
+        "exitCode": 0,
+        "output": "Executable=$TEST_DIR/日本語 フォルダ/PBSessionProbe.app/Contents/MacOS/PBSessionProbe\nIdentifier=org.digihori.pb.sessionprobe.desktop\nFormat=app bundle with Mach-O thin (arm64)\nCodeDirectory v=20500 size=741 flags=0x10002(adhoc,runtime) hashes=12+7 location=embedded\nSignature=adhoc\nInfo.plist entries=15\nTeamIdentifier=not set\nRuntime Version=14.2.0\nSealed Resources version=2 rules=13 files=204\nInternal requirements count=0 size=12\nTotal signatures=1\nChosen signature=1\n"
+      },
+      "gatekeeper": {
+        "exitCode": 3,
+        "output": "$APP: rejected\n"
+      },
+      "passed": true,
+      "bundleDiskKiB": 147552
+    },
+    "releaseApp": {
+      "bundle": "PBSessionProbe.app",
+      "bundleId": "org.digihori.pb.sessionprobe.desktop",
+      "minimumSystemVersion": "13.0",
+      "version": "1.0.0",
+      "exitCode": 0,
+      "run": {
+        "passed": true,
+        "coreSmoke": {
+          "checks": 4,
+          "passed": 4,
+          "basicSteps": 19,
+          "glyphs": 115
+        },
+        "physicalApi": true,
+        "windowCycles": 5,
+        "result": "6.66666666667",
+        "javaHome": "$APP/Contents/runtime/Contents/Home",
+        "javaVersion": "21.0.11+10-b1163.116",
+        "osArch": "aarch64"
+      },
+      "embeddedRuntimeUsed": true,
+      "unicodeAndSpacesPath": true,
+      "console": "PB_MAC_DISTRIBUTION {\"passed\":true,\"coreSmoke\":{\"checks\":4,\"passed\":4,\"basicSteps\":19,\"glyphs\":115},\"physicalApi\":true,\"windowCycles\":5,\"result\":\"6.66666666667\",\"javaHome\":\"$APP/Contents/runtime/Contents/Home\",\"javaVersion\":\"21.0.11+10-b1163.116\",\"osArch\":\"aarch64\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "file": {
+        "exitCode": 0,
+        "output": "$APP/Contents/MacOS/PBSessionProbe: Mach-O 64-bit executable arm64\n"
+      },
+      "signature": {
+        "exitCode": 0,
+        "output": ""
+      },
+      "signatureDetails": {
+        "exitCode": 0,
+        "output": "Executable=$TEST_DIR/日本語 フォルダ/PBSessionProbe.app/Contents/MacOS/PBSessionProbe\nIdentifier=org.digihori.pb.sessionprobe.desktop\nFormat=app bundle with Mach-O thin (arm64)\nCodeDirectory v=20500 size=741 flags=0x10002(adhoc,runtime) hashes=12+7 location=embedded\nSignature=adhoc\nInfo.plist entries=15\nTeamIdentifier=not set\nRuntime Version=14.2.0\nSealed Resources version=2 rules=13 files=204\nInternal requirements count=0 size=12\nTotal signatures=1\nChosen signature=1\n"
+      },
+      "gatekeeper": {
+        "exitCode": 3,
+        "output": "$APP: rejected\n"
+      },
+      "passed": true,
+      "bundleDiskKiB": 130316
+    },
+    "normalDmg": {
+      "file": "PBSessionProbe-1.0.0.dmg",
+      "bytes": 79281954,
+      "sha256": "6322b4144f5177a315911b9dff82fb8b42b84807d2a6635287d83605e1737602",
+      "imageVerification": {
+        "exitCode": 0,
+        "output": "Protective Master Boot Record（MBR: 0）のチェックサムを計算中…\nProtective Master Boot Record（MBR: 0: 検証済み CRC32 $F0305003\nGPT Header（Primary GPT Header: 1）のチェックサムを計算中…\n   GPT Header（Primary GPT Header: 1）: 検証済み CRC32 $E8D60B14\nGPT Partition Data（Primary GPT Table: 2）のチェックサムを計算中…\nGPT Partition Data（Primary GPT Table: 検証済み CRC32 $4A643C3F\n（Apple_Free: 3）のチェックサムを計算中…\n                     （Apple_Free: 3）: 検証済み CRC32 $00000000\ndisk image（Apple_HFS: 4）のチェックサムを計算中…\n            disk image（Apple_HFS: 4）: 検証済み CRC32 $7B587C3D\n（Apple_Free: 5）のチェックサムを計算中…\n                     （Apple_Free: 5）: 検証済み CRC32 $00000000\nGPT Partition Data（Backup GPT Table: 6）のチェックサムを計算中…\nGPT Partition Data（Backup GPT Table:: 検証済み CRC32 $4A643C3F\nGPT Header（Backup GPT Header: 7）のチェックサムを計算中…\n    GPT Header（Backup GPT Header: 7）: 検証済み CRC32 $156BBA66\n検証済み CRC32 $E7FE1377\nhdiutil: verify: checksum of \"$DMG\" is VALID\n"
+      },
+      "contents": [
+        ".DS_Store",
+        ".VolumeIcon.icns",
+        ".background",
+        ".fseventsd",
+        "Applications",
+        "PBSessionProbe.app"
+      ],
+      "bundleVerification": {
+        "bundle": "PBSessionProbe.app",
+        "bundleId": "org.digihori.pb.sessionprobe.desktop",
+        "minimumSystemVersion": "13.0",
+        "version": "1.0.0",
+        "exitCode": 0,
+        "run": {
+          "passed": true,
+          "coreSmoke": {
+            "checks": 4,
+            "passed": 4,
+            "basicSteps": 19,
+            "glyphs": 115
+          },
+          "physicalApi": true,
+          "windowCycles": 5,
+          "result": "6.66666666667",
+          "javaHome": "$APP/Contents/runtime/Contents/Home",
+          "javaVersion": "21.0.11+10-b1163.116",
+          "osArch": "aarch64"
+        },
+        "embeddedRuntimeUsed": true,
+        "unicodeAndSpacesPath": true,
+        "console": "PB_MAC_DISTRIBUTION {\"passed\":true,\"coreSmoke\":{\"checks\":4,\"passed\":4,\"basicSteps\":19,\"glyphs\":115},\"physicalApi\":true,\"windowCycles\":5,\"result\":\"6.66666666667\",\"javaHome\":\"$APP/Contents/runtime/Contents/Home\",\"javaVersion\":\"21.0.11+10-b1163.116\",\"osArch\":\"aarch64\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+        "file": {
+          "exitCode": 0,
+          "output": "$APP/Contents/MacOS/PBSessionProbe: Mach-O 64-bit executable arm64\n"
+        },
+        "signature": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "signatureDetails": {
+          "exitCode": 0,
+          "output": "Executable=$TEST_DIR/日本語 フォルダ/PBSessionProbe.app/Contents/MacOS/PBSessionProbe\nIdentifier=org.digihori.pb.sessionprobe.desktop\nFormat=app bundle with Mach-O thin (arm64)\nCodeDirectory v=20400 size=605 flags=0x2(adhoc) hashes=12+3 location=embedded\nSignature=adhoc\nInfo.plist entries=15\nTeamIdentifier=not set\nSealed Resources version=2 rules=13 files=205\nInternal requirements count=0 size=12\nTotal signatures=1\nChosen signature=1\n"
+        },
+        "gatekeeper": {
+          "exitCode": 3,
+          "output": "$APP: rejected\n"
+        },
+        "passed": true
+      },
+      "passed": true
+    },
+    "releaseDmg": {
+      "file": "PBSessionProbe-1.0.0.dmg",
+      "bytes": 62698528,
+      "sha256": "7314ecd54dcb759b2a1d1cb96300b6d54d15507d6a6aaeca54f40f17d5aa896e",
+      "imageVerification": {
+        "exitCode": 0,
+        "output": "Protective Master Boot Record（MBR: 0）のチェックサムを計算中…\nProtective Master Boot Record（MBR: 0: 検証済み CRC32 $3C3A5ED9\nGPT Header（Primary GPT Header: 1）のチェックサムを計算中…\n   GPT Header（Primary GPT Header: 1）: 検証済み CRC32 $8839E17A\nGPT Partition Data（Primary GPT Table: 2）のチェックサムを計算中…\nGPT Partition Data（Primary GPT Table: 検証済み CRC32 $5E58DCD4\n（Apple_Free: 3）のチェックサムを計算中…\n                     （Apple_Free: 3）: 検証済み CRC32 $00000000\ndisk image（Apple_HFS: 4）のチェックサムを計算中…\n            disk image（Apple_HFS: 4）: 検証済み CRC32 $D4CCBE06\n（Apple_Free: 5）のチェックサムを計算中…\n                     （Apple_Free: 5）: 検証済み CRC32 $00000000\nGPT Partition Data（Backup GPT Table: 6）のチェックサムを計算中…\nGPT Partition Data（Backup GPT Table:: 検証済み CRC32 $5E58DCD4\nGPT Header（Backup GPT Header: 7）のチェックサムを計算中…\n    GPT Header（Backup GPT Header: 7）: 検証済み CRC32 $53D44812\n検証済み CRC32 $D44EE68E\nhdiutil: verify: checksum of \"$DMG\" is VALID\n"
+      },
+      "contents": [
+        ".DS_Store",
+        ".VolumeIcon.icns",
+        ".background",
+        ".fseventsd",
+        "Applications",
+        "PBSessionProbe.app"
+      ],
+      "bundleVerification": {
+        "bundle": "PBSessionProbe.app",
+        "bundleId": "org.digihori.pb.sessionprobe.desktop",
+        "minimumSystemVersion": "13.0",
+        "version": "1.0.0",
+        "exitCode": 0,
+        "run": {
+          "passed": true,
+          "coreSmoke": {
+            "checks": 4,
+            "passed": 4,
+            "basicSteps": 19,
+            "glyphs": 115
+          },
+          "physicalApi": true,
+          "windowCycles": 5,
+          "result": "6.66666666667",
+          "javaHome": "$APP/Contents/runtime/Contents/Home",
+          "javaVersion": "21.0.11+10-b1163.116",
+          "osArch": "aarch64"
+        },
+        "embeddedRuntimeUsed": true,
+        "unicodeAndSpacesPath": true,
+        "console": "PB_MAC_DISTRIBUTION {\"passed\":true,\"coreSmoke\":{\"checks\":4,\"passed\":4,\"basicSteps\":19,\"glyphs\":115},\"physicalApi\":true,\"windowCycles\":5,\"result\":\"6.66666666667\",\"javaHome\":\"$APP/Contents/runtime/Contents/Home\",\"javaVersion\":\"21.0.11+10-b1163.116\",\"osArch\":\"aarch64\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+        "file": {
+          "exitCode": 0,
+          "output": "$APP/Contents/MacOS/PBSessionProbe: Mach-O 64-bit executable arm64\n"
+        },
+        "signature": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "signatureDetails": {
+          "exitCode": 0,
+          "output": "Executable=$TEST_DIR/日本語 フォルダ/PBSessionProbe.app/Contents/MacOS/PBSessionProbe\nIdentifier=org.digihori.pb.sessionprobe.desktop\nFormat=app bundle with Mach-O thin (arm64)\nCodeDirectory v=20400 size=605 flags=0x2(adhoc) hashes=12+3 location=embedded\nSignature=adhoc\nInfo.plist entries=15\nTeamIdentifier=not set\nSealed Resources version=2 rules=13 files=205\nInternal requirements count=0 size=12\nTotal signatures=1\nChosen signature=1\n"
+        },
+        "gatekeeper": {
+          "exitCode": 3,
+          "output": "$APP: rejected\n"
+        },
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "fixes": [
+    "Changed LSMinimumSystemVersion from default 10.13 to Compose-supported candidate 13.0",
+    "Preserved com.jetbrains JBR API and annotations in ProGuard so Keyboard survives Release shrinking"
+  ],
+  "releaseReadiness": {
+    "adHocSignatureVerified": true,
+    "developerIdSigning": false,
+    "notarized": false,
+    "gatekeeperAccepted": false
+  },
+  "otherOs": "Not advanced after macOS-only instruction; Debian VM started for inventory was shut down; iPhone device remains on hold",
+  "totalSelectedTests": 58
+}

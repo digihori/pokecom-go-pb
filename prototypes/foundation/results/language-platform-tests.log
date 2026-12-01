@@ -1,0 +1,87 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+> Task :compileKotlinIosSimulatorArm64
+> Task :iosSimulatorArm64ProcessResources NO-SOURCE
+> Task :iosSimulatorArm64MainKlibrary
+> Task :compileTestKotlinIosSimulatorArm64
+> Task :validateLocalSwiftPMDependencies
+> Task :computeLocalPackageDependencyInputFiles UP-TO-DATE
+> Task :fingerprintSyntheticPackage UP-TO-DATE
+> Task :generateSyntheticLinkageSwiftPMImportProjectForCinteropsAndLdDump SKIPPED
+> Task :serializeSwiftPMDependenciesMetadataForLockFiles UP-TO-DATE
+> Task :ui:serializeSwiftPMDependenciesMetadataForLockFiles UP-TO-DATE
+> Task :generateUmbrellaPackageIdentifierBasedResolutionForDefault SKIPPED
+> Task :fetchUmbrellaPackageIdentifierForDefault SKIPPED
+> Task :syncPersistedPackageResolvedToSynthetic SKIPPED
+> Task :fetchSyntheticImportProjectPackages SKIPPED
+> Task :fingerprintXcodebuildIphonesimulator UP-TO-DATE
+> Task :dumpXcodebuildArgsIphonesimulator SKIPPED
+> Task :convertSyntheticImportProjectIntoDefFileIphonesimulator UP-TO-DATE
+> Task :compileKotlinJvm
+> Task :linkDebugTestIosSimulatorArm64
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+> Task :compileTestKotlinJvm
+> Task :iosSimulatorArm64Test
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+> Task :jvmTest
+> Task :androidJar UP-TO-DATE
+> Task :androidPreBuild UP-TO-DATE
+> Task :preAndroidMainBuild UP-TO-DATE
+> Task :preAndroidDeviceTestBuild UP-TO-DATE
+> Task :generateAndroidDeviceTestResources UP-TO-DATE
+> Task :packageAndroidDeviceTestResources UP-TO-DATE
+> Task :processAndroidDeviceTestNavigationResources UP-TO-DATE
+> Task :parseAndroidDeviceTestLocalResources UP-TO-DATE
+> Task :generateAndroidDeviceTestRFile UP-TO-DATE
+> Task :generateAndroidDeviceTestAssets UP-TO-DATE
+> Task :mergeAndroidDeviceTestAssets UP-TO-DATE
+> Task :compressAndroidDeviceTestAssets UP-TO-DATE
+> Task :processAndroidDeviceTestJavaRes NO-SOURCE
+> Task :checkAndroidDeviceTestDuplicateClasses UP-TO-DATE
+> Task :desugarAndroidDeviceTestFileDependencies UP-TO-DATE
+> Task :mergeExtDexAndroidDeviceTest UP-TO-DATE
+> Task :writeAndroidMainAarMetadata UP-TO-DATE
+> Task :checkAndroidDeviceTestAarMetadata UP-TO-DATE
+> Task :mapAndroidDeviceTestSourceSetPaths UP-TO-DATE
+> Task :compileAndroidDeviceTestNavigationResources UP-TO-DATE
+> Task :generateAndroidMainEmptyResourceFiles UP-TO-DATE
+> Task :mergeAndroidDeviceTestResources UP-TO-DATE
+> Task :processAndroidMainManifest UP-TO-DATE
+> Task :mergeAndroidDeviceTestManifest UP-TO-DATE
+> Task :processAndroidDeviceTestManifest UP-TO-DATE
+> Task :processAndroidDeviceTestResources UP-TO-DATE
+> Task :mergeAndroidMainJniLibFolders UP-TO-DATE
+> Task :mergeAndroidMainNativeLibs NO-SOURCE
+> Task :copyAndroidMainJniLibsProjectOnly UP-TO-DATE
+> Task :mergeAndroidDeviceTestJniLibFolders UP-TO-DATE
+> Task :mergeAndroidDeviceTestNativeLibs NO-SOURCE
+> Task :stripAndroidDeviceTestDebugSymbols NO-SOURCE
+> Task :validateSigningAndroidDeviceTest UP-TO-DATE
+> Task :writeAndroidDeviceTestSigningConfigVersions UP-TO-DATE
+> Task :compileAndroidMain
+> Task :processAndroidMainJavaRes UP-TO-DATE
+> Task :mergeAndroidDeviceTestJavaResource UP-TO-DATE
+> Task :bundleLibRuntimeToDirAndroidMain
+> Task :bundleAndroidMainClassesToCompileJar
+> Task :compileAndroidDeviceTest
+> Task :dexBuilderAndroidDeviceTest
+> Task :mergeLibDexAndroidDeviceTest
+> Task :mergeProjectDexAndroidDeviceTest
+> Task :packageAndroidDeviceTest
+> Task :createAndroidDeviceTestApkListingFileRedirect UP-TO-DATE
+Starting 26 tests on PBFoundationProbe(AVD) - 16
+Finished 26 tests on PBFoundationProbe(AVD) - 16
+> Task :connectedAndroidDeviceTest
+
+BUILD SUCCESSFUL in 22s
+55 actionable tasks: 19 executed, 36 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.0/userguide/configuration_cache_enabling.html

@@ -1,0 +1,894 @@
+{
+  "basis": "Python Decimal.quantize at 1200 digits, Gauss-Legendre PI at 100/160 digits, and arbitrary-size integer recurrence; not PB observations",
+  "rounding": [
+    {
+      "value": "-999.995",
+      "position": "-99",
+      "expected": "-999.995"
+    },
+    {
+      "value": "-999.995",
+      "position": "-3",
+      "expected": "-1E+3"
+    },
+    {
+      "value": "-999.995",
+      "position": "-2",
+      "expected": "-1E+3"
+    },
+    {
+      "value": "-999.995",
+      "position": "-1",
+      "expected": "-1E+3"
+    },
+    {
+      "value": "-999.995",
+      "position": "0",
+      "expected": "-1E+3"
+    },
+    {
+      "value": "-999.995",
+      "position": "1",
+      "expected": "-1E+3"
+    },
+    {
+      "value": "-999.995",
+      "position": "99",
+      "expected": "-0"
+    },
+    {
+      "value": "-999.995",
+      "position": "-2.9",
+      "expected": "-1E+3"
+    },
+    {
+      "value": "-999.995",
+      "position": "99.9",
+      "expected": "-0"
+    },
+    {
+      "value": "-15",
+      "position": "-99",
+      "expected": "-15"
+    },
+    {
+      "value": "-15",
+      "position": "-3",
+      "expected": "-15"
+    },
+    {
+      "value": "-15",
+      "position": "-2",
+      "expected": "-15"
+    },
+    {
+      "value": "-15",
+      "position": "-1",
+      "expected": "-15"
+    },
+    {
+      "value": "-15",
+      "position": "0",
+      "expected": "-2E+1"
+    },
+    {
+      "value": "-15",
+      "position": "1",
+      "expected": "-0"
+    },
+    {
+      "value": "-15",
+      "position": "99",
+      "expected": "-0"
+    },
+    {
+      "value": "-15",
+      "position": "-2.9",
+      "expected": "-15"
+    },
+    {
+      "value": "-15",
+      "position": "99.9",
+      "expected": "-0"
+    },
+    {
+      "value": "-12.25",
+      "position": "-99",
+      "expected": "-12.25"
+    },
+    {
+      "value": "-12.25",
+      "position": "-3",
+      "expected": "-12.25"
+    },
+    {
+      "value": "-12.25",
+      "position": "-2",
+      "expected": "-12.3"
+    },
+    {
+      "value": "-12.25",
+      "position": "-1",
+      "expected": "-12"
+    },
+    {
+      "value": "-12.25",
+      "position": "0",
+      "expected": "-1E+1"
+    },
+    {
+      "value": "-12.25",
+      "position": "1",
+      "expected": "-0"
+    },
+    {
+      "value": "-12.25",
+      "position": "99",
+      "expected": "-0"
+    },
+    {
+      "value": "-12.25",
+      "position": "-2.9",
+      "expected": "-12.3"
+    },
+    {
+      "value": "-12.25",
+      "position": "99.9",
+      "expected": "-0"
+    },
+    {
+      "value": "-0.005",
+      "position": "-99",
+      "expected": "-0.005"
+    },
+    {
+      "value": "-0.005",
+      "position": "-3",
+      "expected": "-0.01"
+    },
+    {
+      "value": "-0.005",
+      "position": "-2",
+      "expected": "-0"
+    },
+    {
+      "value": "-0.005",
+      "position": "-1",
+      "expected": "-0"
+    },
+    {
+      "value": "-0.005",
+      "position": "0",
+      "expected": "-0"
+    },
+    {
+      "value": "-0.005",
+      "position": "1",
+      "expected": "-0"
+    },
+    {
+      "value": "-0.005",
+      "position": "99",
+      "expected": "-0"
+    },
+    {
+      "value": "-0.005",
+      "position": "-2.9",
+      "expected": "-0"
+    },
+    {
+      "value": "-0.005",
+      "position": "99.9",
+      "expected": "-0"
+    },
+    {
+      "value": "0",
+      "position": "-99",
+      "expected": "0"
+    },
+    {
+      "value": "0",
+      "position": "-3",
+      "expected": "0"
+    },
+    {
+      "value": "0",
+      "position": "-2",
+      "expected": "0"
+    },
+    {
+      "value": "0",
+      "position": "-1",
+      "expected": "0"
+    },
+    {
+      "value": "0",
+      "position": "0",
+      "expected": "0"
+    },
+    {
+      "value": "0",
+      "position": "1",
+      "expected": "0"
+    },
+    {
+      "value": "0",
+      "position": "99",
+      "expected": "0"
+    },
+    {
+      "value": "0",
+      "position": "-2.9",
+      "expected": "0"
+    },
+    {
+      "value": "0",
+      "position": "99.9",
+      "expected": "0"
+    },
+    {
+      "value": "0.005",
+      "position": "-99",
+      "expected": "0.005"
+    },
+    {
+      "value": "0.005",
+      "position": "-3",
+      "expected": "0.01"
+    },
+    {
+      "value": "0.005",
+      "position": "-2",
+      "expected": "0"
+    },
+    {
+      "value": "0.005",
+      "position": "-1",
+      "expected": "0"
+    },
+    {
+      "value": "0.005",
+      "position": "0",
+      "expected": "0"
+    },
+    {
+      "value": "0.005",
+      "position": "1",
+      "expected": "0"
+    },
+    {
+      "value": "0.005",
+      "position": "99",
+      "expected": "0"
+    },
+    {
+      "value": "0.005",
+      "position": "-2.9",
+      "expected": "0"
+    },
+    {
+      "value": "0.005",
+      "position": "99.9",
+      "expected": "0"
+    },
+    {
+      "value": "12.25",
+      "position": "-99",
+      "expected": "12.25"
+    },
+    {
+      "value": "12.25",
+      "position": "-3",
+      "expected": "12.25"
+    },
+    {
+      "value": "12.25",
+      "position": "-2",
+      "expected": "12.3"
+    },
+    {
+      "value": "12.25",
+      "position": "-1",
+      "expected": "12"
+    },
+    {
+      "value": "12.25",
+      "position": "0",
+      "expected": "1E+1"
+    },
+    {
+      "value": "12.25",
+      "position": "1",
+      "expected": "0"
+    },
+    {
+      "value": "12.25",
+      "position": "99",
+      "expected": "0"
+    },
+    {
+      "value": "12.25",
+      "position": "-2.9",
+      "expected": "12.3"
+    },
+    {
+      "value": "12.25",
+      "position": "99.9",
+      "expected": "0"
+    },
+    {
+      "value": "15",
+      "position": "-99",
+      "expected": "15"
+    },
+    {
+      "value": "15",
+      "position": "-3",
+      "expected": "15"
+    },
+    {
+      "value": "15",
+      "position": "-2",
+      "expected": "15"
+    },
+    {
+      "value": "15",
+      "position": "-1",
+      "expected": "15"
+    },
+    {
+      "value": "15",
+      "position": "0",
+      "expected": "2E+1"
+    },
+    {
+      "value": "15",
+      "position": "1",
+      "expected": "0"
+    },
+    {
+      "value": "15",
+      "position": "99",
+      "expected": "0"
+    },
+    {
+      "value": "15",
+      "position": "-2.9",
+      "expected": "15"
+    },
+    {
+      "value": "15",
+      "position": "99.9",
+      "expected": "0"
+    },
+    {
+      "value": "999.995",
+      "position": "-99",
+      "expected": "999.995"
+    },
+    {
+      "value": "999.995",
+      "position": "-3",
+      "expected": "1E+3"
+    },
+    {
+      "value": "999.995",
+      "position": "-2",
+      "expected": "1E+3"
+    },
+    {
+      "value": "999.995",
+      "position": "-1",
+      "expected": "1E+3"
+    },
+    {
+      "value": "999.995",
+      "position": "0",
+      "expected": "1E+3"
+    },
+    {
+      "value": "999.995",
+      "position": "1",
+      "expected": "1E+3"
+    },
+    {
+      "value": "999.995",
+      "position": "99",
+      "expected": "0"
+    },
+    {
+      "value": "999.995",
+      "position": "-2.9",
+      "expected": "1E+3"
+    },
+    {
+      "value": "999.995",
+      "position": "99.9",
+      "expected": "0"
+    },
+    {
+      "value": "1E-99",
+      "position": "-99",
+      "expected": "0"
+    },
+    {
+      "value": "1E-99",
+      "position": "-3",
+      "expected": "0"
+    },
+    {
+      "value": "1E-99",
+      "position": "-2",
+      "expected": "0"
+    },
+    {
+      "value": "1E-99",
+      "position": "-1",
+      "expected": "0"
+    },
+    {
+      "value": "1E-99",
+      "position": "0",
+      "expected": "0"
+    },
+    {
+      "value": "1E-99",
+      "position": "1",
+      "expected": "0"
+    },
+    {
+      "value": "1E-99",
+      "position": "99",
+      "expected": "0"
+    },
+    {
+      "value": "1E-99",
+      "position": "-2.9",
+      "expected": "0"
+    },
+    {
+      "value": "1E-99",
+      "position": "99.9",
+      "expected": "0"
+    },
+    {
+      "value": "9.999999999E99",
+      "position": "-99",
+      "expected": "9.999999999E+99"
+    },
+    {
+      "value": "9.999999999E99",
+      "position": "-3",
+      "expected": "9.999999999E+99"
+    },
+    {
+      "value": "9.999999999E99",
+      "position": "-2",
+      "expected": "9.999999999E+99"
+    },
+    {
+      "value": "9.999999999E99",
+      "position": "-1",
+      "expected": "9.999999999E+99"
+    },
+    {
+      "value": "9.999999999E99",
+      "position": "0",
+      "expected": "9.999999999E+99"
+    },
+    {
+      "value": "9.999999999E99",
+      "position": "1",
+      "expected": "9.999999999E+99"
+    },
+    {
+      "value": "9.999999999E99",
+      "position": "99",
+      "expected": "1E+100"
+    },
+    {
+      "value": "9.999999999E99",
+      "position": "-2.9",
+      "expected": "9.999999999E+99"
+    },
+    {
+      "value": "9.999999999E99",
+      "position": "99.9",
+      "expected": "1E+100"
+    },
+    {
+      "value": "1E1000",
+      "position": "-99",
+      "expected": "1E+1000"
+    },
+    {
+      "value": "1E1000",
+      "position": "-3",
+      "expected": "1E+1000"
+    },
+    {
+      "value": "1E1000",
+      "position": "-2",
+      "expected": "1E+1000"
+    },
+    {
+      "value": "1E1000",
+      "position": "-1",
+      "expected": "1E+1000"
+    },
+    {
+      "value": "1E1000",
+      "position": "0",
+      "expected": "1E+1000"
+    },
+    {
+      "value": "1E1000",
+      "position": "1",
+      "expected": "1E+1000"
+    },
+    {
+      "value": "1E1000",
+      "position": "99",
+      "expected": "1E+1000"
+    },
+    {
+      "value": "1E1000",
+      "position": "-2.9",
+      "expected": "1E+1000"
+    },
+    {
+      "value": "1E1000",
+      "position": "99.9",
+      "expected": "1E+1000"
+    },
+    {
+      "value": "1E-1000",
+      "position": "-99",
+      "expected": "0"
+    },
+    {
+      "value": "1E-1000",
+      "position": "-3",
+      "expected": "0"
+    },
+    {
+      "value": "1E-1000",
+      "position": "-2",
+      "expected": "0"
+    },
+    {
+      "value": "1E-1000",
+      "position": "-1",
+      "expected": "0"
+    },
+    {
+      "value": "1E-1000",
+      "position": "0",
+      "expected": "0"
+    },
+    {
+      "value": "1E-1000",
+      "position": "1",
+      "expected": "0"
+    },
+    {
+      "value": "1E-1000",
+      "position": "99",
+      "expected": "0"
+    },
+    {
+      "value": "1E-1000",
+      "position": "-2.9",
+      "expected": "0"
+    },
+    {
+      "value": "1E-1000",
+      "position": "99.9",
+      "expected": "0"
+    }
+  ],
+  "random": [
+    {
+      "seed": 1,
+      "state": 48271,
+      "draws": 1,
+      "expected": "0.000022477936"
+    },
+    {
+      "seed": 1,
+      "state": 182605794,
+      "draws": 2,
+      "expected": "0.085032449143"
+    },
+    {
+      "seed": 1,
+      "state": 1291394886,
+      "draws": 3,
+      "expected": "0.601352605317"
+    },
+    {
+      "seed": 1,
+      "state": 1914720637,
+      "draws": 4,
+      "expected": "0.891611277075"
+    },
+    {
+      "seed": 1,
+      "state": 2078669041,
+      "draws": 5,
+      "expected": "0.967955701969"
+    },
+    {
+      "seed": 1,
+      "state": 407355683,
+      "draws": 6,
+      "expected": "0.189689771826"
+    },
+    {
+      "seed": 1,
+      "state": 1105902161,
+      "draws": 7,
+      "expected": "0.514975824167"
+    },
+    {
+      "seed": 1,
+      "state": 854716505,
+      "draws": 8,
+      "expected": "0.398008388186"
+    },
+    {
+      "seed": 1,
+      "state": 564586691,
+      "draws": 9,
+      "expected": "0.262906165450"
+    },
+    {
+      "seed": 1,
+      "state": 1596680831,
+      "draws": 10,
+      "expected": "0.743512451529"
+    },
+    {
+      "seed": 1,
+      "state": 192302371,
+      "draws": 11,
+      "expected": "0.089547769673"
+    },
+    {
+      "seed": 1,
+      "state": 1203428207,
+      "draws": 12,
+      "expected": "0.560389928315"
+    },
+    {
+      "seed": 42,
+      "state": 2027382,
+      "draws": 1,
+      "expected": "0.000944073312"
+    },
+    {
+      "seed": 42,
+      "state": 1226992407,
+      "draws": 2,
+      "expected": "0.571362864026"
+    },
+    {
+      "seed": 42,
+      "state": 551494037,
+      "draws": 3,
+      "expected": "0.256809423331"
+    },
+    {
+      "seed": 42,
+      "state": 961371815,
+      "draws": 4,
+      "expected": "0.447673637162"
+    },
+    {
+      "seed": 42,
+      "state": 1404753842,
+      "draws": 5,
+      "expected": "0.654139482720"
+    },
+    {
+      "seed": 42,
+      "state": 2076553157,
+      "draws": 6,
+      "expected": "0.966970416701"
+    },
+    {
+      "seed": 42,
+      "state": 1350734175,
+      "draws": 7,
+      "expected": "0.628984615033"
+    },
+    {
+      "seed": 42,
+      "state": 1538354858,
+      "draws": 8,
+      "expected": "0.716352303845"
+    },
+    {
+      "seed": 42,
+      "state": 90320905,
+      "draws": 9,
+      "expected": "0.042058948912"
+    },
+    {
+      "seed": 42,
+      "state": 488601845,
+      "draws": 10,
+      "expected": "0.227522964229"
+    },
+    {
+      "seed": 42,
+      "state": 1634248641,
+      "draws": 11,
+      "expected": "0.761006326303"
+    },
+    {
+      "seed": 42,
+      "state": 1151860813,
+      "draws": 12,
+      "expected": "0.536376989230"
+    },
+    {
+      "seed": 123456789,
+      "state": 115541394,
+      "draws": 1,
+      "expected": "0.053803154292"
+    },
+    {
+      "seed": 123456789,
+      "state": 283598515,
+      "draws": 2,
+      "expected": "0.132060849634"
+    },
+    {
+      "seed": 123456789,
+      "state": 1523151587,
+      "draws": 3,
+      "expected": "0.709272729097"
+    },
+    {
+      "seed": 123456789,
+      "state": 652633738,
+      "draws": 4,
+      "expected": "0.303906266719"
+    },
+    {
+      "seed": 123456789,
+      "state": 1845549155,
+      "draws": 5,
+      "expected": "0.859400795707"
+    },
+    {
+      "seed": 123456789,
+      "state": 291648857,
+      "draws": 6,
+      "expected": "0.135809582255"
+    },
+    {
+      "seed": 123456789,
+      "state": 1426670162,
+      "draws": 7,
+      "expected": "0.664345064509"
+    },
+    {
+      "seed": 123456789,
+      "state": 1289797906,
+      "draws": 8,
+      "expected": "0.600608953554"
+    },
+    {
+      "seed": 123456789,
+      "state": 2136310349,
+      "draws": 9,
+      "expected": "0.994797027667"
+    },
+    {
+      "seed": 123456789,
+      "state": 1819611286,
+      "draws": 10,
+      "expected": "0.847322534233"
+    },
+    {
+      "seed": 123456789,
+      "state": 227740559,
+      "draws": 11,
+      "expected": "0.106049961925"
+    },
+    {
+      "seed": 123456789,
+      "state": 295734496,
+      "draws": 12,
+      "expected": "0.137712106172"
+    },
+    {
+      "seed": 2147483646,
+      "state": 2147435376,
+      "draws": 1,
+      "expected": "0.999977522063"
+    },
+    {
+      "seed": 2147483646,
+      "state": 1964877853,
+      "draws": 2,
+      "expected": "0.914967550856"
+    },
+    {
+      "seed": 2147483646,
+      "state": 856088761,
+      "draws": 3,
+      "expected": "0.398647394682"
+    },
+    {
+      "seed": 2147483646,
+      "state": 232763010,
+      "draws": 4,
+      "expected": "0.108388722924"
+    },
+    {
+      "seed": 2147483646,
+      "state": 68814606,
+      "draws": 5,
+      "expected": "0.032044298030"
+    },
+    {
+      "seed": 2147483646,
+      "state": 1740127964,
+      "draws": 6,
+      "expected": "0.810310228173"
+    },
+    {
+      "seed": 2147483646,
+      "state": 1041581486,
+      "draws": 7,
+      "expected": "0.485024175832"
+    },
+    {
+      "seed": 2147483646,
+      "state": 1292767142,
+      "draws": 8,
+      "expected": "0.601991611813"
+    },
+    {
+      "seed": 2147483646,
+      "state": 1582896956,
+      "draws": 9,
+      "expected": "0.737093834549"
+    },
+    {
+      "seed": 2147483646,
+      "state": 550802816,
+      "draws": 10,
+      "expected": "0.256487548470"
+    },
+    {
+      "seed": 2147483646,
+      "state": 1955181276,
+      "draws": 11,
+      "expected": "0.910452230326"
+    },
+    {
+      "seed": 2147483646,
+      "state": 944055440,
+      "draws": 12,
+      "expected": "0.439610071684"
+    }
+  ],
+  "pi": [
+    {
+      "rounding": "HALF_UP",
+      "expected": "3.14159265359"
+    },
+    {
+      "rounding": "HALF_EVEN",
+      "expected": "3.14159265359"
+    },
+    {
+      "rounding": "TOWARD_ZERO",
+      "expected": "3.14159265358"
+    }
+  ]
+}
