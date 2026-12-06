@@ -1,5 +1,7 @@
 package org.digihori.pb.core
 
+import kotlin.jvm.JvmInline
+
 @JvmInline
 value class SourceId(val value: String) {
     init { require(value.isNotBlank()) }
@@ -23,6 +25,17 @@ data class SourceDocument(val id: SourceId, val revision: SourceRevision, val te
     fun span(start: Int, endExclusive: Int): SourceSpan {
         require(endExclusive <= text.length)
         return SourceSpan(id, revision, start, endExclusive)
+    }
+
+    /** Physical source lines, with offsets into the original text and without their line terminators. */
+    fun lineSpans(): Sequence<SourceSpan> = sequence {
+        var start = 0
+        for (line in text.lineSequence()) {
+            val end = start + line.length
+            yield(span(start, end))
+            if (end == text.length) break
+            start = end + if (text[end] == '\r' && text.getOrNull(end + 1) == '\n') 2 else 1
+        }
     }
 
     fun slice(span: SourceSpan): String {

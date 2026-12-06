@@ -1,5 +1,7 @@
 package org.digihori.pb.desktop
 
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import org.digihori.pb.core.*
 import org.digihori.pb.session.*
 import kotlin.test.*
@@ -34,5 +36,40 @@ class InputPreparationTest {
             val command = assertIs<SessionCommand.SupplyStringInput>(assertIs<InputPreparation.Ready>(prepareInput(input, source)).command)
             assertEquals(source, command.value.escaped()); assertEquals(42, command.requestId)
         }
+    }
+    @Test fun exponentKeyUsesTheInputTargetAndKeepsItsNormalKeyReading() {
+        val key = PbKeyId("EXP")
+        val action = assertIs<DesktopKeyAction.InsertExponent>(keyAction(key))
+        val numeric = editInput(TextFieldValue("23", TextRange(1)), action)
+        assertEquals("2E3", numeric.text)
+        assertIs<SessionCommand.SupplyInput>(assertIs<InputPreparation.Ready>(
+            prepareInput(request(InputTarget.Numeric(VariableId("A"))), numeric.text),
+        ).command)
+        val string = editInput(TextFieldValue("AB", TextRange(1)), action, pbCells = true)
+        val stringCommand = assertIs<SessionCommand.SupplyStringInput>(assertIs<InputPreparation.Ready>(
+            prepareInput(request(InputTarget.Text(StringVariableId("A$"))), string.text),
+        ).command)
+        val reading = KeySnapshot(listOf(KeyHold("desktop:soft:exp", key))).reading!!
+        assertEquals(240, reading.numericCode)
+        assertEquals(3, stringCommand.value.length)
+        assertEquals(PbCharacter.Special(PbSymbol.POSITIVE_EXPONENT), reading.textCell)
+        assertEquals(reading.textCell, stringCommand.value[1])
+    }
+    @Test fun shiftedExponentInsertsOnePiCellOnlyForTextInputAndPollsAsExponent() {
+        val key = PbKeyId("EXP")
+        val action = assertIs<DesktopKeyAction.InsertPi>(keyAction(key, shifted = true))
+        assertEquals(action, keyAction(key, shifted = true, extended = true, functionHeld = true))
+        val value = TextFieldValue("AB", TextRange(1))
+        assertEquals(value, editInput(value, action))
+        val edited = editInput(value, action, pbCells = true)
+        assertEquals("A" + PbSymbol.PI.escape + "B", edited.text)
+        val command = assertIs<SessionCommand.SupplyStringInput>(assertIs<InputPreparation.Ready>(
+            prepareInput(request(InputTarget.Text(StringVariableId("A$"))), edited.text),
+        ).command)
+        assertEquals(3, command.value.length)
+        assertEquals(PbCharacter.Special(PbSymbol.PI), command.value[1])
+        val reading = KeySnapshot(listOf(KeyHold("desktop:soft:pi", key))).reading!!
+        assertEquals(240, reading.numericCode)
+        assertEquals(PbCharacter.Special(PbSymbol.POSITIVE_EXPONENT), reading.textCell)
     }
 }

@@ -99,7 +99,7 @@ class ControlFlowTest {
     }
     @Test fun unsupportedFormsNeverProducePartialProgramsEvenInFalseBranches() {
         for (text in listOf("10 IF0THENDATA1", "10 IF1THEN", "10 IF1A=2", "10 IFTHENA=2",
-            "10 IF1;30", "10 IF1THENB+1", "10 GOTO#1", "10 GOSUB#1", "10 A=1<2<3", "10 IF1THENA=1ELSEA=2")) {
+            "10 IF1;30", "10 IF1THENB+1", "10 GOTO#", "10 GOSUB#", "10 A=1<2<3", "10 IF1THENA=1ELSEA=2")) {
             val result = BasicCompiler.compile(SourceDocument(SourceId("invalid"), SourceRevision(3), text))
             assertNull(result.program, text); assertTrue(result.diagnostics.isNotEmpty(), text)
         }

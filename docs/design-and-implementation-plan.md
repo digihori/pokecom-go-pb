@@ -66,7 +66,7 @@ WAV・QR・MCPを全部完成させないとPlayerへ進めない、という依
 
 ## 6. 次の具体作業
 
-[I1の最小枠組み](implementation-i1.md)で最小モジュール・公開契約・セッション・画面と製品用試験を作成した。続いて[I2](implementation-i2.md)でファイル読込・命令列生成・代入・四則・PRINT／INPUTを接続した。I3の最初の区切りとして[I3-a](implementation-i3a.md)の数値比較・条件分岐・サブルーチンを追加した。続いて[I3-b](implementation-i3b.md)でFOR／NEXTとループ状態を追加した。さらに[I3-c1](implementation-i3c1.md)で数値方針・範囲分類・表示を分離した。続いて[I3-c2](implementation-i3c2.md)で整数べき乗・基本関数・限定した括弧省略を追加した。さらに[I3-c3](implementation-i3c3.md)でSQR・LOG・LN・EXPを追加した。続いて[I3-c4](implementation-i3c4.md)で角度モードと三角・逆三角関数を追加した。さらに[I3-c5](implementation-i3c5.md)でPI・RND・RAN#と再現用乱数状態を追加した。[I3-c6](implementation-i3c6.md)で実数指数のべき乗を追加した。[I3-d1](implementation-i3d1.md)で文字変数・連結・PRINTと内容表示を追加した。[I3-d2](implementation-i3d2.md)で単一文字変数へのINPUTと型付き入力要求を追加した。[I3-d3](implementation-i3d3.md)でLEN・MID/MID$と共通の解析上限を追加した。[I3-d4](implementation-i3d4.md)でPB文字順の文字列比較を追加した。[I3-d5](implementation-i3d5.md)でVALを全体変換へ修正し、STR$を追加した。[I3-d6](implementation-i3d6.md)でKEY/KEY$、owner別保持とPCキーの暫定ポーリングを追加した。次は入力UI・キー面の接続。I3全体は継続中。並行して、I3に必要な数値・演算順位・容量の資料を[不足台帳](compatibility-gap-register.md)の順に照合する。
+[I1の最小枠組み](implementation-i1.md)で最小モジュール・公開契約・セッション・画面と製品用試験を作成した。続いて[I2](implementation-i2.md)でファイル読込・命令列生成・代入・四則・PRINT／INPUTを接続した。I3の最初の区切りとして[I3-a](implementation-i3a.md)の数値比較・条件分岐・サブルーチンを追加した。続いて[I3-b](implementation-i3b.md)でFOR／NEXTとループ状態を追加した。さらに[I3-c1](implementation-i3c1.md)で数値方針・範囲分類・表示を分離した。続いて[I3-c2](implementation-i3c2.md)で整数べき乗・基本関数・限定した括弧省略を追加した。さらに[I3-c3](implementation-i3c3.md)でSQR・LOG・LN・EXPを追加した。続いて[I3-c4](implementation-i3c4.md)で角度モードと三角・逆三角関数を追加した。さらに[I3-c5](implementation-i3c5.md)でPI・RND・RAN#と再現用乱数状態を追加した。[I3-c6](implementation-i3c6.md)で実数指数のべき乗を追加した。[I3-d1](implementation-i3d1.md)で文字変数・連結・PRINTと内容表示を追加した。[I3-d2](implementation-i3d2.md)で単一文字変数へのINPUTと型付き入力要求を追加した。[I3-d3](implementation-i3d3.md)でLEN・MID/MID$と共通の解析上限を追加した。[I3-d4](implementation-i3d4.md)でPB文字順の文字列比較を追加した。[I3-d5](implementation-i3d5.md)でVALを全体変換へ修正し、STR$を追加した。[I3-d6](implementation-i3d6.md)でKEY/KEY$、owner別保持とPCキーの暫定ポーリングを追加した。[I4-a](implementation-i4a.md)でLogical／Physicalと数値ソフトキーをINPUT／一時停止へ接続した。I3全体は継続中。並行して、I3に必要な数値・演算順位・容量の資料を[不足台帳](compatibility-gap-register.md)の順に照合する。
 
 段取り8では文書を統合し、その後I1の製品実装へ進んだ。7の外部連携試作と他OSの追加検証は開始していない。
 
@@ -88,6 +88,69 @@ WAV・QR・MCPを全部完成させないとPlayerへ進めない、という依
 | I3-d4 | 実装・検証 | PB文字順の文字列比較、IF・比較結果の数値式／PRINT、比較用対応表と生成検査 |
 | I3-d5 | 実装・検証 | 全体変換のVAL、保持値からのSTR$、Javaによる独立参照66例 |
 | I3-d6 | 実装・検証 | KEY/KEY$、owner別保持・解放、PCキーの暫定ポーリング。制御キーのKEY$は明示エラー |
-| I3の後続 | 未実装 | Logical/Physical切替・実機風キー面、KEY$制御文字、プロンプト付き・複数変数INPUT、省略境界の拡張、ページ・追加変数・DEFM・容量、PB数値規則・乱数の確定 |
+| I4-a | 実装・検証 | PC入力方式の切替、数値ソフトキー、INPUT確定、STOPの一時停止。詳細は[I4-aの記録](implementation-i4a.md) |
+| I4-b | 実装・検証 | PhysicalのShift面を33キーの文字挿入に拡張。[I4-bの記録](implementation-i4b.md) |
+| I4-c | 実装・検証 | PhysicalのF3関数面で16キーの文字挿入。[I4-cの記録](implementation-i4c.md) |
+| I4-d | 実装・検証 | PhysicalのEXT／EXT＋Shift面。[I4-dの記録](implementation-i4d.md) |
+| I4-e | 実装・検証 | Atelierの英字・演算ソフトキー31件。[I4-eの記録](implementation-i4e.md) |
+| I4-f | 実装・検証 | 英字・演算ソフトキーの5面切替。[I4-fの記録](implementation-i4f.md) |
+| I4-g | 実装・検証 | INPUT欄の左右カーソル・DEL・ACソフトキー。[I4-gの記録](implementation-i4g.md) |
+| I4-h | 実装・検証 | 文字列INPUTでソフトキーをPBセル単位に編集。[I4-hの記録](implementation-i4h.md) |
+| I4-i | 実装・検証 | 文字列INPUTのINSとPhysicalのShift＋DEL。[I4-iの記録](implementation-i4i.md) |
+| I4-j | 実装・検証 | ANSソフトキーによる数値代入値の再表示。[I4-jの記録](implementation-i4j.md) |
+| I4-k | 実装・検証 | 数値と文字列INPUTに対応するEXPソフトキー。[I4-kの記録](implementation-i4k.md) |
+| I4-l | 実装・検証 | Shift＋EXPのπを文字列INPUTへ接続。[I4-lの記録](implementation-i4l.md) |
+| I4-m | 実装・検証 | 上下ソフトキーと通常面KEY 53種類の画面操作。[I4-mの記録](implementation-i4m.md) |
+| I3・I4の後続 | 未実装 | 実機刻印と全キー面、KEY$制御文字、プロンプト付き・複数変数INPUT、省略境界の拡張、ページ・追加変数・DEFM・容量、PB数値規則・乱数の確定 |
 
-I3-aと[I3-b](implementation-i3b.md)の動作・未確認事項は各実装記録へ集約する。[I3-c1](implementation-i3c1.md)で数値方針・範囲・表示を分離した。[I3-c2](implementation-i3c2.md)で整数べき乗・基本関数・限定した括弧省略を追加した。[I3-c3](implementation-i3c3.md)でSQR・LOG・LN・EXPを追加した。[I3-c4](implementation-i3c4.md)で角度モードと三角・逆三角関数を追加した。[I3-c5](implementation-i3c5.md)でPI・RND・RAN#を追加した。[I3-c6](implementation-i3c6.md)で実数指数のべき乗を追加した。[I3-d1](implementation-i3d1.md)で文字変数・連結・PRINTと内容表示を追加した。[I3-d2](implementation-i3d2.md)で単一文字変数へのINPUTと型付き入力要求を追加した。[I3-d3](implementation-i3d3.md)でLEN・MID/MID$と共通の解析上限を追加した。[I3-d4](implementation-i3d4.md)でPB文字順の文字列比較を追加した。[I3-d5](implementation-i3d5.md)でVALを全体変換へ修正し、STR$を追加した。[I3-d6](implementation-i3d6.md)でKEY/KEY$、owner別保持とPCキーの暫定ポーリングを追加した。次は入力UI・キー面の接続。各区切りの完了をI3全体や公開互換性の保証に読み替えない。
+I3-aと[I3-b](implementation-i3b.md)の動作・未確認事項は各実装記録へ集約する。[I3-c1](implementation-i3c1.md)で数値方針・範囲・表示を分離した。[I3-c2](implementation-i3c2.md)で整数べき乗・基本関数・限定した括弧省略を追加した。[I3-c3](implementation-i3c3.md)でSQR・LOG・LN・EXPを追加した。[I3-c4](implementation-i3c4.md)で角度モードと三角・逆三角関数を追加した。[I3-c5](implementation-i3c5.md)でPI・RND・RAN#を追加した。[I3-c6](implementation-i3c6.md)で実数指数のべき乗を追加した。[I3-d1](implementation-i3d1.md)で文字変数・連結・PRINTと内容表示を追加した。[I3-d2](implementation-i3d2.md)で単一文字変数へのINPUTと型付き入力要求を追加した。[I3-d3](implementation-i3d3.md)でLEN・MID/MID$と共通の解析上限を追加した。[I3-d4](implementation-i3d4.md)でPB文字順の文字列比較を追加した。[I3-d5](implementation-i3d5.md)でVALを全体変換へ修正し、STR$を追加した。[I3-d6](implementation-i3d6.md)でKEY/KEY$、owner別保持とPCキーの暫定ポーリングを追加した。[I4-a](implementation-i4a.md)でLogical／Physicalと数値ソフトキーをINPUT／一時停止へ接続した。各区切りの完了をI3全体や公開互換性の保証に読み替えない。
+
+
+## I5の段階的な進捗
+
+| 区切り | 状態 | 範囲 |
+| --- | --- | --- |
+| I5-a | 実装・検証 | 旧改行のUTF-8取込、実行対象と読込候補の版・診断。[I5-aの記録](implementation-i5a.md) |
+| I5-b | 実装・検証 | 命令間隔の調整と設定保存、起動時の復元。[I5-bの記録](implementation-i5b.md) |
+| I5-c | 実装・検証 | Windows-31Jの明示取込、再読込と原文バイト保持。[I5-cの記録](implementation-i5c.md) |
+| I5-d | 実装・検証 | 推定1610ステップのソースで制作・実行回帰。[I5-dの記録](implementation-i5d.md) |
+| I5-e | 実装・検証 | 実行対象の推定容量と544／1,568の超過表示。[I5-eの記録](implementation-i5e.md) |
+| I5-f | 実装・検証 | ソースと実行IDを使う読込競合の判定。[I5-fの記録](implementation-i5f.md) |
+| I5-g | 実装・検証 | 別名保存の上書き確認と確認後の変更検出。[I5-gの記録](implementation-i5g.md) |
+
+
+## I6の段階的な進捗
+
+| 区切り | 状態 | 範囲 |
+| --- | --- | --- |
+| I6-a | 実装・検証 | macOS開発用DMGと初回配布候補の検証範囲。[I6-aの記録](implementation-i6a.md) |
+| I6-b | 実装・検証 | 開発用DMGのチェックサム・収録アプリ・取り外しを一括検査。[I6-bの記録](implementation-i6b.md) |
+
+## macOS初版の実装と受入の段取り
+
+2026-12-02時点。初版の目標は、macOSのAtelierで対象範囲のPB BASICを動かし、外部エディタで修正したソースを再読込して実行できること。Apple Siliconを先行候補とする。最低macOSとIntel対応は検証環境に合わせて公開前に決める。
+
+| 順番 | 残タスク | 完了条件 |
+| --- | --- | --- |
+| 1 | **PB BASICの初版範囲と代表ソースを決める** | PB-100を基準候補に、四則・数値境界、比較・分岐、FOR／NEXT、GOSUB／RETURN、数値・文字列INPUT、PRINTと12セルLCD、KEYを使う短いソースを選ぶ。期待結果と根拠を記録し、代表例を止める未対応構文・誤動作を優先して直す。PB実機との一致を確認できた範囲を明記する |
+| 2 | **編集してやり直す経路を仕上げる** | 無限ループやINPUT待ちから明示的に実行を終了し、VS Codeなどで編集・保存したソースを再読込してRUNできる。構文エラーはファイル名・行・列から修正でき、読込失敗や保存先変更でも原文を保てる |
+| 3 | **読込・編集・再実行を通しで試す** | 代表ソースを実行し、外部で修正してから再読込・再実行し、期待どおり結果が変わることを確認する。INPUT待ちや無限ループからの実行終了、構文エラー後の復旧、別名保存のキャンセル・確定・外部変更も配布候補で試す |
+| 4 | **macOS初版を公開できる状態にする** | 対応BASICと既知の制約、読込・外部編集・再実行の短いチュートリアルをそろえる。対応OSで署名・公証済みDMGから初回起動と主要操作を検証し、結果とSHA-256を記録する |
+
+次は代表ソースの選定と「実行終了→再読込」を優先する。停止中の変数変更、ブレークポイント、実行状態窓の操作拡充などのデバッガー開発は初版の後へ回す。ページ・DEFMや実機数値差の扱いは代表ソースと明示する互換範囲から判断する。
+
+## 初版の配布・公開タスク
+
+2026-12-02時点。I6-bの開発用DMGはApple Siliconで自動検証済み。初版は **Apple Silicon向けAtelierを、対応範囲を明記してDMGで直接配布する案**を前提に整理する。正式な公開対象と配布方式は未決。[開発用DMGの結果](verification/i6b-results.json)
+
+| 順番 | 残タスク | 完了の判断 |
+| --- | --- | --- |
+| 1 | 初版の範囲を確定する | 配布経路、OS／CPU、最低macOS、製品名とバージョン、PB互換をうたう範囲を決める。macOS 13を掲げるなら実環境で起動確認する。Intelも含める場合はIntel版の生成と実機起動を加える |
+| 2 | 公開候補の機能と配布物を確認する | UTF-8／Windows-31Jの読込からRUN・INPUT・実行終了・再読込・別名保存までを代表BASICで操作する。I5-gで未実施の上書き確認ダイアログは、キャンセル・確定・確認後の外部変更を試す。旧版由来の資産、サンプル、同梱JBR、依存ライブラリの配布条件と必要な表示を確認する |
+| 3 | 公開用DMGを作る | Developer ID Application証明書と公証用の環境を用意し、署名、公証チケットの添付、検証まで行う。最終バージョンのDMGとSHA-256を記録する。[Appleの公証手順](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) |
+| 4 | 公開する実物を最終検証する | 署名・公証後の最終DMGに対して既存の検証コマンドを実行する。開発環境から独立したMacで、実際のダウンロード経路からGatekeeperを有効にしたまま初回起動し、JDKを別途導入せず主要操作を確認する。サポート対象とした最低OS／CPUでも確認する |
+| 5 | 公開資料と告知を仕上げる | インストール手順、短いデモ、対応BASICと既知の差異、推定容量の扱い、問題報告先、リリースノートをそろえる。最終判定後、検証したDMGとSHA-256を公開する |
+
+公開前の機能検査は、起動失敗、ソース消失・誤上書き、実行版の意図しない差替え、対応を明記した操作の不具合を優先する。説明文には「検証済みの環境」「実装済みのBASIC」「PB実機での一致を未確認の項目」を明記する。公開用の署名・公証には利用可能なAppleの証明書とアカウントが必要。最低OS・別CPUの保証にはそれぞれの検証環境が必要。
+
+初版を上記の範囲で出す場合、Intelを含む他の配布環境、複数の実キーボード配列とF3の実操作、実コントローラ、PB実機での数値・キー・容量の完全照合、ページ・DEFM・追加変数、Player、WAV、QR、MCP・AI連携は後続に回せる。iPhone実機検証は保留。初版でこれらの対応を掲げる場合は、該当項目を手順2と4の受入条件へ戻す。

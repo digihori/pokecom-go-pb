@@ -2,16 +2,30 @@ package org.digihori.pb.desktop
 
 import java.io.IOException
 import java.nio.ByteBuffer
+import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 import java.nio.file.*
 import java.security.MessageDigest
 import org.digihori.pb.core.*
 
-class SourceFileFailure(message: String) : IOException(message)
-data class SourceFileRead(val path: Path, val text: String, val fingerprint: String)
+open class SourceFileFailure(message: String) : IOException(message)
+data class SourceOverwrite(val destination: Path, internal val fingerprint: String, internal val source: SourceDocument)
+class SourceOverwriteRequired(val confirmation: SourceOverwrite) :
+    SourceFileFailure("保存先に同名のファイルがあります。")
+enum class SourceEncoding(val label: String, val charset: Charset) {
+    Utf8("UTF-8", StandardCharsets.UTF_8),
+    Windows31J("Windows-31J", Charset.forName("windows-31j")),
+}
 
-/** UTF-8 text is retained exactly, including BOM and line endings. Only the compiler interprets it. */
+class SourceFileRead(
+    val path: Path, val text: String, val fingerprint: String, val encoding: SourceEncoding,
+    private val originalBytes: ByteArray,
+) {
+    internal fun bytesForCopy() = originalBytes.copyOf()
+}
+
+/** Source text and original bytes are retained; only the compiler interprets the text. */
 class SourceFiles {
     companion object { const val MAX_BYTES = 1_048_576 }
     private fun bytes(path: Path): ByteArray = Files.newInputStream(path).use {
@@ -20,19 +34,26 @@ class SourceFiles {
         bytes
     }
     private fun digest(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-    fun read(path: Path): SourceFileRead {
+    fun read(path: Path, encoding: SourceEncoding = SourceEncoding.Utf8): SourceFileRead {
         val resolved = path.toRealPath()
         val bytes = bytes(resolved)
-        val decoder = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
+        val decoder = encoding.charset.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
         val text = try { decoder.decode(ByteBuffer.wrap(bytes)).toString() }
-        catch (_: java.nio.charset.CharacterCodingException) { throw SourceFileFailure("UTF-8として読み込めません。ファイルの文字コードを確認してください。") }
-        return SourceFileRead(resolved, text, digest(bytes))
+        catch (_: java.nio.charset.CharacterCodingException) { throw SourceFileFailure("${encoding.label}として読み込めません。ファイルの文字コードを確認してください。") }
+        return SourceFileRead(resolved, text, digest(bytes), encoding, bytes)
     }
-    fun saveCopy(document: SourceDocument, path: Path, opened: SourceFileRead?, overwriteConfirmed: Boolean = false) {
+    fun saveCopy(document: SourceDocument, path: Path, opened: SourceFileRead?, overwrite: SourceOverwrite? = null) {
         val destination = if (Files.exists(path)) path.toRealPath() else path.toAbsolutePath().normalize()
         val existing = Files.exists(destination)
-        if (existing && opened?.path != destination && !overwriteConfirmed) throw SourceFileFailure("同名のファイルが存在します。別の名前を選んでください。")
+        if (overwrite != null && (overwrite.destination != destination || overwrite.source != document)) {
+            throw SourceFileFailure("確認後に実行対象か保存先が変わりました。もう一度保存先を選んでください。")
+        }
+        if (existing && opened?.path != destination && overwrite == null)
+            throw SourceOverwriteRequired(SourceOverwrite(destination, digest(bytes(destination)), document))
         fun checkExternalChange() {
+            if (overwrite != null && (!Files.exists(destination) || digest(bytes(destination)) != overwrite.fingerprint)) {
+                throw SourceFileFailure("確認後に保存先の内容が変わりました。もう一度保存先を選んでください。")
+            }
             if (opened?.path == destination) {
                 if (!Files.exists(destination) || digest(bytes(destination)) != opened.fingerprint) {
                     throw SourceFileFailure("元のファイルは外部で変更されています。再読込するか、別名で保存してください。")
@@ -40,7 +61,8 @@ class SourceFiles {
             }
         }
         checkExternalChange()
-        val data = document.text.toByteArray(StandardCharsets.UTF_8)
+        val data = opened?.takeIf { it.text == document.text }?.bytesForCopy()
+            ?: document.text.toByteArray(StandardCharsets.UTF_8)
         if (data.size > MAX_BYTES) throw SourceFileFailure("ソースが現在の保存上限を超えています。")
         val parent = destination.parent ?: throw SourceFileFailure("保存先フォルダが見つかりません。")
         val temporary = Files.createTempFile(parent, ".pb-source-", ".tmp")

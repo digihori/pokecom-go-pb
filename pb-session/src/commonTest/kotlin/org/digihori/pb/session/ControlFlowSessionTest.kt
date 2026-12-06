@@ -30,6 +30,47 @@ class ControlFlowSessionTest {
         assertEquals(0, stepped.state.value.subroutines.depth); assertEquals(1, inCall.subroutines.depth)
         continuous.close(); stepped.close()
     }
+    @Test fun positionedPrintOverwritesOnlyTheSpecifiedCellsAndContinues() = runTest {
+        val s = session()
+        val p = program("10 PRINT \"ABCDEFGHIJKL\"\n20 FOR A=0 TO 2\n30 PRINT CSR A;\"\\BX\";\n40 NEXT A\n50 PRINT CSR 11;\"YZ\"")
+        s.submit(SessionCommand.SetInstructionDelay(1))
+        s.submit(SessionCommand.StartProgram(p, pauseAtPrint = true))
+        advanceTimeBy(10)
+        assertTrue(s.state.value.waitingForPrintConfirmation)
+        s.submit(SessionCommand.Resume)
+        advanceTimeBy(30)
+        val result = s.state.value
+        assertTrue(result.waitingForPrintConfirmation)
+        assertEquals(PbCharacter.Special(PbSymbol.BOX), result.lcd[0])
+        assertEquals(PbCharacter.Special(PbSymbol.BOX), result.lcd[2])
+        assertEquals(PbCharacter.Text(' '), result.lcd[3])
+        assertEquals(PbCharacter.Text('Y'), result.lcd[11])
+        s.submit(SessionCommand.Resume)
+        assertEquals(SessionStatus.COMPLETED, s.state.value.status)
+        s.close()
+    }
+
+    @Test fun vacAndMultipleCsrItemsUseTheSameBankMemoryAndFrame() = runTest {
+        val s = session()
+        val p = program("10 N=7:A$=\"STALE\":VAC\n20 B$=\"Y\":PRINT CSR 0;\"abc\";CSR 1;A$(1);CSR 8;N;\n30 STOP:PRINT")
+        s.submit(SessionCommand.SetInstructionDelay(1))
+        s.submit(SessionCommand.StartProgram(p, pauseAtPrint = true))
+        advanceTimeBy(20)
+        val result = s.state.value
+        assertTrue(result.programStopped)
+        assertFalse(result.waitingForPrintConfirmation)
+        assertEquals(PbCharacter.Text('a'), result.lcd[0])
+        assertEquals(PbCharacter.Text('Y'), result.lcd[1])
+        assertEquals(PbCharacter.Text('c'), result.lcd[2])
+        assertEquals(PbCharacter.Text('0'), result.lcd[8])
+        assertEquals(0, result.strings[StringVariableId("A$")].length)
+        s.submit(SessionCommand.Resume)
+        advanceTimeBy(10)
+        assertEquals(SessionStatus.COMPLETED, s.state.value.status)
+        assertEquals(PbCharacter.Text(' '), s.state.value.lcd[1])
+        s.close()
+    }
+
     @Test fun infiniteGotoCanBePausedAndSteppedWithoutBlockingActor() = runTest {
         val s = session(); s.submit(SessionCommand.Load(program("10 GOTO10")))
         s.submit(SessionCommand.SetInstructionDelay(1)); s.submit(SessionCommand.Start)

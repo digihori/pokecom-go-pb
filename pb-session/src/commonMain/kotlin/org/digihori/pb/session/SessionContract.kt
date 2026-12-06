@@ -13,6 +13,11 @@ fun interface SessionClock {
     }
 }
 
+object InstructionTiming {
+    const val DEFAULT_MILLIS = 200L
+    val allowedMillis = 1L..10_000L
+}
+
 enum class SessionStatus { EMPTY, READY, RUNNING, COMPLETED, FAILED, CLOSED }
 
 data class InputRequest(val id: Long, val runId: Long, val target: InputTarget, val location: InstructionLocation)
@@ -23,12 +28,14 @@ data class SessionSnapshot(
     val runId: Long = 0,
     val status: SessionStatus = SessionStatus.EMPTY,
     val paused: Boolean = false,
+    val programStopped: Boolean = false,
     val foreground: Boolean = true,
-    val instructionDelayMillis: Long = 200,
+    val instructionDelayMillis: Long = InstructionTiming.DEFAULT_MILLIS,
     val source: SourceDocument? = null,
     val instructions: InstructionListing = InstructionListing(emptyList()),
     val nextInstruction: InstructionLocation? = null,
     val lastExecuted: InstructionLocation? = null,
+    val lastSource: SourceDocument? = null,
     val variables: VariableSnapshot = VariableSnapshot(emptyList()),
     val strings: StringVariableSnapshot = StringVariableSnapshot(),
     val keys: KeySnapshot = KeySnapshot(),
@@ -41,16 +48,30 @@ data class SessionSnapshot(
     val lcd: LcdFrame = LcdFrame.blank(),
     val outputOffset: Int = 0,
     val waitingForOutput: Boolean = false,
+    val waitingForPrintConfirmation: Boolean = false,
     val diagnostic: Diagnostic? = null,
+    val lastAssignedNumber: DecimalValue? = null,
 )
 
+/** An explicit null source means the session must still be empty. */
+data class SourceLoadGuard(val source: SourceDocument?)
+
 sealed interface SessionCommand {
-    data class Load(val program: CompiledProgram) : SessionCommand
+    data class Load(val program: CompiledProgram, val guard: SourceLoadGuard? = null) : SessionCommand
     data class KeyDown(val owner: String, val key: PbKeyId) : SessionCommand
     data class KeyUp(val owner: String) : SessionCommand
     data object ClearKeys : SessionCommand
+    data object RecallAnswer : SessionCommand
     data class SetRandomSeed(val seed: Int) : SessionCommand
+    data class SetAngle(val angle: AngleUnit) : SessionCommand
+    data class StartProgram(
+        val program: CompiledProgram,
+        val startLine: Int? = null,
+        val pauseAtPrint: Boolean = false,
+        val banks: Map<Int, CompilationResult> = emptyMap(),
+    ) : SessionCommand
     data object Start : SessionCommand
+    data object EndRun : SessionCommand
     data object Pause : SessionCommand
     data object Resume : SessionCommand
     data object Step : SessionCommand
@@ -61,7 +82,7 @@ sealed interface SessionCommand {
     data object Close : SessionCommand
 }
 
-enum class Rejection { CLOSED, STALE_RUN, STALE_REVISION, INVALID_STATE, STALE_INPUT, INVALID_INPUT, INVALID_SPEED, INVALID_SEED, INVALID_KEY, KEY_RESOURCE_LIMIT }
+enum class Rejection { CLOSED, STALE_RUN, STALE_REVISION, STALE_SOURCE, INVALID_STATE, STALE_INPUT, INVALID_INPUT, INVALID_SPEED, INVALID_SEED, INVALID_KEY, KEY_RESOURCE_LIMIT }
 
 data class OperationReply(
     val operationId: Long,

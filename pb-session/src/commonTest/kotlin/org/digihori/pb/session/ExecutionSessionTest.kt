@@ -177,4 +177,88 @@ class ExecutionSessionTest {
         assertEquals(SessionStatus.CLOSED, s.state.value.status)
         assertEquals(Rejection.CLOSED, s.submit(SessionCommand.Start).rejection)
     }
+    @Test fun answerRecallUsesTheLastNumericAssignmentAndDoesNotAdvanceExecution() = runTest {
+        val s = session()
+        s.load(Instruction.Assign(a, number("12.3400")), Instruction.Input(a), Instruction.End)
+        assertTrue(s.submit(SessionCommand.RecallAnswer).accepted)
+        assertEquals("0", s.state.value.numberOutput?.readable)
+        s.submit(SessionCommand.Start)
+        assertEquals(Rejection.INVALID_STATE, s.submit(SessionCommand.RecallAnswer).rejection)
+        s.submit(SessionCommand.Pause)
+        s.submit(SessionCommand.Step)
+        val before = s.state.value
+        assertTrue(s.submit(SessionCommand.RecallAnswer).accepted)
+        val recalled = s.state.value
+        assertEquals("12.3400", recalled.numberOutput?.value?.text)
+        assertEquals("12.34", recalled.numberOutput?.readable)
+        assertEquals(before.nextInstruction, recalled.nextInstruction)
+        assertTrue(recalled.paused)
+        s.submit(SessionCommand.Step)
+        val waiting = s.state.value.input!!
+        assertEquals(Rejection.INVALID_STATE, s.submit(SessionCommand.RecallAnswer).rejection)
+        assertEquals(waiting, s.state.value.input)
+        s.submit(SessionCommand.SupplyInput(waiting.id, number("7")))
+        s.submit(SessionCommand.Step)
+        assertTrue(s.submit(SessionCommand.RecallAnswer).accepted)
+        assertEquals("12.34", s.state.value.numberOutput?.readable)
+        assertEquals("7", s.state.value.variables[a]?.text)
+        s.load(Instruction.End)
+        assertTrue(s.submit(SessionCommand.RecallAnswer).accepted)
+        assertEquals("0", s.state.value.numberOutput?.readable)
+        s.close()
+    }
+    @Test fun guardedLoadIgnoresKeyAndTimingRevisionsButRejectsAnInterveningLoad() = runTest {
+        val s = session()
+        s.load(Instruction.End)
+        val before = s.state.value
+        val candidate = program(Instruction.Assign(a, number("2")), Instruction.End)
+        val guarded = SessionCommand.Load(candidate, SourceLoadGuard(before.source))
+        assertTrue(s.submit(SessionCommand.KeyDown("keyboard:a", PbKeyId("A"))).accepted)
+        assertTrue(s.submit(SessionCommand.KeyUp("keyboard:a")).accepted)
+        assertTrue(s.submit(SessionCommand.SetInstructionDelay(777)).accepted)
+        assertNotEquals(before.revision, s.state.value.revision)
+        assertTrue(s.submit(guarded, expectedRunId = before.runId).accepted)
+        assertEquals(777L, s.state.value.instructionDelayMillis)
+        assertEquals(candidate.source, s.state.value.source)
+        assertEquals(Rejection.STALE_SOURCE, s.submit(guarded, expectedRunId = before.runId).rejection)
+        assertEquals(candidate.source, s.state.value.source)
+        assertEquals(Rejection.STALE_SOURCE, s.submit(SessionCommand.Load(candidate, SourceLoadGuard(null))).rejection)
+        s.close()
+    }
+
+    @Test fun guardedLoadRejectsARunEvenIfItHasAlreadyCompleted() = runTest {
+        val s = session()
+        s.load(Instruction.End)
+        val before = s.state.value
+        val guarded = SessionCommand.Load(program(Instruction.Assign(a, number("2")), Instruction.End),
+            SourceLoadGuard(before.source))
+        s.submit(SessionCommand.SetInstructionDelay(1))
+        assertTrue(s.submit(SessionCommand.Start).accepted)
+        assertEquals(Rejection.INVALID_STATE, s.submit(guarded).rejection)
+        advanceTimeBy(2)
+        runCurrent()
+        assertEquals(SessionStatus.COMPLETED, s.state.value.status)
+        assertEquals(Rejection.STALE_RUN, s.submit(guarded, expectedRunId = before.runId).rejection)
+        assertEquals(before.source, s.state.value.source)
+        s.close()
+    }
+    @Test fun endingInputWaitAllowsReloadAndRejectsLateInput() = runTest {
+        val s = session()
+        s.load(Instruction.Input(a), Instruction.End)
+        s.submit(SessionCommand.SetInstructionDelay(1))
+        s.submit(SessionCommand.Start)
+        advanceTimeBy(2)
+        runCurrent()
+        val waiting = s.state.value.input!!
+        assertTrue(s.submit(SessionCommand.EndRun, expectedRunId = waiting.runId).accepted)
+        assertEquals(SessionStatus.READY, s.state.value.status)
+        assertNull(s.state.value.input)
+        assertEquals(Rejection.STALE_INPUT, s.submit(SessionCommand.SupplyInput(waiting.id, number("1"))).rejection)
+        assertTrue(s.load(Instruction.End).accepted)
+        assertTrue(s.submit(SessionCommand.Start).accepted)
+        advanceTimeBy(2)
+        runCurrent()
+        assertEquals(SessionStatus.COMPLETED, s.state.value.status)
+        s.close()
+    }
 }

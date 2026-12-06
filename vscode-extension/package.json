@@ -1,0 +1,28 @@
+{
+  "name": "pokecom-pb-atelier",
+  "displayName": "Pokecom PB Atelier",
+  "version": "0.0.1",
+  "private": true,
+  "engines": { "vscode": "^1.85.0" },
+  "main": "./extension.js",
+  "extensionKind": ["workspace"],
+  "capabilities": { "untrustedWorkspaces": { "supported": false } },
+  "contributes": {
+    "commands": [
+      { "command": "pokecomPb.run", "title": "Pokecom PB: 保存済みソースを実行" },
+      { "command": "pokecomPb.input", "title": "Pokecom PB: INPUTに応答" },
+      { "command": "pokecomPb.stop", "title": "Pokecom PB: 実行終了" }
+    ],
+    "configuration": {
+      "title": "Pokecom PB Atelier",
+      "properties": {
+        "pokecomPb.atelierExecutable": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Pokecom PB Atelierの実行ファイルの絶対パス"
+        }
+      }
+    }
+  }
+}

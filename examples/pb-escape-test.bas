@@ -1,0 +1,12 @@
+# LOAD replaces all ten banks. Back up existing programs first. Start in RUN with SHIFT 0, then press EXE after each display.
+[P0]
+10 PRINT "\UA\GE\LE\NE\PI\EM\EX"
+20 PRINT "\CI\SG\DG\TR\CR\DV\SP\LA\HT"
+30 PRINT "\DI\CL\MU\OM\DA\RA\SQ\DT\BX\\"
+40 IF 2\UA3\NE8 THEN 100
+50 IF 1\EX2\LE1\EM2 THEN 100
+60 IF \PI\GE4 THEN 100
+70 IF LEN("\HT\\")!=2 THEN 100
+80 GOTO 110
+100 PRINT "ESCAPE FAIL":END
+110 PRINT "ESCAPE OK"

@@ -68,6 +68,25 @@ class StringInputTest {
         assertEquals(2, decode("<>").length)
         assertEquals(1, decode("\\NE").length)
     }
+    @Test fun editorKeepsDecodedSymbolsWhenAnotherEscapeIsIncomplete() {
+        val prefix = PbSymbol.entries.joinToString("") { it.escape }
+        val preview = PbTextCodec.preview(prefix + "\\H")
+        assertEquals(PbSymbol.entries.size + 2, preview.length)
+        PbSymbol.entries.forEachIndexed { index, symbol ->
+            assertEquals(PbCharacter.Special(symbol), preview[index])
+        }
+        assertEquals(PbCharacter.Text('\\'), preview[PbSymbol.entries.size])
+        assertEquals(PbCharacter.Text('H'), preview[PbSymbol.entries.size + 1])
+    }
+
+    @Test fun expressionDiagnosticsPointToTheCompleteEscape() {
+        for ((token, code) in listOf("\\HT" to "ESCAPE_IN_EXPRESSION", "\\ZZ" to "INVALID_ESCAPE")) {
+            val source = SourceDocument(SourceId("expression-escape"), SourceRevision(1), "10 A=1+$token")
+            val diagnostic = BasicCompiler.compile(source).diagnostics.single()
+            assertEquals(code, diagnostic.code)
+            assertEquals(token, source.slice(diagnostic.span!!))
+        }
+    }
     @Test fun invalidEscapesAndCharactersExposeOffsetsAndHostLimit() {
         for ((text, code, position) in listOf(Triple("PB\\ZZ", "INVALID_ESCAPE", 2), Triple("PB\\", "INVALID_ESCAPE", 2),
             Triple("PBあ", "UNSUPPORTED_CHARACTER", 2), Triple("PB\n", "UNSUPPORTED_CHARACTER", 2))) {
@@ -85,8 +104,21 @@ class StringInputTest {
         assertTrue(m.snapshot().finished); assertNull(m.snapshot().next)
         assertFalse(m.acceptInput(LcdText.plain("X")))
     }
-    @Test fun unsupportedPromptMultipleTargetsAndSubscriptsRemainRejected() {
-        for (text in listOf("INPUT\"NAME\",A$", "INPUTA$,B$", "INPUTA$(1)", "INPUT$$", "INPUTAB$")) {
+    @Test fun multipleInputTargetsAndPrintItemsRunInOrder() {
+        val m = ExecutionMachine(program("10 INPUT A$, N, B$:PRINT A$;\";\";N;B$;"))
+        assertEquals(InputTarget.Text(StringVariableId("A$")), assertIs<ExecutionEffect.InputRequired>(m.step()).target)
+        assertTrue(m.acceptInput(LcdText.plain("X")))
+        assertEquals(InputTarget.Numeric(VariableId("N")), assertIs<ExecutionEffect.InputRequired>(m.step()).target)
+        assertTrue(m.acceptInput(DecimalValue.parse("3")!!))
+        assertEquals(InputTarget.Text(StringVariableId("B$")), assertIs<ExecutionEffect.InputRequired>(m.step()).target)
+        assertTrue(m.acceptInput(LcdText.plain("Y")))
+        val output = assertIs<ExecutionEffect.Output>(m.step())
+        assertEquals("X;3Y", output.text.escaped())
+        assertTrue(output.continuous)
+    }
+
+    @Test fun unsupportedPromptsMalformedListsAndSubscriptsRemainRejected() {
+        for (text in listOf("INPUT\"NAME\",A$", "INPUTA$,", "INPUTA$(1)", "INPUT$$", "INPUTAB$")) {
             assertNull(BasicCompiler.compile(SourceDocument(SourceId("bad"), SourceRevision(1), "10 $text")).program, text)
         }
     }

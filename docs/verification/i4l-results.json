@@ -1,0 +1,65 @@
+{
+  "stage": "I4-l",
+  "date": "2026-12-02",
+  "tests": {
+    "core": 138,
+    "session": 58,
+    "desktop": 31
+  },
+  "macosNormalUi": {
+    "string": "\\PI",
+    "stringComparisonMatched": true,
+    "releasedKeyCode": 0
+  },
+  "macosReleaseSource": {
+    "bundleId": "org.digihori.pb.atelier.foundation",
+    "minimumOs": "13.0",
+    "packagingVersion": "1.0.0",
+    "exitCode": 0,
+    "bundledRuntimeUsed": true,
+    "run": {
+      "passed": true,
+      "windowCycles": 5,
+      "subroutineWindowCycles": 5,
+      "controlFlowChecked": true,
+      "forLoopsChecked": true,
+      "numberDisplayChecked": true,
+      "basicMathChecked": true,
+      "transcendentalsChecked": true,
+      "trigonometryChecked": true,
+      "roundRandomChecked": true,
+      "stringsChecked": true,
+      "stringInputChecked": true,
+      "stringFunctionsChecked": true,
+      "stringComparisonChecked": true,
+      "textConversionsChecked": true,
+      "keysChecked": true,
+      "keyboardBridgeChecked": true,
+      "focusReleaseChecked": true,
+      "bundledPhysicalAvailable": true,
+      "keyWindowCycles": 5,
+      "textConversionWindowCycles": 5,
+      "stringComparisonWindowCycles": 5,
+      "stringFunctionWindowCycles": 5,
+      "stringInputWindowCycles": 5,
+      "stringWindowCycles": 5,
+      "randomWindowCycles": 5,
+      "angleWindowCycles": 5,
+      "forWindowCycles": 5,
+      "decimalResult": "4.6",
+      "reloadedResult": "5.2",
+      "frozenSource": true,
+      "externalEditProtected": true,
+      "javaHome": "$APP/Contents/runtime/Contents/Home"
+    },
+    "signatureExitCode": 0,
+    "console": "PB_SOURCE_CHECK {\"passed\":true,\"windowCycles\":5,\"subroutineWindowCycles\":5,\"controlFlowChecked\":true,\"forLoopsChecked\":true,\"numberDisplayChecked\":true,\"basicMathChecked\":true,\"transcendentalsChecked\":true,\"trigonometryChecked\":true,\"roundRandomChecked\":true,\"stringsChecked\":true,\"stringInputChecked\":true,\"stringFunctionsChecked\":true,\"stringComparisonChecked\":true,\"textConversionsChecked\":true,\"keysChecked\":true,\"keyboardBridgeChecked\":true,\"focusReleaseChecked\":true,\"bundledPhysicalAvailable\":true,\"keyWindowCycles\":5,\"textConversionWindowCycles\":5,\"stringComparisonWindowCycles\":5,\"stringFunctionWindowCycles\":5,\"stringInputWindowCycles\":5,\"stringWindowCycles\":5,\"randomWindowCycles\":5,\"angleWindowCycles\":5,\"forWindowCycles\":5,\"decimalResult\":\"4.6\",\"reloadedResult\":\"5.2\",\"frozenSource\":true,\"externalEditProtected\":true,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+    "passed": true
+  },
+  "sourceSha256": {
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/AtelierView.kt": "cf08401b06429e039307cf048739cc62407523a6bfad82bc954b1aa5a7f19a48",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/DesktopKeyPolling.kt": "f5ca9c43f36983cbcd2fd58aaa3783dfae13f854146fe8e7d72404d271383218",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/InputPreparation.kt": "953384b13ea29b8d6a5d8c5555d321a4dc153d8f83c440ee16384b1a4dc36a48",
+    "desktop-app/src/test/kotlin/org/digihori/pb/desktop/InputPreparationTest.kt": "b334502ca21b72ee5c8754d2bde26387ae8a3491815fadc3bd4ea431c5a7aafb"
+  }
+}

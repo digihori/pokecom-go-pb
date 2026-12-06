@@ -97,6 +97,8 @@ object Pb100CharacterOrder {
         93 to 0x78,
         94 to 0x05,
     )
+    internal fun hasOrdinaryCode(char: Char): Boolean = char.code in ordinary
+
     private fun rank(cell: PbCharacter): Int = when (cell) {
         is PbCharacter.Text -> ordinary[cell.value.code] ?: throw CharacterOrderFailure("Character has no PB-100 comparison rank")
         is PbCharacter.Special -> when (cell.symbol) {

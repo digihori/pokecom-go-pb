@@ -1,5 +1,7 @@
 package org.digihori.pb.core
 
+import kotlin.jvm.JvmInline
+
 /** Logical PB cells, independent of UTF-16 source length and cassette byte codes. */
 @JvmInline
 value class StringVariableId(val value: String) {
@@ -22,6 +24,7 @@ sealed interface StringExpression {
     data class Str(val argument: Expression, val functionSpan: SourceSpan, override val span: SourceSpan, val closingOmitted: Boolean = false) : StringExpression
     data class Mid(val start: Expression, val length: Expression?, val functionSpan: SourceSpan, override val span: SourceSpan, val closingOmitted: Boolean = false) : StringExpression
     data class Variable(val variable: StringVariableId, override val span: SourceSpan) : StringExpression
+    data class IndexedVariable(val base: StringVariableId, val offset: Expression, override val span: SourceSpan) : StringExpression
     /** Flat source order avoids recursive chains and preserves the original operand spans. */
     class Concatenation(parts: List<StringExpression>, override val span: SourceSpan) : StringExpression {
         val parts: List<StringExpression> = parts.toList()
@@ -33,6 +36,17 @@ class StringExpressionEvaluator(private val arithmetic: DecimalArithmetic = Eval
     fun evaluate(expression: StringExpression, variables: StringVariableSnapshot): LcdText = when (expression) {
         is StringExpression.Literal -> expression.value
         is StringExpression.Variable -> variables[expression.variable]
+        is StringExpression.IndexedVariable -> {
+            val evaluate = numeric ?: throw EvaluationFailure(Diagnostic("EVALUATION_CONTEXT_REQUIRED",
+                "Indexed variables require an explicit numeric context", DiagnosticKind.EXECUTION, expression.span))
+            val offset = arithmetic.truncateToInt(evaluate(expression.offset))
+            val base = expression.base.value.first()
+            if (offset == null || offset !in ('A' - base)..('Z' - base)) {
+                throw EvaluationFailure(Diagnostic("VARIABLE_INDEX_OUT_OF_RANGE",
+                    "Indexed string variable must resolve to A$ through Z$", DiagnosticKind.EXECUTION, expression.offset.span))
+            }
+            variables[StringVariableId((base + offset).toString() + "$")]
+        }
         is StringExpression.Key -> {
             val read = keyReading ?: throw EvaluationFailure(Diagnostic("KEY_CONTEXT_REQUIRED", "KEY$ requires an explicit key input context", DiagnosticKind.EXECUTION, expression.span))
             val reading = read()

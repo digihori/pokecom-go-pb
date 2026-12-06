@@ -1,5 +1,7 @@
 package org.digihori.pb.core
 
+import kotlin.jvm.JvmInline
+
 /** Exact source decimal text. No PB precision, rounding, range or display policy is implied.
  * Arithmetic and presentation use separate policies; callers never see a bignum/JVM library type.
  */

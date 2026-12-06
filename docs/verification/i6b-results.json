@@ -1,0 +1,97 @@
+{
+  "stage": "I6-b",
+  "date": "2026-12-02",
+  "gradleVerify": true,
+  "dmgVerification": {
+    "artifact": {
+      "name": "Pokecom PB Atelier-1.0.0.dmg",
+      "bytes": 65571602,
+      "sha256": "f4a3a5a3ce989a41c315eb4ca57c483bc0fc05eabf7d30dcec4f597574bc4139"
+    },
+    "checks": {
+      "source": {
+        "bundleId": "org.digihori.pb.atelier.foundation",
+        "minimumOs": "13.0",
+        "packagingVersion": "1.0.0",
+        "exitCode": 0,
+        "bundledRuntimeUsed": true,
+        "run": {
+          "passed": true,
+          "startupInstructionDelayMillis": 777,
+          "desktopCapacityEstimatedSteps": 1610,
+          "windowCycles": 5,
+          "subroutineWindowCycles": 5,
+          "controlFlowChecked": true,
+          "forLoopsChecked": true,
+          "numberDisplayChecked": true,
+          "basicMathChecked": true,
+          "transcendentalsChecked": true,
+          "trigonometryChecked": true,
+          "roundRandomChecked": true,
+          "stringsChecked": true,
+          "stringInputChecked": true,
+          "stringFunctionsChecked": true,
+          "stringComparisonChecked": true,
+          "textConversionsChecked": true,
+          "keysChecked": true,
+          "keyboardBridgeChecked": true,
+          "focusReleaseChecked": true,
+          "bundledPhysicalAvailable": true,
+          "keyWindowCycles": 5,
+          "textConversionWindowCycles": 5,
+          "stringComparisonWindowCycles": 5,
+          "stringFunctionWindowCycles": 5,
+          "stringInputWindowCycles": 5,
+          "stringWindowCycles": 5,
+          "randomWindowCycles": 5,
+          "angleWindowCycles": 5,
+          "forWindowCycles": 5,
+          "decimalResult": "4.6",
+          "reloadedResult": "5.2",
+          "frozenSource": true,
+          "externalEditProtected": true,
+          "javaHome": "$APP/Contents/runtime/Contents/Home"
+        },
+        "signatureExitCode": 0,
+        "console": "PB_SOURCE_CHECK {\"passed\":true,\"startupInstructionDelayMillis\":777,\"desktopCapacityEstimatedSteps\":1610,\"windowCycles\":5,\"subroutineWindowCycles\":5,\"controlFlowChecked\":true,\"forLoopsChecked\":true,\"numberDisplayChecked\":true,\"basicMathChecked\":true,\"transcendentalsChecked\":true,\"trigonometryChecked\":true,\"roundRandomChecked\":true,\"stringsChecked\":true,\"stringInputChecked\":true,\"stringFunctionsChecked\":true,\"stringComparisonChecked\":true,\"textConversionsChecked\":true,\"keysChecked\":true,\"keyboardBridgeChecked\":true,\"focusReleaseChecked\":true,\"bundledPhysicalAvailable\":true,\"keyWindowCycles\":5,\"textConversionWindowCycles\":5,\"stringComparisonWindowCycles\":5,\"stringFunctionWindowCycles\":5,\"stringInputWindowCycles\":5,\"stringWindowCycles\":5,\"randomWindowCycles\":5,\"angleWindowCycles\":5,\"forWindowCycles\":5,\"decimalResult\":\"4.6\",\"reloadedResult\":\"5.2\",\"frozenSource\":true,\"externalEditProtected\":true,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+        "passed": true,
+        "expectedStartupInstructionDelayMillis": 777
+      },
+      "foundation": {
+        "bundleId": "org.digihori.pb.atelier.foundation",
+        "minimumOs": "13.0",
+        "packagingVersion": "1.0.0",
+        "exitCode": 0,
+        "bundledRuntimeUsed": true,
+        "run": {
+          "passed": true,
+          "windowCycles": 5,
+          "inputPreserved": true,
+          "value": "2.50",
+          "glyphs": 115,
+          "javaHome": "$APP/Contents/runtime/Contents/Home",
+          "arch": "aarch64",
+          "javaRuntime": "21.0.11+10-b1163.116"
+        },
+        "signatureExitCode": 0,
+        "console": "PB_FOUNDATION_CHECK {\"passed\":true,\"windowCycles\":5,\"inputPreserved\":true,\"value\":\"2.50\",\"glyphs\":115,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\",\"arch\":\"aarch64\",\"javaRuntime\":\"21.0.11+10-b1163.116\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+        "passed": true
+      }
+    },
+    "passed": true,
+    "checksumVerified": true,
+    "mountedReadOnly": true,
+    "detached": true,
+    "sameArtifactAfterChecks": true
+  },
+  "negativeChecks": {
+    "invalidImageRejected": true,
+    "artifactAsOutputRejected": true,
+    "detachedAfterInitialSourceFailure": true
+  },
+  "sourceSha256": {
+    "tools/verify_macos_dmg.py": "dc6572cc9da9b009e63d7f73ac4786453ca72d6166a15fbcbb6affe65b184030",
+    "tools/verify_macos_foundation.py": "25d5ec4ac51be2d1b68a1be96ff6f37367c2416e79b0bac36a33146cba39645a",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/StringAcceptance.kt": "bce9632dc230f3d07d646f107787c5d32549faa7ef296ec5d35270de8dd574b5"
+  }
+}

@@ -11,7 +11,7 @@ internal suspend fun checkSourceFlow(session: ExecutionSession, workspace: Sourc
     val directory = Files.createTempDirectory("PB ソース確認 ")
     try {
         val path = directory.resolve("計算 サンプル.bas")
-        val original = "\uFEFF10 A=0.1+0.2\r\n20 INPUTB\r\n30 C=(A+B)*2:PRINTC\r\n40 END\r\n"
+        val original = "\uFEFF10 A=0.1+0.2\r20 INPUTB\r\n30 C=(A+B)*2:PRINTC\n40 END\r"
         Files.writeString(path, original)
         check(workspace.open(path).accepted)
         val loaded = session.state.value.source!!
@@ -41,7 +41,7 @@ internal suspend fun checkSourceFlow(session: ExecutionSession, workspace: Sourc
         session.submit(SessionCommand.SetInstructionDelay(1))
         session.submit(SessionCommand.Resume)
         withTimeout(10000) { session.state.first { it.status == SessionStatus.COMPLETED } }
-        check(!workspace.saveCopy(path, overwriteConfirmed = true).accepted)
+        check(!workspace.saveCopy(path).accepted)
         check(Files.readString(path) == changed)
         val copy = directory.resolve("保存 コピー.bas")
         check(workspace.saveCopy(copy).accepted && Files.readString(copy) == original)
@@ -52,8 +52,24 @@ internal suspend fun checkSourceFlow(session: ExecutionSession, workspace: Sourc
         session.submit(SessionCommand.SupplyInput(second.input!!.id, DecimalValue.parse("2")!!))
         val end = withTimeout(10000) { session.state.first { it.status == SessionStatus.COMPLETED } }
         check(end.variables[VariableId("C")]?.text == "5.2")
-        Files.writeString(path, "10 DATA1\n")
-        check(!workspace.reload().accepted && workspace.state.value.failedSource != null)
+        Files.writeString(path, "10 A=1\r20 DATA1\r")
+        check(!workspace.reload().accepted)
+        val failed = checkNotNull(workspace.state.value.failedSource)
+        check(failed.path == path.toRealPath() && failed.document.revision != end.source?.revision)
+        check(diagnosticLabel(failed.document, failed.diagnostics.single()).startsWith("2:4 "))
         check(session.state.value.source == end.source)
+        val legacy = directory.resolve("旧ソース.bas")
+        val legacyText = "\u3000\r10 A=12\r20 END\r"
+        Files.write(legacy, legacyText.toByteArray(SourceEncoding.Windows31J.charset))
+        check(!workspace.open(legacy).accepted)
+        check(workspace.open(legacy, SourceEncoding.Windows31J).accepted)
+        check(workspace.state.value.loadedEncoding == SourceEncoding.Windows31J)
+        check(session.state.value.source!!.text == legacyText)
+        val legacyCopy = directory.resolve("旧ソース コピー.bas")
+        check(workspace.saveCopy(legacyCopy).accepted && Files.mismatch(legacy, legacyCopy) == -1L)
+        Files.write(legacy, legacyText.replace("12", "13").toByteArray(SourceEncoding.Windows31J.charset))
+        check(!workspace.saveCopy(legacy).accepted)
+        check(workspace.reload().accepted)
+        check(session.state.value.source!!.text.contains("A=13"))
     } finally { directory.toFile().deleteRecursively() }
 }

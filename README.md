@@ -9,6 +9,7 @@
 
 macOSで外部BASICソースを読み込み、命令ごとに実行・停止して、変数・呼出し・ループ・角度・乱数を追える枠組みを実装しています。数値関数、文字列処理、KEY／KEY$の入力状態まで対応しています。PBの数値・入力互換性を含むI3全体は継続中で、技術試作は別プロジェクトとして残しています。
 
+- **[初回配布候補と検証範囲](docs/implementation-i6a.md)**
 - **[次スレッドへの引き継ぎ・現在地・次の作業](docs/handoff-2026-12-02.md)**
 - [KEY／KEY$と入力元別の押下状態](docs/implementation-i3d6.md)
 - [文字列全体のVAL変換とSTR$](docs/implementation-i3d5.md)

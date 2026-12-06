@@ -1,0 +1,576 @@
+package org.digihori.pb.session
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.digihori.pb.core.*
+
+enum class PbMode { RUN, WRT }
+
+data class PbProgramCompileFailure(val bank: Int, val source: SourceDocument, val diagnostics: List<Diagnostic>)
+
+data class PbConsoleState(
+    val mode: PbMode = PbMode.RUN,
+    val area: Int = 0,
+    val shifted: Boolean = false,
+    val extended: Boolean = false,
+    val cursorColumn: Int? = null,
+    val blinkDigitColumn: Int? = null,
+    val draft: String = "",
+    val cursor: Int = 0,
+    val lcd: LcdFrame = LcdText.plain("READY P0").window(),
+    val message: String? = null,
+    val angle: AngleUnit = AngleUnit.DEG,
+    val stopped: Boolean = false,
+    val localRunId: Long = 0,
+    val compileFailure: PbProgramCompileFailure? = null,
+) {
+    fun frameFor(session: SessionSnapshot): LcdFrame =
+        if (session.status == SessionStatus.RUNNING || session.runId > localRunId) session.lcd else lcd
+
+    fun displayFor(session: SessionSnapshot, input: String, inputCursor: Int): PbLcdInput {
+        if (session.status != SessionStatus.RUNNING) {
+            val frame = frameFor(session)
+            if (session.runId > localRunId) {
+                val blank = (0 until LcdFrame.WIDTH).all { frame[it] == PbCharacter.Text(' ') }
+                return PbLcdInput(frame, 0.takeIf { blank })
+            }
+            return PbLcdInput(frame, cursorColumn, blinkDigitColumn)
+        }
+        val request = session.input
+        if (request == null || session.paused) return PbLcdInput(session.lcd, null)
+        if (input.isNotEmpty()) return pbLcdInput(input, inputCursor)
+        return PbLcdInput(session.lcd, null)
+    }
+}
+
+/** PB front panel. Its ten program areas are independent of the host file picker and debugger. */
+class PbConsole(
+    private val session: ExecutionSession,
+    private val scope: CoroutineScope? = null,
+    private val saveAreas: suspend (List<String>) -> Boolean = { true },
+) {
+    private val mutableState = MutableStateFlow(PbConsoleState())
+    val state = mutableState.asStateFlow()
+    private val areas = List(10) { mutableMapOf<Int, String>() }
+    private val zero = checkNotNull(DecimalValue.parse("0"))
+    private val variables = ('A'..'Z').associate { VariableId(it.toString()) to zero }.toMutableMap()
+    private val lock = Mutex()
+    private var revision = 0L
+    private var modePending = false
+    private var listing: List<String> = emptyList()
+    private var listingJob: Job? = null
+    private data class BankLine(val bank: Int, val number: Int)
+    private var wrtListing: List<BankLine> = emptyList()
+    private var wrtIndex = 0
+    private var answer: DecimalValue? = null
+    private var observedRun = 0L
+
+    fun replaceDraft(text: String, cursor: Int = text.length) {
+        if (session.state.value.status == SessionStatus.RUNNING) return
+        if (listingJob != null || (state.value.mode == PbMode.RUN && state.value.stopped)) {
+            listingJob?.cancel()
+            listingJob = null
+            listing = emptyList()
+        }
+        val draft = text.take(PbTextCodec.MAX_SOURCE_CHARACTERS)
+        val next = cursor.coerceIn(0, draft.length)
+        val display = pbLcdInput(draft, next)
+        mutableState.value = state.value.copy(draft = draft, cursor = next, lcd = display.frame,
+            cursorColumn = display.cursorColumn, blinkDigitColumn = null, message = null, stopped = false, localRunId = session.state.value.runId)
+    }
+
+    fun restoreAreas(sources: List<String>) {
+        areas.zip(sources).forEach { (area, text) -> area.putAll(parseArea(text)) }
+    }
+
+    suspend fun importSource(text: String) = lock.withLock {
+        areas[state.value.area].apply { clear(); putAll(parseArea(text)) }
+        if (state.value.mode == PbMode.WRT) areaOverview()
+        persistAreas()
+    }
+
+    suspend fun programBanks(): List<String> = lock.withLock { areas.map(::sourceFor) }
+
+    suspend fun loadProgramBanks(replacements: Map<Int, String>, expected: List<String>): Boolean = lock.withLock {
+        val status = session.state.value.status
+        if (status == SessionStatus.RUNNING || status == SessionStatus.CLOSED ||
+            replacements.keys.any { it !in areas.indices } || areas.map(::sourceFor) != expected
+        ) return@withLock false
+        val loaded = areas.indices.map { bank -> parseArea(replacements[bank].orEmpty()) }
+        if (!saveAreas(loaded.map(::sourceFor))) return@withLock false
+        areas.forEachIndexed { bank, lines ->
+            lines.clear()
+            lines.putAll(loaded[bank])
+        }
+        if (state.value.mode == PbMode.WRT) areaOverview() else displayReady()
+        true
+    }
+
+    private fun parseArea(text: String): Map<Int, String> =
+        text.removePrefix("\uFEFF").lineSequence().filter(String::isNotBlank).mapNotNull { raw ->
+            numbered.matchEntire(raw.trimStart())?.let(::numberedLine)
+        }.toMap().filterValues(String::isNotBlank)
+
+    private fun sourceFor(area: Map<Int, String>) =
+        area.entries.sortedBy { it.key }.joinToString("\n") { "${it.key} ${it.value}" }
+
+    private suspend fun persistAreas() {
+        if (!saveAreas(areas.map(::sourceFor))) {
+            mutableState.value = state.value.copy(message = "プログラムメモリを保存できません。")
+        }
+    }
+
+    /** Numeric INPUT accepts the same expression syntax as a direct calculation. */
+    fun evaluateInput(text: String, snapshot: SessionSnapshot): DecimalValue? {
+        DecimalValue.parse(text)?.let { return it }
+        val document = SourceDocument(SourceId("pb:input"), SourceRevision(snapshot.revision), text)
+        val expression = BasicExpressions.compile(document).expression ?: return null
+        return try {
+            ExpressionEvaluator().evaluate(expression, snapshot.variables, snapshot.angleUnit, snapshot.strings)
+        } catch (_: EvaluationFailure) {
+            null
+        }
+    }
+
+    /** Host keys are resolved to PB key IDs before they reach this state machine. */
+    suspend fun press(id: String, functionSkin: Boolean = false): Unit = lock.withLock {
+        val snapshot = session.state.value
+        val currentMode = state.value
+        val acceptsKeys = snapshot.status != SessionStatus.RUNNING || (snapshot.input != null && !snapshot.paused)
+        if (acceptsKeys && id == "MODE") {
+            modePending = !modePending
+            mutableState.value = currentMode.copy(shifted = false)
+            return@withLock
+        }
+        if (acceptsKeys && id == "SHIFT") {
+            modePending = false
+            mutableState.value = currentMode.copy(shifted = !currentMode.shifted)
+            return@withLock
+        }
+        if (acceptsKeys && modePending) {
+            modePending = false
+            if (id == "DOT") {
+                mutableState.value = currentMode.copy(extended = !currentMode.extended, shifted = false)
+                return@withLock
+            }
+            if (id.singleOrNull()?.isDigit() == true) {
+                if (snapshot.status != SessionStatus.RUNNING) selectMode(id)
+                return@withLock
+            }
+        }
+        if (snapshot.status == SessionStatus.RUNNING) {
+            when {
+                id == "STOP" && !snapshot.paused -> {
+                    if (session.submit(SessionCommand.Pause, snapshot.runId).accepted) {
+                        mutableState.value = state.value.copy(stopped = true)
+                    }
+                }
+                id == "EXE" && snapshot.paused && (state.value.stopped || snapshot.programStopped) -> {
+                    if (session.submit(SessionCommand.Resume, snapshot.runId).accepted) {
+                        mutableState.value = state.value.copy(stopped = false)
+                    }
+                }
+            }
+            return@withLock
+        }
+        rememberProgramValues(snapshot)
+        val current = state.value
+        if (current.mode == PbMode.RUN && listingJob != null && id == "STOP") {
+            listingJob?.cancel()
+            listingJob = null
+            mutableState.value = current.copy(stopped = true)
+            return@withLock
+        }
+        if (current.mode == PbMode.RUN && current.stopped && id == "EXE") {
+            mutableState.value = current.copy(stopped = false)
+            scheduleListing()
+            return@withLock
+        }
+        val digit = id.singleOrNull()?.digitToIntOrNull()
+        if (current.shifted) {
+            mutableState.value = current.copy(shifted = false)
+            if (digit != null) {
+                if (current.extended) selectMode(id) else {
+                    mutableState.value = state.value.copy(area = digit)
+                    if (current.mode == PbMode.RUN) runArea() else areaOverview()
+                }
+                return@withLock
+            }
+        }
+        when (id) {
+            "EXE" -> execute()
+            "AC" -> if (current.mode == PbMode.WRT) areaOverview() else display("")
+            "UA" -> if (current.mode == PbMode.WRT) moveListing(-1)
+            "DA" -> if (current.mode == PbMode.WRT) moveListing(1)
+            "LA" -> moveCursor(-1)
+            "RA" -> moveCursor(1)
+            "DEL" -> if (current.shifted) insert(" ", insertBlank = true) else delete()
+            "ANS" -> answer?.let { insert(it.text) }
+            "STOP" -> Unit
+            else -> pbKeyText(id, current.shifted, current.extended, functionSkin = functionSkin)?.let(::insert)
+        }
+    }
+
+    private fun selectMode(id: String) {
+        val mode = when (id) {
+            "0" -> PbMode.RUN
+            "1" -> PbMode.WRT
+            else -> return
+        }
+        val current = state.value
+        mutableState.value = current.copy(mode = mode, shifted = false,
+            area = if (mode == PbMode.WRT && current.mode != PbMode.WRT) 0 else current.area)
+        if (mode == PbMode.RUN) displayReady() else areaOverview()
+    }
+
+    fun inputKeyText(id: String, textInput: Boolean, functionSkin: Boolean = false): String? {
+        val current = state.value
+        val modeDigit = (modePending || (current.extended && current.shifted)) && id.singleOrNull()?.isDigit() == true
+        modePending = false
+        if (current.shifted) mutableState.value = current.copy(shifted = false)
+        if (modeDigit) return null
+        return pbKeyText(id, current.shifted, current.extended, textInput, functionSkin)
+    }
+
+    fun typeText(text: String) {
+        if (session.state.value.status != SessionStatus.RUNNING) {
+            modePending = false
+            if (state.value.shifted) mutableState.value = state.value.copy(shifted = false)
+            insert(text)
+        }
+    }
+
+    private fun insert(text: String, insertBlank: Boolean = false) {
+        val current = state.value
+        val edit = replacePbInput(current.draft, current.cursor, current.cursor, text, overwrite = !insertBlank)
+        replaceDraft(edit.text, if (insertBlank) current.cursor else edit.cursor)
+    }
+
+    private fun moveCursor(direction: Int) {
+        val current = state.value
+        val cursor = if (direction < 0) previousPbCell(current.draft, current.cursor)
+            else nextPbCell(current.draft, current.cursor)
+        if (current.draft.isNotEmpty()) replaceDraft(current.draft, cursor)
+    }
+
+    private fun delete() {
+        val current = state.value
+        if (current.cursor > 0) {
+            val previous = previousPbCell(current.draft, current.cursor)
+            val edit = replacePbInput(current.draft, previous, current.cursor, "", overwrite = false)
+            replaceDraft(edit.text, edit.cursor)
+        }
+    }
+
+    private fun rememberProgramValues(snapshot: SessionSnapshot) {
+        if (snapshot.runId == observedRun) return
+        observedRun = snapshot.runId
+        snapshot.variables.entries().forEach { variables[it.variable] = it.value }
+        snapshot.lastAssignedNumber?.let { answer = it }
+        mutableState.value = state.value.copy(angle = snapshot.angleUnit)
+    }
+
+    private suspend fun execute() {
+        val current = state.value
+        val text = current.draft.trim()
+        if (current.mode == PbMode.WRT && clearBankCommand.matches(text)) {
+            if (text.equals("CLEAR", ignoreCase = true) || text.equals("NEW", ignoreCase = true)) {
+                areas[current.area].clear()
+            }
+            else areas.forEach { it.clear() }
+            areaOverview()
+            persistAreas()
+            return
+        }
+        if (current.mode == PbMode.WRT && text.isNotEmpty() && text.all { it in '0'..'9' }) {
+            val bank = wrtListing.getOrNull(wrtIndex)?.bank ?: current.area
+            if (storeLine(bank, text) != null) {
+                display("")
+                persistAreas()
+            }
+            return
+        }
+        if (current.mode == PbMode.WRT && wrtListing.isNotEmpty()) {
+            moveListing(1)
+            return
+        }
+        if (text.isEmpty()) {
+            if (listing.isNotEmpty()) showNextLine()
+            return
+        }
+        when {
+            runCommand.matches(text) && current.mode == PbMode.RUN ->
+                runArea(runCommand.matchEntire(text)?.groupValues?.get(1)?.toIntOrNull())
+            listCommand.matches(text) -> {
+                val argument = listCommand.matchEntire(text)?.groupValues?.get(1).orEmpty()
+                val start = argument.toIntOrNull() ?: 1
+                val banks = if (argument.equals("A", ignoreCase = true)) areas.indices else current.area..current.area
+                val lines = banks.flatMap { bank ->
+                    areas[bank].keys.sorted().filter { it >= start }.map { BankLine(bank, it) }
+                }
+                if (current.mode == PbMode.WRT) {
+                    if (lines.isEmpty()) areaOverview() else {
+                        wrtListing = lines
+                        showWrtLine(0)
+                    }
+                } else {
+                    listing = lines.map(::lineText)
+                    if (listing.isEmpty()) displayReady() else {
+                        showNextLine()
+                        scheduleListing()
+                    }
+                }
+            }
+            current.mode == PbMode.WRT -> {
+                val (number, body) = storeLine(current.area, text) ?: return
+                show(PbTextCodec.preview("$number $body"), showCursor = false)
+                persistAreas()
+            }
+            else -> calculate(text)
+        }
+    }
+
+    private fun showNextLine() {
+        val line = listing.first()
+        listing = listing.drop(1)
+        display(line, keepList = true)
+    }
+
+    private fun storeLine(bank: Int, text: String): Pair<Int, String>? {
+        val line = numbered.matchEntire(text)?.let(::numberedLine)
+        if (line == null) {
+            error("行番号は1〜9999です。")
+            return null
+        }
+        val (number, body) = line
+        if (body.isEmpty()) areas[bank].remove(number) else areas[bank][number] = body
+        return line
+    }
+
+    private fun lineText(line: BankLine): String =
+        "${line.number} ${areas[line.bank].getValue(line.number)}"
+
+    private fun showWrtLine(index: Int) {
+        wrtIndex = index
+        val text = lineText(wrtListing[index])
+        val cells = PbTextCodec.preview(text)
+        var cursor = 0
+        repeat(minOf(cells.length, LcdFrame.WIDTH - 1)) { cursor = nextPbCell(text, cursor) }
+        replaceDraft(text, cursor)
+    }
+
+    private suspend fun moveListing(direction: Int) {
+        if (wrtListing.isEmpty()) {
+            val bank = state.value.area
+            val lines = areas[bank].keys.sorted().map { BankLine(bank, it) }
+            if (lines.isNotEmpty()) {
+                wrtListing = lines
+                showWrtLine(if (direction > 0) 0 else lines.lastIndex)
+            }
+            return
+        }
+        val line = wrtListing[wrtIndex]
+        val text = state.value.draft.trim()
+        val modified = text != lineText(line)
+        if (modified && storeLine(line.bank, text) == null) return
+        val next = if (direction > 0) {
+            ((wrtIndex + 1) until wrtListing.size).firstOrNull { index ->
+                val target = wrtListing[index]
+                target.number in areas[target.bank]
+            }
+        } else {
+            (wrtIndex - 1 downTo 0).firstOrNull { index ->
+                val target = wrtListing[index]
+                target.number in areas[target.bank]
+            }
+        }
+        when {
+            next != null -> showWrtLine(next)
+            direction > 0 -> areaOverview()
+            modified && line.number !in areas[line.bank] -> areaOverview()
+        }
+        if (modified) persistAreas()
+    }
+
+    private fun scheduleListing() {
+        listingJob?.cancel()
+        listingJob = scope?.launch {
+            while (true) {
+                delay(2_000)
+                val more = lock.withLock {
+                    if (listing.isEmpty()) {
+                        listingJob = null
+                        displayReady()
+                        false
+                    } else {
+                        showNextLine()
+                        true
+                    }
+                }
+                if (!more) break
+            }
+        }
+    }
+
+    private fun calculate(command: String) {
+        val assignment = assignmentPattern.matchEntire(command)
+        val text = assignment?.groupValues?.get(2) ?: command
+        val document = SourceDocument(SourceId("pb:direct"), SourceRevision(++revision), text)
+        val compiled = BasicExpressions.compile(document)
+        val expression = compiled.expression
+        if (expression == null) { error(compiled.diagnostics.first().message); return }
+        try {
+            val value = ExpressionEvaluator().evaluate(expression,
+                VariableSnapshot(variables.map { VariableValue(it.key, it.value) }), state.value.angle)
+            assignment?.let { variables[VariableId(it.groupValues[1].uppercase())] = value }
+            answer = value
+            show(DevelopmentNumberFormatter().format(value).text)
+        } catch (failure: EvaluationFailure) {
+            error(failure.diagnostic.message)
+        }
+    }
+
+    private suspend fun runArea(startLine: Int? = null) {
+        val index = state.value.area
+        val area = areas[index]
+        if (area.isEmpty()) { display("P$index"); return }
+        mutableState.value = state.value.copy(compileFailure = null)
+        val sources = areas.withIndex().filter { it.value.isNotEmpty() }.associate { (bank, lines) ->
+            bank to SourceDocument(SourceId("pb:P$bank"), SourceRevision(++revision), sourceFor(lines))
+        }
+        val banks = sources.mapValues { (bank, source) -> BasicCompiler.compile(source, page = bank) }
+        val result = banks.getValue(index)
+        val program = result.program
+        if (program == null) {
+            error(result.diagnostics.first().message)
+            mutableState.value = state.value.copy(compileFailure = PbProgramCompileFailure(index, sources.getValue(index), result.diagnostics))
+            return
+        }
+        val snapshot = session.state.value
+        val initialized = program.withInitialVariables(variables.map { VariableValue(it.key, it.value) })
+        display("")
+        if (!session.submit(SessionCommand.StartProgram(initialized, startLine, pauseAtPrint = true, banks = banks), snapshot.runId, snapshot.revision).accepted) {
+            error("プログラムを開始できません。")
+        }
+    }
+
+    private fun areaOverview() {
+        val bank = state.value.area
+        val bankColumn = bank + 2
+        val occupied = areas[bank].isNotEmpty()
+        show(LcdText.plain("P " + areas.mapIndexed { index, area ->
+            if (area.isEmpty()) index.digitToChar() else ' '
+        }.joinToString("")), showCursor = false)
+        mutableState.value = state.value.copy(
+            cursorColumn = bankColumn.takeIf { occupied },
+            blinkDigitColumn = bankColumn.takeUnless { occupied },
+        )
+    }
+
+    private fun display(text: String, keepList: Boolean = false) = show(PbTextCodec.preview(text), keepList)
+
+    private fun displayReady() {
+        val area = state.value.area
+        show(LcdText.plain("READY P$area"), showCursor = false)
+    }
+
+    private fun show(text: LcdText, keepList: Boolean = false, showCursor: Boolean = true) {
+        if (!keepList) {
+            listingJob?.cancel()
+            listingJob = null
+            listing = emptyList()
+            wrtListing = emptyList()
+            wrtIndex = 0
+        }
+        mutableState.value = state.value.copy(draft = "", cursor = 0, lcd = text.window(), message = null, stopped = false,
+            cursorColumn = if (showCursor) text.length.coerceAtMost(LcdFrame.WIDTH - 1) else null,
+            blinkDigitColumn = null, localRunId = session.state.value.runId)
+    }
+
+    private fun error(message: String) {
+        mutableState.value = state.value.copy(lcd = LcdText.plain("ERROR").window(), message = message, cursorColumn = 0, blinkDigitColumn = null, localRunId = session.state.value.runId)
+    }
+
+    private companion object {
+        val numbered = Regex("([0-9]{1,4})\\s*(.*)")
+        val assignmentPattern = Regex("([A-Za-z])\\s*=(.+)")
+        val clearBankCommand = Regex("CLEAR(?:[ \t]*A)?|NEW(?:[ \t]*(?:ALL|A))?", RegexOption.IGNORE_CASE)
+        val runCommand = Regex("RUN\\s*([0-9]{0,4})", RegexOption.IGNORE_CASE)
+        val listCommand = Regex("LIST\\s*([0-9]{0,4}|A)", RegexOption.IGNORE_CASE)
+        fun numberedLine(match: MatchResult): Pair<Int, String>? {
+            val number = match.groupValues[1].toInt()
+            return if (number in 1..9999) number to match.groupValues[2].trim() else null
+        }
+    }
+}
+
+data class PbLcdInput(val frame: LcdFrame, val cursorColumn: Int?, val blinkDigitColumn: Int? = null)
+
+private fun pbLcdInput(text: String, cursor: Int = text.length): PbLcdInput {
+    val cells = PbTextCodec.preview(text)
+    val cursorCell = PbTextCodec.preview(text.substring(0, cursor.coerceIn(0, text.length))).length
+    val offset = (cursorCell - LcdFrame.WIDTH + 1).coerceAtLeast(0)
+    val frame = if (offset <= (cells.length - LcdFrame.WIDTH).coerceAtLeast(0)) {
+        cells.window(offset)
+    } else {
+        LcdFrame(List(LcdFrame.WIDTH) { index ->
+            val position = offset + index
+            if (position < cells.length) cells[position] else PbCharacter.Text(' ')
+        })
+    }
+    return PbLcdInput(frame, cursorCell - offset)
+}
+
+private fun pbKeyText(
+    id: String, shifted: Boolean, extended: Boolean, textInput: Boolean = false, functionSkin: Boolean = false,
+): String? {
+    if (id == "EXP") return if (shifted) PbSymbol.PI.escape
+        else if (textInput) PbSymbol.POSITIVE_EXPONENT.escape else "E"
+    val normal = (PbKeyDefinitions.find(PbKeyId(id))?.textCell as? PbCharacter.Text)?.value
+    return when {
+        extended && shifted -> (if (functionSkin) pbFunctionLegend(id) else null)
+            ?: extendedShiftInput[id] ?: shiftedKeys[id]
+        shifted -> shiftedKeys[id] ?: normal?.takeIf(Char::isDigit)?.toString()
+        extended -> normal?.lowercaseChar()?.toString()
+        else -> normal?.toString()
+    }
+}
+
+private val shiftedKeys = mapOf(
+    "Q" to "!", "W" to "\"", "E" to "#", "R" to "$", "T" to "(", "Y" to ")",
+    "U" to "?", "I" to ":", "O" to ";", "P" to ",", "A" to "GOSUB", "S" to "FOR",
+    "D" to "TO", "F" to "STEP", "G" to "NEXT", "H" to "GOTO", "J" to "IF",
+    "K" to "THEN", "L" to "PRINT", "Z" to "RETURN", "X" to "STOP", "C" to "END",
+    "V" to "DEFM", "B" to "RUN", "N" to "LIST", "M" to "INPUT", "SPC" to " ",
+    "DOT" to "^", "EXP" to PbSymbol.PI.escape, "EQ" to PbSymbol.NOT_EQUAL.escape,
+    "DIV" to "<", "MLT" to ">", "PLS" to PbSymbol.GREATER_EQUAL.escape,
+    "MINUS" to PbSymbol.LESS_EQUAL.escape,
+)
+
+private val extendedShiftInput = mapOf(
+    "Q" to "%", "W" to "'", "E" to "@", "R" to "\\\\",
+    "T" to "[", "Y" to "]", "U" to "&",
+    "I" to PbSymbol.LEFT_ARROW.escape, "O" to PbSymbol.DOWN_ARROW.escape, "P" to PbSymbol.RIGHT_ARROW.escape,
+    "A" to PbSymbol.CIRCLE.escape, "S" to PbSymbol.SQUARE.escape, "D" to PbSymbol.TRIANGLE.escape,
+    "F" to PbSymbol.MULTIPLY_SIGN.escape, "G" to PbSymbol.DIVIDE_SIGN.escape, "H" to PbSymbol.SPADE.escape,
+    "J" to PbSymbol.HEART.escape, "K" to PbSymbol.DIAMOND.escape, "L" to PbSymbol.CLUB.escape,
+    "Z" to PbSymbol.BOX.escape, "X" to PbSymbol.DOT.escape, "C" to PbSymbol.DEGREE.escape,
+    "V" to "_", "B" to PbSymbol.SIGMA.escape, "N" to PbSymbol.OMEGA.escape, "M" to PbSymbol.MU.escape,
+)
+
+/** Function labels printed on the FX-700P F skin. */
+fun pbFunctionLegend(id: String): String? = functionLegends[id]
+
+private val functionLegends = mapOf(
+    "A" to "SIN", "S" to "COS", "D" to "TAN",
+    "F" to "ASN", "G" to "ACS", "H" to "ATN",
+    "J" to "LOG", "K" to "LN", "L" to "EXP",
+    "Z" to "SQR", "X" to "ABS", "C" to "SGN",
+    "V" to "INT", "B" to "FRAC", "N" to "RAN#", "M" to "CSR",
+)

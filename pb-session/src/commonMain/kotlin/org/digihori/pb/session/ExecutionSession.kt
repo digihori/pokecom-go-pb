@@ -36,10 +36,14 @@ class ExecutionSession(
     private var operationId = 0L
     private var nextInputId = 0L
     private var program: CompiledProgram? = null
+    private var banks: Map<Int, CompilationResult> = emptyMap()
     private var machine: ExecutionMachine? = null
     private val keys = KeyMatrix()
+    private val answerFormatter = DevelopmentNumberFormatter()
     private fun syncKeys() { machine?.setKeys(keys.snapshot()) }
     private var output: LcdText? = null
+    private var positionedOutput = false
+    private var pauseAtPrint = false
     private var instructionDue: Long? = null
     private var outputDue: Long? = null
     private val commands = Channel<Envelope>(64, onUndeliveredElement = { envelope ->
@@ -118,7 +122,7 @@ class ExecutionSession(
             instructionDue = null; outputDue = null; output = null
             if (state.value.status != SessionStatus.CLOSED) {
                 keys.clear(); syncKeys()
-                publish(state.value.copy(keys = keys.snapshot(), status = SessionStatus.CLOSED, paused = false, input = null, waitingForOutput = false))
+                publish(state.value.copy(keys = keys.snapshot(), status = SessionStatus.CLOSED, paused = false, input = null, waitingForOutput = false, waitingForPrintConfirmation = false))
             }
             current?.let { it.reply.complete(reply(it.id, Rejection.CLOSED)) }
             commands.close()
@@ -134,6 +138,8 @@ class ExecutionSession(
         when (command) {
             is SessionCommand.Load -> {
                 if (s.status == SessionStatus.RUNNING) return Rejection.INVALID_STATE
+                if (command.guard != null && command.guard.source != s.source) return Rejection.STALE_SOURCE
+                banks = emptyMap()
                 program = command.program; machine = null; keys.clear(); output = null; instructionDue = null; outputDue = null
                 publish(SessionSnapshot(revision = s.revision, runId = s.runId, status = SessionStatus.READY,
                     keys = keys.snapshot(), random = s.random, angleUnit = s.angleUnit, foreground = s.foreground, instructionDelayMillis = s.instructionDelayMillis, source = command.program.source, instructions = command.program.locations(),
@@ -156,18 +162,40 @@ class ExecutionSession(
                 }
             }
             SessionCommand.ClearKeys -> { keys.clear(); syncKeys(); publish(s.copy(keys = keys.snapshot())) }
+            SessionCommand.RecallAnswer -> {
+                if (s.input != null || s.waitingForOutput || (s.status == SessionStatus.RUNNING && !s.paused))
+                    return Rejection.INVALID_STATE
+                val answer = answerFormatter.format(s.lastAssignedNumber ?: DecimalValue.parse("0")!!)
+                publish(s.copy(numberOutput = answer, lcd = answer.text.window(), outputOffset = 0))
+            }
             is SessionCommand.SetRandomSeed -> {
                 if (s.status == SessionStatus.RUNNING) return Rejection.INVALID_STATE
                 if (!RandomState.validSeed(command.seed)) return Rejection.INVALID_SEED
                 publish(s.copy(random = RandomState(command.seed)))
             }
-            SessionCommand.Start -> {
-                val loaded = program ?: return Rejection.INVALID_STATE
-                machine = ExecutionMachine(loaded, initialAngle = s.angleUnit, initialRandom = s.random, initialKeys = keys.snapshot()); output = null; outputDue = null
-                publish(SessionSnapshot(revision = s.revision, runId = s.runId + 1, status = SessionStatus.RUNNING,
-                    keys = keys.snapshot(), random = s.random, angleUnit = s.angleUnit, foreground = s.foreground, instructionDelayMillis = s.instructionDelayMillis, source = loaded.source, instructions = loaded.locations(),
-                    nextInstruction = loaded[0].location))
-                instructionDue = clock.nowMillis() + s.instructionDelayMillis
+            is SessionCommand.SetAngle -> {
+                if (s.status == SessionStatus.RUNNING) return Rejection.INVALID_STATE
+                publish(s.copy(angleUnit = command.angle))
+            }
+            is SessionCommand.StartProgram -> {
+                if (s.status == SessionStatus.RUNNING) return Rejection.INVALID_STATE
+                val startIndex = if (command.startLine == null) 0 else command.program.locations().entries()
+                    .firstOrNull { (it.lineNumber ?: 0) >= command.startLine }?.index ?: return Rejection.INVALID_STATE
+                apply(SessionCommand.Load(command.program))?.let { return it }
+                banks = command.banks.toMap()
+                startProgram(command.program, startIndex, command.pauseAtPrint)
+            }
+            SessionCommand.Start -> startProgram(program ?: return Rejection.INVALID_STATE, 0)
+            SessionCommand.EndRun -> {
+                if (s.status != SessionStatus.RUNNING) return Rejection.INVALID_STATE
+                machine = null
+                output = null
+                instructionDue = null
+                outputDue = null
+                keys.clear()
+                publish(s.copy(status = SessionStatus.READY, paused = false, programStopped = false, input = null, waitingForOutput = false, waitingForPrintConfirmation = false,
+                    keys = keys.snapshot(), nextInstruction = program?.get(0)?.location, numberOutput = null,
+                    lcd = LcdFrame.blank(), outputOffset = 0))
             }
             SessionCommand.Pause -> {
                 if (s.status != SessionStatus.RUNNING) return Rejection.INVALID_STATE
@@ -175,10 +203,21 @@ class ExecutionSession(
             }
             SessionCommand.Resume -> {
                 if (s.status != SessionStatus.RUNNING || !s.paused) return Rejection.INVALID_STATE
-                publish(s.copy(paused = false)); scheduleInstruction()
+                if (s.waitingForPrintConfirmation) {
+                    output = null
+                    outputDue = null
+                    val finished = machine!!.snapshot().finished
+                    publishMachine(s.copy(paused = false, programStopped = false, waitingForOutput = false,
+                        waitingForPrintConfirmation = false,
+                        lcd = if (finished) LcdFrame.blank() else s.lcd,
+                        numberOutput = if (finished) null else s.numberOutput,
+                        outputOffset = if (finished) 0 else s.outputOffset))
+                } else publish(s.copy(paused = false, programStopped = false))
+                scheduleInstruction()
             }
             SessionCommand.Step -> {
-                if (s.status != SessionStatus.RUNNING || !s.paused || !s.foreground || s.input != null || s.waitingForOutput) return Rejection.INVALID_STATE
+                if (s.status != SessionStatus.RUNNING || !s.paused || !s.foreground || s.input != null || s.waitingForOutput ||
+                    s.waitingForPrintConfirmation) return Rejection.INVALID_STATE
                 executeOne()
             }
             is SessionCommand.SupplyInput -> {
@@ -192,7 +231,7 @@ class ExecutionSession(
                 publishMachine(s.copy(input = null)); scheduleInstruction()
             }
             is SessionCommand.SetInstructionDelay -> {
-                if (command.millis !in 1..10000) return Rejection.INVALID_SPEED
+                if (command.millis !in InstructionTiming.allowedMillis) return Rejection.INVALID_SPEED
                 publish(s.copy(instructionDelayMillis = command.millis))
                 // Preserve an already-scheduled deadline; the new delay applies to the next instruction.
             }
@@ -208,7 +247,7 @@ class ExecutionSession(
             SessionCommand.Close -> {
                 // Normal close releases input; finally also handles cancellation and pending operations.
                 keys.clear(); syncKeys()
-                publish(s.copy(keys = keys.snapshot(), status = SessionStatus.CLOSED, paused = false, input = null, waitingForOutput = false))
+                publish(s.copy(keys = keys.snapshot(), status = SessionStatus.CLOSED, paused = false, input = null, waitingForOutput = false, waitingForPrintConfirmation = false))
             }
         }
         return null
@@ -234,18 +273,61 @@ class ExecutionSession(
         } else if (activeInstruction()) executeOne()
     }
 
+    private fun startProgram(loaded: CompiledProgram, startIndex: Int, pauseAtPrint: Boolean = false) {
+        this.pauseAtPrint = pauseAtPrint
+        positionedOutput = false
+        val s = state.value
+        machine = ExecutionMachine(loaded, initialAngle = s.angleUnit, initialRandom = s.random,
+            initialKeys = keys.snapshot(), startIndex = startIndex, banks = banks)
+        output = null
+        outputDue = null
+        publish(SessionSnapshot(revision = s.revision, runId = s.runId + 1, status = SessionStatus.RUNNING,
+            keys = keys.snapshot(), random = s.random, angleUnit = s.angleUnit, foreground = s.foreground,
+            instructionDelayMillis = s.instructionDelayMillis, source = loaded.source, instructions = loaded.locations(),
+            nextInstruction = loaded[startIndex].location))
+        instructionDue = clock.nowMillis() + s.instructionDelayMillis
+    }
+
     private fun executeOne() {
         val s = state.value
         val effect = machine!!.step()
         when (effect) {
             is ExecutionEffect.InputRequired -> {
+                positionedOutput = false
                 instructionDue = null
                 publishMachine(s.copy(input = InputRequest(++nextInputId, s.runId, effect.target, machine!!.snapshot().next!!),
-                    numberOutput = null, lcd = LcdText.plain(if (effect.target is InputTarget.Text) "INPUT$?" else "INPUT?").window(), outputOffset = 0))
+                    numberOutput = null, lcd = LcdText.plain("?").window(), outputOffset = 0))
             }
             is ExecutionEffect.Output -> {
-                output = effect.text; instructionDue = null; outputDue = clock.nowMillis() + outputIntervalMillis
-                publishMachine(s.copy(numberOutput = effect.number, lcd = effect.text.window(), outputOffset = 0, waitingForOutput = true))
+                val waitForExe = pauseAtPrint && !effect.continuous
+                val column = effect.column
+                val positioned = column != null || effect.overlay != null
+                val text = if (!positioned) effect.text else {
+                    val previous = if (positionedOutput) s.lcd else LcdFrame.blank()
+                    LcdText(List(LcdFrame.WIDTH) { index ->
+                        val offset = index - (column ?: 0)
+                        effect.overlay?.get(index)
+                            ?: if (offset in 0 until effect.text.length) effect.text[offset] else previous[index]
+                    })
+                }
+                positionedOutput = positioned && effect.continuous
+                val waitForOutput = !positioned || waitForExe
+                output = text.takeIf { waitForOutput }
+                instructionDue = null
+                outputDue = if (waitForOutput) clock.nowMillis() + outputIntervalMillis else null
+                publishMachine(s.copy(numberOutput = effect.number, lcd = text.window(), outputOffset = 0,
+                    paused = s.paused || waitForExe, programStopped = waitForExe,
+                    waitingForOutput = waitForOutput, waitingForPrintConfirmation = waitForExe))
+                if (!waitForOutput) scheduleInstruction()
+            }
+            ExecutionEffect.DisplayCleared -> {
+                positionedOutput = false
+                publishMachine(s.copy(lcd = LcdFrame.blank(), numberOutput = null, outputOffset = 0))
+                scheduleInstruction()
+            }
+            ExecutionEffect.Stopped -> {
+                instructionDue = null
+                publishMachine(s.copy(paused = true, programStopped = true))
             }
             is ExecutionEffect.Failed -> { instructionDue = null; publishMachine(s.copy(diagnostic = effect.diagnostic)) }
             ExecutionEffect.Finished, ExecutionEffect.Advanced -> { publishMachine(s); scheduleInstruction() }
@@ -253,13 +335,16 @@ class ExecutionSession(
     }
 
     private fun publishMachine(base: SessionSnapshot) {
-        val view = machine!!.snapshot()
+        val active = machine!!
+        val view = active.snapshot()
         val status = when {
             view.diagnostic != null -> SessionStatus.FAILED
-            view.finished && !base.waitingForOutput -> SessionStatus.COMPLETED
+            view.finished && !base.waitingForOutput && !base.waitingForPrintConfirmation -> SessionStatus.COMPLETED
             else -> SessionStatus.RUNNING
         }
-        publish(base.copy(status = status, paused = base.paused && status == SessionStatus.RUNNING, nextInstruction = view.next, lastExecuted = view.lastExecuted,
-            variables = view.variables, strings = view.strings, keys = view.keys, subroutines = view.subroutines, loops = view.loops, angleUnit = view.angleUnit, random = view.random, diagnostic = view.diagnostic ?: base.diagnostic))
+        publish(base.copy(source = active.program.source,
+            instructions = if (base.source == active.program.source) base.instructions else active.program.locations(),
+            lastSource = active.lastSource, status = status, paused = base.paused && status == SessionStatus.RUNNING, programStopped = base.programStopped && status == SessionStatus.RUNNING, nextInstruction = view.next, lastExecuted = view.lastExecuted,
+            variables = view.variables, strings = view.strings, keys = view.keys, subroutines = view.subroutines, loops = view.loops, angleUnit = view.angleUnit, random = view.random, diagnostic = view.diagnostic ?: base.diagnostic, lastAssignedNumber = view.lastAssignedNumber))
     }
 }

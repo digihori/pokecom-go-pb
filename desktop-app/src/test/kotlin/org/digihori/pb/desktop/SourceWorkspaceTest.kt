@@ -27,7 +27,7 @@ class SourceWorkspaceTest {
             session.submit(SessionCommand.SupplyInput(waiting.input!!.id, DecimalValue.parse("2")!!))
             val end = withTimeout(5000) { session.state.first { it.status == SessionStatus.COMPLETED } }
             assertEquals("4.6", end.variables[VariableId("C")]?.text)
-            assertFalse(workspace.saveCopy(path, true).accepted)
+            assertFalse(workspace.saveCopy(path).accepted)
             val copy = directory.resolve("copy.bas"); assertTrue(workspace.saveCopy(copy).accepted)
             assertEquals(original, Files.readString(copy))
             assertTrue(workspace.reload().accepted)
@@ -41,6 +41,113 @@ class SourceWorkspaceTest {
             assertTrue(workspace.state.value.failedSource!!.diagnostics.isNotEmpty())
             Files.writeString(path, "10 END\n"); assertTrue(workspace.reload().accepted)
             assertNull(workspace.state.value.failedSource)
+        } finally { session.close(); owner.cancel(); directory.toFile().deleteRecursively() }
+    }
+    @Test fun mixedLegacyLineEndingsRetainOriginalOffsetsAndRejectedCandidateIdentity() = runBlocking {
+        val directory = Files.createTempDirectory("pb-legacy-lines")
+        val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val session = ExecutionSession(owner)
+        try {
+            val workspace = SourceWorkspace(session)
+            val accepted = directory.resolve("accepted.bas")
+            val original = "\uFEFF10 A=1\r20 B=A+1\r\n30 END\n"
+            Files.writeString(accepted, original)
+            assertTrue(workspace.open(accepted).accepted)
+            val snapshot = session.state.value
+            assertEquals(listOf("A=1", "B=A+1", "END"),
+                snapshot.instructions.entries().map { snapshot.source!!.slice(it.span) })
+            val copy = directory.resolve("copy.bas")
+            assertTrue(workspace.saveCopy(copy).accepted)
+            assertEquals(original, Files.readString(copy))
+
+            val rejected = directory.resolve("candidate.bas")
+            Files.writeString(rejected, "10 A=1\r20 DATA1\r")
+            assertFalse(workspace.open(rejected).accepted)
+            val failed = assertNotNull(workspace.state.value.failedSource)
+            assertEquals(rejected.toRealPath(), failed.path)
+            assertNotEquals(snapshot.source?.revision, failed.document.revision)
+            assertTrue(diagnosticLabel(failed.document, failed.diagnostics.single()).startsWith("2:4 "))
+            assertEquals(snapshot.source, session.state.value.source)
+        } finally { session.close(); owner.cancel(); directory.toFile().deleteRecursively() }
+    }
+    @Test fun programFilesRoundTripAllBanksWithoutRunning() = runBlocking {
+        val directory = Files.createTempDirectory("pb-program-banks")
+        val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val session = ExecutionSession(owner)
+        try {
+            var persisted = emptyList<String>()
+            val console = PbConsole(session) { persisted = it; true }
+            val workspace = SourceWorkspace(session, console = console)
+            console.press("MODE")
+            console.press("1")
+            console.replaceDraft("10 PRINT \"PB\"")
+            console.press("EXE")
+            console.press("SHIFT")
+            console.press("1")
+            console.importSource("10 PRINT \"PB\"")
+            console.press("SHIFT")
+            console.press("9")
+            console.importSource("20 PRINT \"${PbSymbol.HEART.escape}\"")
+            val before = console.programBanks()
+            val all = directory.resolve("all.bas")
+            assertTrue(workspace.savePrograms(all).accepted)
+            assertEquals((0..9).map { "[P$it]" }, Files.readAllLines(all).filter { it.startsWith("[P") })
+
+            console.replaceDraft("NEW ALL")
+            console.press("EXE")
+            assertEquals(List(10) { "" }, console.programBanks())
+            assertTrue(workspace.loadPrograms(all).accepted)
+            assertEquals(before, console.programBanks())
+            assertEquals(before, persisted)
+            assertEquals(SessionStatus.EMPTY, session.state.value.status)
+            console.press("MODE")
+            console.press("0")
+            console.press("SHIFT")
+            console.press("1")
+            assertEquals("pb:P1", session.state.value.source?.id?.value)
+        } finally { session.close(); owner.cancel(); directory.toFile().deleteRecursively() }
+    }
+
+    @Test fun bankLoadClearsOmittedBanksAndRejectsMalformedFilesBeforeChangingMemory() = runBlocking {
+        val directory = Files.createTempDirectory("pb-bank-load")
+        val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val session = ExecutionSession(owner)
+        try {
+            var persisted = emptyList<String>()
+            val console = PbConsole(session) { persisted = it; true }
+            val workspace = SourceWorkspace(session, console = console)
+            val path = directory.resolve("program.bas")
+            Files.writeString(path, "\uFEFF10 PRINT 7\r\n")
+            assertTrue(workspace.loadPrograms(path).accepted)
+            assertEquals("10 PRINT 7", console.programBanks()[0])
+            Files.writeString(path, "[P4]\r20 END\r[P5]\r")
+            assertTrue(workspace.loadPrograms(path).accepted)
+            val before = console.programBanks()
+            assertEquals(List(10) { if (it == 4) "20 END" else "" }, before)
+            assertEquals(before, persisted)
+            Files.writeString(path, "[P2]\n20 END\n[P4]\nBAD\n")
+            assertFalse(workspace.loadPrograms(path).accepted)
+            assertEquals(before, console.programBanks())
+            assertEquals(before, persisted)
+        } finally { session.close(); owner.cancel(); directory.toFile().deleteRecursively() }
+    }
+    @Test fun loadSkipsCommentAndBlankLinesWithoutChangingProgramLines() = runBlocking {
+        val directory = Files.createTempDirectory("pb-file-comments")
+        val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val session = ExecutionSession(owner)
+        try {
+            val console = PbConsole(session)
+            val workspace = SourceWorkspace(session, console = console)
+            val path = directory.resolve("comments.bas")
+            Files.writeString(path, "\uFEFF  # header\r\n\r\n[P2]\r' comment\r10 PRINT \"#'\"\r\n" +
+                "  \"comment\n20 END\n\t# between banks\n[P3]\n\t\n10 A=1\n")
+            assertTrue(workspace.loadPrograms(path).accepted)
+            val before = console.programBanks()
+            assertEquals("10 PRINT \"#'\"\n20 END", before[2])
+            assertEquals("10 A=1", before[3])
+            Files.writeString(path, "# only a comment\n  \"another comment\n\n")
+            assertFalse(workspace.loadPrograms(path).accepted)
+            assertEquals(before, console.programBanks())
         } finally { session.close(); owner.cancel(); directory.toFile().deleteRecursively() }
     }
 }

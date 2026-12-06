@@ -1,0 +1,178 @@
+{
+  "date": "2026-12-02",
+  "gradleVerify": true,
+  "macosSource": {
+    "normal": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "subroutineWindowCycles": 5,
+        "controlFlowChecked": true,
+        "forLoopsChecked": true,
+        "numberDisplayChecked": true,
+        "basicMathChecked": true,
+        "transcendentalsChecked": true,
+        "trigonometryChecked": true,
+        "roundRandomChecked": true,
+        "stringsChecked": true,
+        "stringInputChecked": true,
+        "stringFunctionsChecked": true,
+        "stringComparisonChecked": true,
+        "textConversionsChecked": true,
+        "keysChecked": true,
+        "keyboardBridgeChecked": true,
+        "focusReleaseChecked": true,
+        "bundledPhysicalAvailable": true,
+        "keyWindowCycles": 5,
+        "textConversionWindowCycles": 5,
+        "stringComparisonWindowCycles": 5,
+        "stringFunctionWindowCycles": 5,
+        "stringInputWindowCycles": 5,
+        "stringWindowCycles": 5,
+        "randomWindowCycles": 5,
+        "angleWindowCycles": 5,
+        "forWindowCycles": 5,
+        "decimalResult": "4.6",
+        "reloadedResult": "5.2",
+        "frozenSource": true,
+        "externalEditProtected": true,
+        "javaHome": "$APP/Contents/runtime/Contents/Home"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_SOURCE_CHECK {\"passed\":true,\"windowCycles\":5,\"subroutineWindowCycles\":5,\"controlFlowChecked\":true,\"forLoopsChecked\":true,\"numberDisplayChecked\":true,\"basicMathChecked\":true,\"transcendentalsChecked\":true,\"trigonometryChecked\":true,\"roundRandomChecked\":true,\"stringsChecked\":true,\"stringInputChecked\":true,\"stringFunctionsChecked\":true,\"stringComparisonChecked\":true,\"textConversionsChecked\":true,\"keysChecked\":true,\"keyboardBridgeChecked\":true,\"focusReleaseChecked\":true,\"bundledPhysicalAvailable\":true,\"keyWindowCycles\":5,\"textConversionWindowCycles\":5,\"stringComparisonWindowCycles\":5,\"stringFunctionWindowCycles\":5,\"stringInputWindowCycles\":5,\"stringWindowCycles\":5,\"randomWindowCycles\":5,\"angleWindowCycles\":5,\"forWindowCycles\":5,\"decimalResult\":\"4.6\",\"reloadedResult\":\"5.2\",\"frozenSource\":true,\"externalEditProtected\":true,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    },
+    "release": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "subroutineWindowCycles": 5,
+        "controlFlowChecked": true,
+        "forLoopsChecked": true,
+        "numberDisplayChecked": true,
+        "basicMathChecked": true,
+        "transcendentalsChecked": true,
+        "trigonometryChecked": true,
+        "roundRandomChecked": true,
+        "stringsChecked": true,
+        "stringInputChecked": true,
+        "stringFunctionsChecked": true,
+        "stringComparisonChecked": true,
+        "textConversionsChecked": true,
+        "keysChecked": true,
+        "keyboardBridgeChecked": true,
+        "focusReleaseChecked": true,
+        "bundledPhysicalAvailable": true,
+        "keyWindowCycles": 5,
+        "textConversionWindowCycles": 5,
+        "stringComparisonWindowCycles": 5,
+        "stringFunctionWindowCycles": 5,
+        "stringInputWindowCycles": 5,
+        "stringWindowCycles": 5,
+        "randomWindowCycles": 5,
+        "angleWindowCycles": 5,
+        "forWindowCycles": 5,
+        "decimalResult": "4.6",
+        "reloadedResult": "5.2",
+        "frozenSource": true,
+        "externalEditProtected": true,
+        "javaHome": "$APP/Contents/runtime/Contents/Home"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_SOURCE_CHECK {\"passed\":true,\"windowCycles\":5,\"subroutineWindowCycles\":5,\"controlFlowChecked\":true,\"forLoopsChecked\":true,\"numberDisplayChecked\":true,\"basicMathChecked\":true,\"transcendentalsChecked\":true,\"trigonometryChecked\":true,\"roundRandomChecked\":true,\"stringsChecked\":true,\"stringInputChecked\":true,\"stringFunctionsChecked\":true,\"stringComparisonChecked\":true,\"textConversionsChecked\":true,\"keysChecked\":true,\"keyboardBridgeChecked\":true,\"focusReleaseChecked\":true,\"bundledPhysicalAvailable\":true,\"keyWindowCycles\":5,\"textConversionWindowCycles\":5,\"stringComparisonWindowCycles\":5,\"stringFunctionWindowCycles\":5,\"stringInputWindowCycles\":5,\"stringWindowCycles\":5,\"randomWindowCycles\":5,\"angleWindowCycles\":5,\"forWindowCycles\":5,\"decimalResult\":\"4.6\",\"reloadedResult\":\"5.2\",\"frozenSource\":true,\"externalEditProtected\":true,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    }
+  },
+  "controllerProbe": {
+    "api": "Apple GameController",
+    "physicalControllerCount": 0,
+    "scope": "Synthetic native snapshots, not physical controller operation",
+    "virtualSnapshotSamples": [
+      {
+        "axes": {
+          "LX": 0,
+          "LY": 0
+        },
+        "buttons": {
+          "DOWN": false,
+          "EAST": false,
+          "LEFT": false,
+          "RIGHT": false,
+          "SOUTH": false,
+          "UP": false
+        }
+      },
+      {
+        "axes": {
+          "LX": 0,
+          "LY": 0
+        },
+        "buttons": {
+          "DOWN": false,
+          "EAST": false,
+          "LEFT": true,
+          "RIGHT": false,
+          "SOUTH": true,
+          "UP": false
+        }
+      },
+      {
+        "axes": {
+          "LX": 0.800000011920929,
+          "LY": -0.800000011920929
+        },
+        "buttons": {
+          "DOWN": false,
+          "EAST": false,
+          "LEFT": false,
+          "RIGHT": false,
+          "SOUTH": false,
+          "UP": false
+        }
+      },
+      {
+        "axes": {
+          "LX": 0.5,
+          "LY": -0.800000011920929
+        },
+        "buttons": {
+          "DOWN": false,
+          "EAST": false,
+          "LEFT": false,
+          "RIGHT": false,
+          "SOUTH": false,
+          "UP": false
+        }
+      },
+      {
+        "axes": {
+          "LX": 0.30000001192092896,
+          "LY": 0
+        },
+        "buttons": {
+          "DOWN": false,
+          "EAST": false,
+          "LEFT": false,
+          "RIGHT": false,
+          "SOUTH": false,
+          "UP": false
+        }
+      }
+    ]
+  },
+  "sourceSha256": {
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/DesktopKeyPolling.kt": "c640381bc7be54d9cb84393cd46c57cd7f805b9a571561f257e26f0d1ea4fb5a",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/KeyAcceptance.kt": "3f63bd4733acbd4fe9645b0472563144ff693aad137571f111ab12eb411b0806",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/Main.kt": "7ff2ccbdc1e0c653a1372cefb51281fd11eb0114c28c90c6eaf672c19d5bc0ca"
+  }
+}

@@ -1,3 +1,13 @@
+buildscript {
+    if (providers.gradleProperty("includePlayer").orNull == "true") {
+        repositories { google(); mavenCentral(); gradlePluginPortal() }
+        dependencies { classpath("com.android.tools.build:gradle:9.3.1") }
+        configurations.classpath {
+            resolutionStrategy.force("org.jetbrains.kotlin:kotlin-gradle-plugin:${libs.versions.kotlin.get()}")
+        }
+    }
+}
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.kotlin.jvm) apply false

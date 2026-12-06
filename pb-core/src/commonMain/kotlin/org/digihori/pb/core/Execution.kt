@@ -5,18 +5,26 @@ sealed interface Instruction {
     data class Mode(val value: Expression) : Instruction
     data class For(val variable: VariableId, val initial: Expression, val limit: Expression, val increment: Expression?) : Instruction
     data class Next(val variable: VariableId) : Instruction
-    data class Jump(val target: Expression, val subroutine: Boolean) : Instruction
+    data class Jump(val target: Expression, val subroutine: Boolean, val bank: Boolean = false) : Instruction
     data class IfCondition(val condition: Expression) : Instruction
+    data object ClearDisplay : Instruction
+    data object ClearVariables : Instruction
     data object Return : Instruction
     data class AssignString(val variable: StringVariableId, val expression: StringExpression) : Instruction
-    data class PrintString(val expression: StringExpression) : Instruction
+    sealed interface PrintValue : Instruction {
+        val continuous: Boolean
+        val position: Expression?
+    }
+    data class PrintString(val expression: StringExpression, override val continuous: Boolean = false, override val position: Expression? = null) : PrintValue
+    data class PrintSequence(val values: List<PrintValue>, val continuous: Boolean) : Instruction
     data class AssignExpression(val variable: VariableId, val expression: Expression) : Instruction
-    data class PrintExpression(val expression: Expression) : Instruction
+    data class PrintExpression(val expression: Expression, override val continuous: Boolean = false, override val position: Expression? = null) : PrintValue
     data class Assign(val variable: VariableId, val value: DecimalValue) : Instruction
     data class Input(val variable: VariableId) : Instruction
     data class InputString(val variable: StringVariableId) : Instruction
     data class PrintVariable(val variable: VariableId) : Instruction
     data class PrintText(val text: LcdText) : Instruction
+    data object Stop : Instruction
     data object End : Instruction
 }
 
@@ -24,6 +32,9 @@ data class LocatedInstruction(val location: InstructionLocation, val instruction
 
 class CompiledProgram(val source: SourceDocument, instructions: List<LocatedInstruction>, initialValues: List<VariableValue> = emptyList()) {
     val initialVariables = VariableSnapshot(initialValues)
+    fun withInitialVariables(values: List<VariableValue>): CompiledProgram =
+        CompiledProgram(source, code, (initialVariables.entries() + values).associateBy { it.variable }.values.toList())
+
     private val code = instructions.toList()
     init {
         require(code.isNotEmpty())
@@ -78,7 +89,10 @@ class CompiledProgram(val source: SourceDocument, instructions: List<LocatedInst
 sealed interface ExecutionEffect {
     data object Advanced : ExecutionEffect
     data class InputRequired(val target: InputTarget) : ExecutionEffect
-    data class Output(val text: LcdText, val number: FormattedNumber? = null) : ExecutionEffect
+    data class Output(val text: LcdText, val number: FormattedNumber? = null, val continuous: Boolean = false, val column: Int? = null,
+        val overlay: List<PbCharacter?>? = null) : ExecutionEffect
+    data object DisplayCleared : ExecutionEffect
+    data object Stopped : ExecutionEffect
     data object Finished : ExecutionEffect
     data class Failed(val diagnostic: Diagnostic) : ExecutionEffect
 }
@@ -107,7 +121,7 @@ class ForStack(frames: List<ForFrame> = emptyList()) {
     fun entries(): List<ForFrame> = data.toList()
 }
 private data class ActiveFor(val variable: VariableId, val limit: DecimalValue, val increment: DecimalValue,
-    val iteration: Long, val origin: InstructionLocation, val bodyIndex: Int)
+    val iteration: Long, val origin: InstructionLocation, val bodyIndex: Int, val program: CompiledProgram)
 
 data class MachineSnapshot(
     val next: InstructionLocation?,
@@ -122,19 +136,28 @@ data class MachineSnapshot(
     val random: RandomState = RandomState(1),
     val strings: StringVariableSnapshot = StringVariableSnapshot(),
     val keys: KeySnapshot = KeySnapshot(),
+    val lastAssignedNumber: DecimalValue? = null,
 )
 
 /** Owned by one session. Contains no coroutine, UI, file, clock or OS dependency. */
-class ExecutionMachine(val program: CompiledProgram, private val arithmetic: DecimalArithmetic = EvaluationArithmetic(), private val formatter: NumberFormatter = DevelopmentNumberFormatter(), initialAngle: AngleUnit = AngleUnit.DEG, initialRandom: RandomState = RandomState(1), initialKeys: KeySnapshot = KeySnapshot()) {
+class ExecutionMachine(program: CompiledProgram, private val arithmetic: DecimalArithmetic = EvaluationArithmetic(), private val formatter: NumberFormatter = DevelopmentNumberFormatter(), initialAngle: AngleUnit = AngleUnit.DEG, initialRandom: RandomState = RandomState(1), initialKeys: KeySnapshot = KeySnapshot(), startIndex: Int = 0, banks: Map<Int, CompilationResult> = emptyMap()) {
     companion object { const val SUBROUTINE_LIMIT = 8; const val FOR_LIMIT = 4 }
-    private val calls = mutableListOf<SubroutineFrame>()
+    private data class ActiveCall(val frame: SubroutineFrame, val program: CompiledProgram)
+    private val calls = mutableListOf<ActiveCall>()
+    private val banks = banks.toMap()
+    private val entryProgram = program
+    var program = program
+        private set
+    var lastSource: SourceDocument? = null
+        private set
     private val loops = mutableListOf<ActiveFor>()
     private val random = RandomSequence(initialRandom)
     private var keys = initialKeys
     fun setKeys(value: KeySnapshot) { keys = value }
     private val evaluator = ExpressionEvaluator(arithmetic, random::next) { keys.reading }
     private var angle = initialAngle
-    private var position = 0
+    private var lastAssignedNumber: DecimalValue? = null
+    private var position = startIndex.also { require(it in 0 until program.size) }
     private var last: InstructionLocation? = null
     private val variables = program.initialVariables.entries().associate { it.variable to it.value }.toMutableMap()
     private val strings = (('A'..'Z').map { StringVariableId(it.toString() + "$") } + StringVariableId("$"))
@@ -144,6 +167,11 @@ class ExecutionMachine(val program: CompiledProgram, private val arithmetic: Dec
         variables[variable] = value
         if (variable.value.length == 1 && variable.value[0] in 'A'..'Z') strings[StringVariableId(variable.value + "$")] = LcdText.plain("")
     }
+    private fun assignAnswer(variable: VariableId, value: DecimalValue) {
+        assignNumber(variable, value)
+        lastAssignedNumber = value
+    }
+
     private var input: InputTarget? = null
     private var finished = false
     private var diagnostic: Diagnostic? = null
@@ -152,14 +180,31 @@ class ExecutionMachine(val program: CompiledProgram, private val arithmetic: Dec
         if (finished) null else program[position].location,
         last,
         VariableSnapshot(variables.map { VariableValue(it.key, it.value) }, stringSnapshot()),
-        input, finished, diagnostic, SubroutineStack(calls),
+        input, finished, diagnostic, SubroutineStack(calls.map { it.frame }),
         ForStack(loops.map { ForFrame(it.variable, variables.getValue(it.variable), it.limit, it.increment,
-            it.iteration, it.origin, program.takeIf { p -> it.bodyIndex < p.size }?.get(it.bodyIndex)?.location) }), angle, random.snapshot(), stringSnapshot(), keys,
+            it.iteration, it.origin, it.program.takeIf { p -> it.bodyIndex < p.size }?.get(it.bodyIndex)?.location) }), angle, random.snapshot(), stringSnapshot(), keys, lastAssignedNumber,
     )
 
     private fun formattedOutput(value: DecimalValue): ExecutionEffect.Output {
         val result = formatter.format(value)
         return ExecutionEffect.Output(result.text, result)
+    }
+
+    private fun printValue(value: Instruction.PrintValue): ExecutionEffect.Output = when (value) {
+        is Instruction.PrintString -> ExecutionEffect.Output(
+            evaluator.evaluateString(value.expression, snapshot().variables, stringSnapshot(), angle))
+        is Instruction.PrintExpression -> formattedOutput(
+            evaluator.evaluate(value.expression, snapshot().variables, angle, stringSnapshot()))
+    }
+
+    private fun printColumn(position: Expression?): Int? {
+        position ?: return null
+        val value = evaluator.evaluate(position, snapshot().variables, angle, stringSnapshot())
+        val column = arithmetic.truncateToInt(value)
+        if (column == null || column !in 0 until LcdFrame.WIDTH) {
+            executionError("CSR_COLUMN_OUT_OF_RANGE", "PRINT CSR column must be 0 through 11", position.span)
+        }
+        return column
     }
 
     private fun executionError(code: String, message: String, span: SourceSpan): Nothing =
@@ -189,6 +234,7 @@ class ExecutionMachine(val program: CompiledProgram, private val arithmetic: Dec
 
     private fun completeInput() {
         input = null
+        lastSource = program.source
         last = program[position].location
         position++
         if (position == program.size) finished = true
@@ -198,6 +244,7 @@ class ExecutionMachine(val program: CompiledProgram, private val arithmetic: Dec
         check(!finished && input == null) { "Machine is not executable" }
         val current = program[position]
         var nextPosition = position + 1
+        var nextProgram = program
         val effect = try { when (val instruction = current.instruction) {
             is Instruction.Mode -> {
                 val value = evaluator.evaluate(instruction.value, snapshot().variables, angle, stringSnapshot())
@@ -225,7 +272,7 @@ class ExecutionMachine(val program: CompiledProgram, private val arithmetic: Dec
                     nextPosition = program.afterLoop(position) ?: executionError("FOR_WITHOUT_NEXT", "Cannot skip FOR without a matching NEXT", current.location.span)
                 } else {
                     if (loops.size == FOR_LIMIT) executionError("FOR_STACK_OVERFLOW", "FOR stack exceeds four levels", current.location.span)
-                    loops += ActiveFor(instruction.variable, limit, increment, 1, current.location, nextPosition)
+                    loops += ActiveFor(instruction.variable, limit, increment, 1, current.location, nextPosition, program)
                 }
                 assignNumber(instruction.variable, initial)
                 ExecutionEffect.Advanced
@@ -244,17 +291,32 @@ class ExecutionMachine(val program: CompiledProgram, private val arithmetic: Dec
                 while (loops.size > index) loops.removeAt(loops.lastIndex)
                 if (continueLoop) {
                     loops += frame.copy(iteration = if (frame.iteration == Long.MAX_VALUE) Long.MAX_VALUE else frame.iteration + 1)
+                    nextProgram = frame.program
                     nextPosition = frame.bodyIndex
                 }
                 ExecutionEffect.Advanced
             }
             is Instruction.Jump -> {
                 val value = evaluator.evaluate(instruction.target, snapshot().variables, angle, stringSnapshot())
-                val line = arithmetic.truncateToInt(value)
-                val destination = line?.let(program::lineStart) ?: executionError("UNDEFINED_LINE", "Target line does not exist", instruction.target.span)
+                val target = arithmetic.truncateToInt(value)
+                val destination = if (instruction.bank) {
+                    if (target == null || target !in 0..9) {
+                        executionError("INVALID_BANK", "Target bank must be P0 through P9", instruction.target.span)
+                    }
+                    val bank = banks[target]
+                    nextProgram = if (entryProgram[0].location.page == target) entryProgram else
+                        bank?.program ?: executionError("UNDEFINED_BANK",
+                            bank?.diagnostics?.firstOrNull()?.let { "P$target: ${it.message}" } ?: "P$target is empty",
+                            instruction.target.span)
+                    0
+                } else {
+                    target?.let(program::lineStart)
+                        ?: executionError("UNDEFINED_LINE", "Target line does not exist", instruction.target.span)
+                }
                 if (instruction.subroutine) {
                     if (calls.size == SUBROUTINE_LIMIT) executionError("SUBROUTINE_STACK_OVERFLOW", "Subroutine stack exceeds eight levels", current.location.span)
-                    calls += SubroutineFrame(current.location, program.takeIf { nextPosition < it.size }?.get(nextPosition)?.location)
+                    val returnTo = program.takeIf { nextPosition < it.size }?.get(nextPosition)?.location
+                    calls += ActiveCall(SubroutineFrame(current.location, returnTo), program)
                 }
                 nextPosition = destination
                 ExecutionEffect.Advanced
@@ -266,7 +328,9 @@ class ExecutionMachine(val program: CompiledProgram, private val arithmetic: Dec
             }
             Instruction.Return -> {
                 if (calls.isEmpty()) executionError("RETURN_WITHOUT_GOSUB", "RETURN has no matching GOSUB", current.location.span)
-                nextPosition = calls.removeAt(calls.lastIndex).returnTo?.index ?: program.size
+                val call = calls.removeAt(calls.lastIndex)
+                nextProgram = call.program
+                nextPosition = call.frame.returnTo?.index ?: nextProgram.size
                 ExecutionEffect.Advanced
             }
             is Instruction.AssignString -> {
@@ -275,10 +339,37 @@ class ExecutionMachine(val program: CompiledProgram, private val arithmetic: Dec
                 assignString(instruction.variable, value)
                 ExecutionEffect.Advanced
             }
-            is Instruction.PrintString -> ExecutionEffect.Output(evaluator.evaluateString(instruction.expression, snapshot().variables, stringSnapshot(), angle))
-            is Instruction.AssignExpression -> { assignNumber(instruction.variable, evaluator.evaluate(instruction.expression, snapshot().variables, angle, stringSnapshot())); ExecutionEffect.Advanced }
-            is Instruction.PrintExpression -> formattedOutput(evaluator.evaluate(instruction.expression, snapshot().variables, angle, stringSnapshot()))
-            is Instruction.Assign -> { assignNumber(instruction.variable, arithmetic.validate(instruction.value)); ExecutionEffect.Advanced }
+            is Instruction.PrintValue -> {
+                val column = printColumn(instruction.position)
+                printValue(instruction).copy(continuous = instruction.continuous, column = column)
+            }
+            is Instruction.PrintSequence -> {
+                val positioned = instruction.values.any { it.position != null }
+                val cells = mutableListOf<PbCharacter>()
+                val overlay = if (positioned) MutableList<PbCharacter?>(LcdFrame.WIDTH) { null } else null
+                var column = 0
+                for (value in instruction.values) {
+                    printColumn(value.position)?.let { column = it }
+                    val text = printValue(value).text
+                    for (index in 0 until text.length) {
+                        if (overlay == null) cells += text[index]
+                        else if (column + index < overlay.size) overlay[column + index] = text[index]
+                    }
+                    column += text.length
+                }
+                ExecutionEffect.Output(LcdText(cells), continuous = instruction.continuous, overlay = overlay)
+            }
+            Instruction.ClearDisplay -> ExecutionEffect.DisplayCleared
+            Instruction.ClearVariables -> {
+                val zero = DecimalValue.parse("0")!!
+                for (variable in variables.keys) variables[variable] = zero
+                val empty = LcdText.plain("")
+                for (variable in strings.keys) strings[variable] = empty
+                lastAssignedNumber = zero
+                ExecutionEffect.Advanced
+            }
+            is Instruction.AssignExpression -> { assignAnswer(instruction.variable, evaluator.evaluate(instruction.expression, snapshot().variables, angle, stringSnapshot())); ExecutionEffect.Advanced }
+            is Instruction.Assign -> { assignAnswer(instruction.variable, arithmetic.validate(instruction.value)); ExecutionEffect.Advanced }
             is Instruction.Input -> {
                 input = InputTarget.Numeric(instruction.variable)
                 return ExecutionEffect.InputRequired(input!!)
@@ -298,6 +389,7 @@ class ExecutionMachine(val program: CompiledProgram, private val arithmetic: Dec
                 formattedOutput(value)
             }
             is Instruction.PrintText -> ExecutionEffect.Output(instruction.text)
+            Instruction.Stop -> ExecutionEffect.Stopped
             Instruction.End -> { finished = true; ExecutionEffect.Finished }
         } } catch (failure: EvaluationFailure) {
             diagnostic = failure.diagnostic; finished = true
@@ -307,7 +399,9 @@ class ExecutionMachine(val program: CompiledProgram, private val arithmetic: Dec
             diagnostic = error; finished = true
             return ExecutionEffect.Failed(error)
         }
+        lastSource = program.source
         last = current.location
+        program = nextProgram
         position = nextPosition
         if (position == program.size) finished = true
         return effect

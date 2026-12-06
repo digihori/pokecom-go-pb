@@ -13,6 +13,11 @@ class StringFunctionsTest {
         return m
     }
     private fun value(m: ExecutionMachine, name: String) = m.snapshot().strings[StringVariableId(name)].escaped()
+    @Test fun midAcceptsOmittedInnerParenthesisBeforeLengthArgument() {
+        val m = run("10 $=\"ABCDE\":B=8:A$=MID(1+ABS(B-6,1):END")
+        assertEquals("C", value(m, "A$"))
+    }
+
     @Test fun lenCountsLogicalCellsAndEmptyStrings() {
         for ((literal, count) in listOf("" to 0, "PB" to 2, "\\HT\\PI" to 2, "<>" to 2, "\\NE" to 1, "^" to 1, "\\\\" to 1)) {
             val m = run("10 A=LEN(\"$literal\"):END")

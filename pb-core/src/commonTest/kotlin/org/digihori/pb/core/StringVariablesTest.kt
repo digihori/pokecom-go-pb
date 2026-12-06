@@ -89,7 +89,7 @@ class StringVariablesTest {
         assertFalse(VariableSnapshot(emptyList()).holdsString(VariableId("LONG")))
     }
     @Test fun unsupportedStringFormsFailCompilationWithoutPartialProgram() {
-        for (text in listOf("A$=1", "A$=\"X\"+", "A$=\"X\"-\"Y\"", "A$=(\"X\")", "PRINTA$+1", "INPUTA$,B$", "B=LEN(A$", "IF A$=1;B=1", "A$(1)=\"X\"")) {
+        for (text in listOf("A$=1", "A$=\"X\"+", "A$=\"X\"-\"Y\"", "A$=(\"X\")", "PRINTA$+1", "INPUTA$,,B$", "B=LEN(A$", "IF A$=1;B=1", "A$(1)=\"X\"")) {
             assertNull(BasicCompiler.compile(SourceDocument(SourceId("bad"), SourceRevision(1), "10 $text:END")).program, text)
         }
     }

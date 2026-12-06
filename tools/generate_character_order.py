@@ -33,6 +33,8 @@ object Pb100CharacterOrder {
     private val ordinary = mapOf(
 '''+rows+'''
     )
+    internal fun hasOrdinaryCode(char: Char): Boolean = char.code in ordinary
+
     private fun rank(cell: PbCharacter): Int = when (cell) {
         is PbCharacter.Text -> ordinary[cell.value.code] ?: throw CharacterOrderFailure("Character has no PB-100 comparison rank")
         is PbCharacter.Special -> when (cell.symbol) {

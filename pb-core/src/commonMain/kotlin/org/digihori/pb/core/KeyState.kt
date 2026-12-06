@@ -1,5 +1,7 @@
 package org.digihori.pb.core
 
+import kotlin.jvm.JvmInline
+
 @JvmInline value class PbKeyId(val value: String)
 data class PbKeyDefinition(val id: PbKeyId, val numericCode: Int, val textCell: PbCharacter?, val priority: Int)
 data class KeyHold(val owner: String, val key: PbKeyId)

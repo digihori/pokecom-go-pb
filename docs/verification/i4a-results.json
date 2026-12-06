@@ -1,0 +1,159 @@
+{
+  "stage": "I4-a",
+  "date": "2026-12-02",
+  "tests": {
+    "pb-core": {
+      "tests": 138,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "pb-session": {
+      "tests": 57,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "desktop-app": {
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "build": "BUILD SUCCESSFUL",
+  "macos": {
+    "normalSource": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "subroutineWindowCycles": 5,
+        "controlFlowChecked": true,
+        "forLoopsChecked": true,
+        "numberDisplayChecked": true,
+        "basicMathChecked": true,
+        "transcendentalsChecked": true,
+        "trigonometryChecked": true,
+        "roundRandomChecked": true,
+        "stringsChecked": true,
+        "stringInputChecked": true,
+        "stringFunctionsChecked": true,
+        "stringComparisonChecked": true,
+        "textConversionsChecked": true,
+        "keysChecked": true,
+        "keyboardBridgeChecked": true,
+        "bundledPhysicalAvailable": true,
+        "keyWindowCycles": 5,
+        "textConversionWindowCycles": 5,
+        "stringComparisonWindowCycles": 5,
+        "stringFunctionWindowCycles": 5,
+        "stringInputWindowCycles": 5,
+        "stringWindowCycles": 5,
+        "randomWindowCycles": 5,
+        "angleWindowCycles": 5,
+        "forWindowCycles": 5,
+        "decimalResult": "4.6",
+        "reloadedResult": "5.2",
+        "frozenSource": true,
+        "externalEditProtected": true,
+        "javaHome": "$APP/Contents/runtime/Contents/Home"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_SOURCE_CHECK {\"passed\":true,\"windowCycles\":5,\"subroutineWindowCycles\":5,\"controlFlowChecked\":true,\"forLoopsChecked\":true,\"numberDisplayChecked\":true,\"basicMathChecked\":true,\"transcendentalsChecked\":true,\"trigonometryChecked\":true,\"roundRandomChecked\":true,\"stringsChecked\":true,\"stringInputChecked\":true,\"stringFunctionsChecked\":true,\"stringComparisonChecked\":true,\"textConversionsChecked\":true,\"keysChecked\":true,\"keyboardBridgeChecked\":true,\"bundledPhysicalAvailable\":true,\"keyWindowCycles\":5,\"textConversionWindowCycles\":5,\"stringComparisonWindowCycles\":5,\"stringFunctionWindowCycles\":5,\"stringInputWindowCycles\":5,\"stringWindowCycles\":5,\"randomWindowCycles\":5,\"angleWindowCycles\":5,\"forWindowCycles\":5,\"decimalResult\":\"4.6\",\"reloadedResult\":\"5.2\",\"frozenSource\":true,\"externalEditProtected\":true,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    },
+    "releaseSource": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "subroutineWindowCycles": 5,
+        "controlFlowChecked": true,
+        "forLoopsChecked": true,
+        "numberDisplayChecked": true,
+        "basicMathChecked": true,
+        "transcendentalsChecked": true,
+        "trigonometryChecked": true,
+        "roundRandomChecked": true,
+        "stringsChecked": true,
+        "stringInputChecked": true,
+        "stringFunctionsChecked": true,
+        "stringComparisonChecked": true,
+        "textConversionsChecked": true,
+        "keysChecked": true,
+        "keyboardBridgeChecked": true,
+        "bundledPhysicalAvailable": true,
+        "keyWindowCycles": 5,
+        "textConversionWindowCycles": 5,
+        "stringComparisonWindowCycles": 5,
+        "stringFunctionWindowCycles": 5,
+        "stringInputWindowCycles": 5,
+        "stringWindowCycles": 5,
+        "randomWindowCycles": 5,
+        "angleWindowCycles": 5,
+        "forWindowCycles": 5,
+        "decimalResult": "4.6",
+        "reloadedResult": "5.2",
+        "frozenSource": true,
+        "externalEditProtected": true,
+        "javaHome": "$APP/Contents/runtime/Contents/Home"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_SOURCE_CHECK {\"passed\":true,\"windowCycles\":5,\"subroutineWindowCycles\":5,\"controlFlowChecked\":true,\"forLoopsChecked\":true,\"numberDisplayChecked\":true,\"basicMathChecked\":true,\"transcendentalsChecked\":true,\"trigonometryChecked\":true,\"roundRandomChecked\":true,\"stringsChecked\":true,\"stringInputChecked\":true,\"stringFunctionsChecked\":true,\"stringComparisonChecked\":true,\"textConversionsChecked\":true,\"keysChecked\":true,\"keyboardBridgeChecked\":true,\"bundledPhysicalAvailable\":true,\"keyWindowCycles\":5,\"textConversionWindowCycles\":5,\"stringComparisonWindowCycles\":5,\"stringFunctionWindowCycles\":5,\"stringInputWindowCycles\":5,\"stringWindowCycles\":5,\"randomWindowCycles\":5,\"angleWindowCycles\":5,\"forWindowCycles\":5,\"decimalResult\":\"4.6\",\"reloadedResult\":\"5.2\",\"frozenSource\":true,\"externalEditProtected\":true,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    },
+    "releaseFoundation": {
+      "bundleId": "org.digihori.pb.atelier.foundation",
+      "minimumOs": "13.0",
+      "packagingVersion": "1.0.0",
+      "exitCode": 0,
+      "bundledRuntimeUsed": true,
+      "run": {
+        "passed": true,
+        "windowCycles": 5,
+        "inputPreserved": true,
+        "value": "2.50",
+        "glyphs": 115,
+        "javaHome": "$APP/Contents/runtime/Contents/Home",
+        "arch": "aarch64",
+        "javaRuntime": "21.0.11+10-b1163.116"
+      },
+      "signatureExitCode": 0,
+      "console": "PB_FOUNDATION_CHECK {\"passed\":true,\"windowCycles\":5,\"inputPreserved\":true,\"value\":\"2.50\",\"glyphs\":115,\"javaHome\":\"$APP/Contents/runtime/Contents/Home\",\"arch\":\"aarch64\",\"javaRuntime\":\"21.0.11+10-b1163.116\"}\nPicked up JAVA_TOOL_OPTIONS: -Duser.home=\"$TEST_DIR/home\"\n",
+      "passed": true
+    }
+  },
+  "assets": {
+    "normalKeys": 53,
+    "legacyFacesPerKey": 5,
+    "packedPatterns": 115,
+    "symbolReferences": 25
+  },
+  "sourceSha256": {
+    "desktop-app/build.gradle.kts": "9f1355ea859233f170129152f955800b320ad774f834f2dc11af3808a090f7ce",
+    "desktop-app/compose-desktop.pro": "3f94af0016ae5f61208dfc1fd811d5dfe5780ce74342339f5096ec582be6f701",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/AtelierView.kt": "959cf307e1cd52daf4b173bf851cdef5ff82c2d1aa06e20be6f17ac385b4dd82",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/DesktopKeyPolling.kt": "01d778f9e8b3da2bf645820b1c6f5abfe76b02f2b55bf09887595d64baffb471",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/KeyAcceptance.kt": "5c741a5eb8487cbe18d663a14b43f73ef711aaf6c1fd6531e052b712cf96857d",
+    "desktop-app/src/main/kotlin/org/digihori/pb/desktop/Main.kt": "445a5e9d355e3c9b0c69727b26f42b938eb461040ee2fb11c674105b2af671e1",
+    "desktop-app/src/test/kotlin/org/digihori/pb/desktop/DesktopKeyPollingTest.kt": "d270851a9caceebab2c9e6a49ab164db25455afe95ac7e0ccab274cd7385a82b",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/KeyState.kt": "a55dc091104034c2891907e213a742fdaf93f9163f57bd58f8bd760e455c4b46",
+    "pb-core/src/commonMain/kotlin/org/digihori/pb/core/PbKeyDefinitions.kt": "3141d6b6f21a8612ae0d34a4fe553f7764d8a054f838cc53aabba4af5047ec8d",
+    "pb-session/src/commonMain/kotlin/org/digihori/pb/session/ExecutionSession.kt": "a2609677a05d6535f3e0170a377fb4bab4c8aae823d0d3bb2db0f4c148bc5434",
+    "tools/verify_macos_foundation.py": "c053854c0b6393c916496e52cef7e551cf94f2d7bee00c735c867b305da26a92"
+  },
+  "limitations": [
+    "Synthetic AWT events directly exercised bridge routing with injected US positions. Actual OS key dispatch, alternate keyboard layouts, and manual soft-key interactions remain unverified.",
+    "No live controller, iPhone, or PB hardware input checks.",
+    "The development bundles use ad hoc signing. macOS 13 and Intel Macs were not tested."
+  ]
+}
