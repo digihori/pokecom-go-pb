@@ -27,14 +27,14 @@ class TextConversionTest {
     }
     @Test fun valIsSymmetricAndRejectsTrailingJunkRatherThanUsingLegacyPrefix() {
         for(text in listOf("12.34","+12.34","-12.34",".5","-.5","1E3","-1E3")){
-            val m=run("10 A=VAL(\"$text\"):END")
+            val m=run("10 $=\"$text\":A=VAL($):END")
             assertEquals(0,EvaluationArithmetic().compare(n(text),m.snapshot().variables[VariableId("A")]!!))
         }
         for(text in listOf("12PB","-12PB","12 "," 12","1.2.3","","12\\HT","12\\EX3"))
             assertEquals("VAL_FORMAT",assertFailsWith<NumericFailure>{BasicTextConversions.value(cells(text))}.code,text)
     }
     @Test fun valReadsVariablesAndVariableLeadingConcatenationWithoutClearingSource() {
-        val m=run("10 A$=\"12\":$=\".34\":B=VAL(A$+$):C=VAL(\"-12.34\"):END")
+        val m=run("10 A$=\"12\":$=\".34\":B=VAL(A$+$):C$=\"-12.34\":C=VAL(C$):END")
         assertEquals("12.34",m.snapshot().variables[VariableId("B")]!!.text)
         assertEquals("-12.34",m.snapshot().variables[VariableId("C")]!!.text)
         assertEquals("12",m.snapshot().strings[StringVariableId("A$")].escaped())
@@ -60,7 +60,7 @@ class TextConversionTest {
         val m=run(source);assertEquals(source,m.program.source.text);assertEquals("1E+3",m.snapshot().strings[StringVariableId("$")].escaped())
     }
     @Test fun conversionFailuresKeepSharedRegionsAndAnchorFunctionOrInnerOperator() {
-        for((statement,code,anchor) in listOf(Triple("A=VAL(\"12PB\")","VAL_FORMAT","VAL"),Triple("A$=STR$(1/0)","DIVISION_BY_ZERO","/"))){
+        for((statement,code,anchor) in listOf(Triple("A=VAL(A$)","VAL_FORMAT","VAL"),Triple("A$=STR$(1/0)","DIVISION_BY_ZERO","/"))){
             val p=compile("10 A$=\"KEEP\":$statement:END");val m=ExecutionMachine(p);m.step();val saved=m.snapshot()
             val failed=assertIs<ExecutionEffect.Failed>(m.step());assertEquals(code,failed.diagnostic.code)
             assertEquals(anchor,p.source.slice(failed.diagnostic.span!!));assertEquals("KEEP",m.snapshot().strings[StringVariableId("A$")].escaped())
@@ -82,7 +82,7 @@ class TextConversionTest {
         assertEquals("1",m.snapshot().variables[VariableId("C")]!!.text);assertEquals(1L,m.snapshot().random.draws)
     }
     @Test fun legacyArgumentEntrancesRemainRestrictedWhileValConversionChanges() {
-        for(text in listOf("A=VAL(\"1\"","A=VAL\"1\"","A=VAL(\"1\"+A$)","A=VAL(STR$(1))","A=VAL(1)","A$=STR$(-1)","A$=STR$(+1)","A$=STR$((1))","A$=STR$()","A$=STR$(\"1\")","A$=STR(1)","A$=STR$(1,2)")){
+        for(text in listOf("A=VAL(\"1\")","A=VAL(\"1\"","A=VAL\"1\"","A=VAL(\"1\"+A$)","A=VAL(STR$(1))","A=VAL(1)","A$=STR$(-1)","A$=STR$(+1)","A$=STR$((1))","A$=STR$()","A$=STR$(\"1\")","A$=STR(1)","A$=STR$(1,2)")){
             assertNull(BasicCompiler.compile(SourceDocument(SourceId("bad"),SourceRevision(1),"10 $text:END")).program,text)
         }
     }

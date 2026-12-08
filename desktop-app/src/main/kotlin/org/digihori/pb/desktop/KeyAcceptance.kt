@@ -40,9 +40,9 @@ internal suspend fun checkKeys(session:ExecutionSession,workspace:SourceWorkspac
         val copy=directory.resolve("原文保存.bas");check(workspace.saveCopy(copy).accepted);check(Files.readString(copy)==source)
         Files.writeString(path,"10 A$=\"KEEP\":B=KEY:A$=KEY$:END\n");check(workspace.reload().accepted)
         session.submit(SessionCommand.KeyDown("host:exe",PbKeyId("EXE")));session.submit(SessionCommand.Start)
-        val failed=withTimeout(10000){session.state.first{it.status==SessionStatus.FAILED}}
-        check(failed.diagnostic!!.code=="KEY_TEXT_UNSUPPORTED");check(failed.source!!.slice(failed.diagnostic!!.span!!)=="KEY$")
-        check(failed.variables[VariableId("B")]!!.text=="27");check(failed.strings[StringVariableId("A$")].escaped()=="KEEP")
+        val controlKeyRun=withTimeout(10000){session.state.first{it.status==SessionStatus.COMPLETED}}
+        check(controlKeyRun.variables[VariableId("B")]!!.text=="27")
+        check(controlKeyRun.strings[StringVariableId("A$")].length==0)
         session.submit(SessionCommand.SetForeground(false));check(session.state.value.keys.reading==null)
         session.submit(SessionCommand.SetForeground(true))
         check(saved.keys.holds().size==2)

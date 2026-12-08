@@ -40,11 +40,15 @@ class StringFunctionsTest {
             assertEquals(expected, value(run("10 $=\"ABCD\":A$=$expr:END"), "A$"), expr)
         }
     }
-    @Test fun invalidOrExcessiveMidRangeIsEmptyRatherThanClippedOrWrapped() {
-        for (expr in listOf("MID(0)", "MID(-1)", "MID(5)", "MID(0.9)", "MID(1,0)", "MID(1,-1)", "MID(3,3)", "MID(1,1E99)", "MID(1E99)", "MID(-4294967295)")) {
-            assertEquals("", value(run("10 $=\"ABCD\":A$=$expr:END"), "A$"), expr)
+    @Test fun invalidOrExcessiveMidRangeRaisesArgumentError() {
+        for (expr in listOf("MID(0)", "MID(-1)", "MID(5)", "MID(0.9)", "MID(1,-1)", "MID(3,3)", "MID(1,1E99)", "MID(1E99)", "MID(-4294967295)")) {
+            val m = ExecutionMachine(compile("10 $=\"ABCD\":A$=$expr:END"))
+            m.step()
+            val error = assertIs<ExecutionEffect.Failed>(m.step())
+            assertEquals("MID_ARGUMENT", error.diagnostic.code, expr)
+            assertEquals(5, error.diagnostic.pbErrorNumber(), expr)
         }
-        assertEquals("", value(run("10 A$=MID(1):END"), "A$"))
+        assertEquals("", value(run("10 $=\"ABCD\":A$=MID(1,0):END"), "A$"))
     }
     @Test fun omittedMidClosingAtEndsKeepsOriginalTextAndExplicitState() {
         val source = "10 $=\"ABCD\":A$=MID(2,2:B$=MID$(3\r\n20 END\r\n"
@@ -59,7 +63,7 @@ class StringFunctionsTest {
         assertEquals("BC", value(m, "B$")); assertEquals("4", m.snapshot().variables[VariableId("C")]!!.text)
     }
     @Test fun midRetainsAngleAndRandomEvaluationOrderWithoutHiddenState() {
-        val m = run("10 $=\"ABCD\":MODE5:A$=MID(INT(ATN1)+1,1):B$=MID(RAN#*0+1,RAN#*0+2):C$=MID(1E99,RAN#):END")
+        val m = run("10 $=\"ABCD\":MODE5:A$=MID(INT(ATN1)+1,1):B$=MID(RAN#*0+1,RAN#*0+2):C$=MID(1,RAN#):END")
         assertEquals("A", value(m, "A$")); assertEquals("AB", value(m, "B$"))
         assertEquals("", value(m, "C$")); assertEquals(3L, m.snapshot().random.draws)
     }

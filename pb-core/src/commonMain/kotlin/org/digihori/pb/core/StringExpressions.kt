@@ -5,17 +5,16 @@ import kotlin.jvm.JvmInline
 /** Logical PB cells, independent of UTF-16 source length and cassette byte codes. */
 @JvmInline
 value class StringVariableId(val value: String) {
-    init { require(value == "$" || Regex("[A-Z]\\$").matches(value)) }
+    init { require(value == "$" || Regex("(?:[A-Z]|@[0-9]+)\\$").matches(value)) }
     val capacity: Int get() = if (value == "$") 30 else 7
-    val numeric: VariableId? get() = if (value == "$") null else VariableId(value.take(1))
+    val numeric: VariableId? get() = if (value == "$") null else VariableId(value.dropLast(1))
 }
 data class StringVariableValue(val variable: StringVariableId, val value: LcdText)
-class StringVariableSnapshot(values: List<StringVariableValue> = emptyList()) {
+class StringVariableSnapshot(values: List<StringVariableValue> = emptyList(), val extraVariables: Int = 0) {
     private val data = values.associate { it.variable to it.value }
     operator fun get(variable: StringVariableId): LcdText = data[variable] ?: LcdText.plain("")
     fun entries(): List<StringVariableValue> = data.entries.sortedBy { it.key.value }.map { StringVariableValue(it.key, it.value) }
-    fun occupies(variable: VariableId): Boolean = variable.value.length == 1 && variable.value[0] in 'A'..'Z' &&
-        (data[StringVariableId(variable.value + "$")]?.length ?: 0) > 0
+    fun occupies(variable: VariableId): Boolean = variable.value.matches(Regex("[A-Z]|@[0-9]+")) && (data[StringVariableId(variable.value + "$")]?.length ?: 0) > 0
 }
 sealed interface StringExpression {
     val span: SourceSpan
@@ -39,21 +38,14 @@ class StringExpressionEvaluator(private val arithmetic: DecimalArithmetic = Eval
         is StringExpression.IndexedVariable -> {
             val evaluate = numeric ?: throw EvaluationFailure(Diagnostic("EVALUATION_CONTEXT_REQUIRED",
                 "Indexed variables require an explicit numeric context", DiagnosticKind.EXECUTION, expression.span))
-            val offset = arithmetic.truncateToInt(evaluate(expression.offset))
-            val base = expression.base.value.first()
-            if (offset == null || offset !in ('A' - base)..('Z' - base)) {
-                throw EvaluationFailure(Diagnostic("VARIABLE_INDEX_OUT_OF_RANGE",
-                    "Indexed string variable must resolve to A$ through Z$", DiagnosticKind.EXECUTION, expression.offset.span))
-            }
-            variables[StringVariableId((base + offset).toString() + "$")]
+            val slot = resolvePbVariable(checkNotNull(expression.base.numeric), evaluate(expression.offset),
+                variables.extraVariables, arithmetic, expression.offset.span)
+            variables[StringVariableId(slot.value + "$")]
         }
         is StringExpression.Key -> {
             val read = keyReading ?: throw EvaluationFailure(Diagnostic("KEY_CONTEXT_REQUIRED", "KEY$ requires an explicit key input context", DiagnosticKind.EXECUTION, expression.span))
-            val reading = read()
-            if (reading == null) LcdText.plain("") else {
-                val cell = reading.textCell ?: throw EvaluationFailure(Diagnostic("KEY_TEXT_UNSUPPORTED", "This control key has no supported PB text cell", DiagnosticKind.EXECUTION, expression.span))
-                LcdText(listOf(cell))
-            }
+            val cell = read()?.textCell
+            if (cell == null) LcdText.plain("") else LcdText(listOf(cell))
         }
         is StringExpression.Str -> {
             val evaluate = numeric ?: throw EvaluationFailure(Diagnostic("EVALUATION_CONTEXT_REQUIRED", "STR$ requires an explicit numeric context", DiagnosticKind.EXECUTION, expression.functionSpan))
@@ -70,12 +62,14 @@ class StringExpressionEvaluator(private val arithmetic: DecimalArithmetic = Eval
             val start = integer(startValue, expression.start.span)
             val source = variables[StringVariableId("$")]
             val length = lengthValue?.let { integer(it, expression.length!!.span) }
-            if (start == null || start < 1 || start > source.length ||
-                (expression.length != null && (length == null || length <= 0 || length > source.length - start + 1))) LcdText.plain("")
-            else {
-                val count = length ?: (source.length - start + 1)
-                LcdText(List(count) { source[start - 1 + it] })
+            if (start == null || start !in 1..source.length ||
+                (expression.length != null && (length == null || length < 0 || length > source.length - start + 1))) {
+                val bad = if (start == null || start !in 1..source.length) expression.start else expression.length!!
+                throw EvaluationFailure(Diagnostic("MID_ARGUMENT", "MID index or length is out of range",
+                    DiagnosticKind.EXECUTION, bad.span))
             }
+            val count = length ?: (source.length - start + 1)
+            LcdText(List(count) { source[start - 1 + it] })
         }
         is StringExpression.Concatenation -> {
             val cells = mutableListOf<PbCharacter>()

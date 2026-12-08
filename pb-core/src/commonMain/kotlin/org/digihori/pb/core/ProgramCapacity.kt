@@ -1,18 +1,32 @@
 package org.digihori.pb.core
 
+enum class PbMemorySize(val steps: Int) {
+    Standard(ProgramCapacity.STANDARD),
+    Expanded(ProgramCapacity.EXPANDED),
+}
+
 /** Single-page estimate for compiled source under the published program encoding model. */
 object ProgramCapacity {
     const val STANDARD = 544
     const val EXPANDED = 1568
 
     // Spellings from docs/references/pb-reserved-codes.json, longest first when matching.
-    private val keywords = """
-        SIN COS TAN ASN ACS ATN LOG LN EXP SQR INT FRAC ABS SGN RND RAN# LEN( VAL( MID( KEY CSR TO STEP
-        THEN FOR NEXT GOTO GOSUB RETURN IF PRINT INPUT MODE STOP END VAC SET PUT GET DEFM SAVE LOAD VAR LIST RUN CLEAR
-    """.trim().split(Regex("\\s+")).sortedByDescending { it.length }
+    private val tokens = mapOf(
+        "SIN" to 0x80, "COS" to 0x81, "TAN" to 0x82, "ASN" to 0x83, "ACS" to 0x84,
+        "ATN" to 0x85, "LOG" to 0x86, "LN" to 0x87, "EXP" to 0x88, "SQR" to 0x89,
+        "INT" to 0x8A, "FRAC" to 0x8B, "ABS" to 0x8C, "SGN" to 0x8D, "RND" to 0x8E,
+        "RAN#" to 0x8F, "LEN(" to 0x90, "VAL(" to 0x91, "MID(" to 0x92, "KEY" to 0x93,
+        "CSR" to 0x94, "TO" to 0x95, "STEP" to 0x96, "THEN" to 0x97, "FOR" to 0xA0,
+        "NEXT" to 0xA1, "GOTO" to 0xA2, "GOSUB" to 0xA3, "RETURN" to 0xA4, "IF" to 0xA5,
+        "PRINT" to 0xA6, "INPUT" to 0xA7, "MODE" to 0xA8, "STOP" to 0xA9, "END" to 0xAA,
+        "VAC" to 0xB0, "SET" to 0xB1, "PUT" to 0xB2, "GET" to 0xB3, "DEFM" to 0xC0,
+        "SAVE" to 0xC1, "LOAD" to 0xC2, "VAR" to 0xC3, "LIST" to 0xC4, "RUN" to 0xC5,
+        "CLEAR" to 0xC6,
+    )
+    private val keywords = tokens.keys.sortedByDescending { it.length }
     private val unmapped = listOf("MID$", "STR$", "KEY$", "PI")
     private val comparisons = listOf(">=", "<=", "<>", "!=")
-    private val numberedLine = Regex("^[ \\t]*[0-9]+[ \\t]*(.*)$")
+    private val numberedLine = Regex("^[ \\t]*([0-9]+)[ \\t]*(.*)$")
 
     fun estimate(program: CompiledProgram): Int? {
         val source = program.source
@@ -20,35 +34,44 @@ object ProgramCapacity {
         for (line in source.lineSpans()) {
             val text = source.slice(line).let { if (line.start == 0) it.removePrefix("\uFEFF") else it }
             if (text.isBlank()) continue
-            val body = numberedLine.matchEntire(text)?.groupValues?.get(1) ?: return null
-            total += (bodySteps(body) ?: return null) + 3
+            val row = numberedLine.matchEntire(text) ?: return null
+            total += encodeLine(row.groupValues[1].toIntOrNull() ?: return null, row.groupValues[2])?.size ?: return null
         }
         return total
     }
 
-    private fun bodySteps(body: String): Int? {
+    /** Two little-endian BCD bytes, tokenized body, then the PB line separator. */
+    fun encodeLine(number: Int, body: String): ByteArray? {
+        if (number !in 1..9999) return null
+        fun bcd(part: Int) = ((part / 10 shl 4) or (part % 10)).toByte()
+        val encoded = mutableListOf(bcd(number % 100), bcd(number / 100))
         var quoted = false
         var offset = 0
-        var steps = 0
         while (offset < body.length) {
             val char = body[offset]
             if (!quoted && (char == ' ' || char == '\t')) {
                 offset++
                 continue
             }
-            if (!quoted && (char in 'a'..'z' || unmapped.any { body.startsWith(it, offset) })) return null
-            val width = when {
-                char == '\\' -> PbTextCodec.escapeAt(body, offset)?.length ?: return null
-                char == '"' -> { quoted = !quoted; 1 }
-                quoted -> if (Pb100CharacterOrder.hasOrdinaryCode(char)) 1 else return null
-                else -> comparisons.firstOrNull { body.startsWith(it, offset) }?.length
-                    ?: keywords.firstOrNull { body.startsWith(it, offset) }?.length
-                    ?: if (char == ':' || Pb100CharacterOrder.hasOrdinaryCode(char)) 1 else return null
-            }
-            offset += width
-            steps++
+            if (!quoted && unmapped.any { body.startsWith(it, offset) }) return null
+            val escape = PbTextCodec.escapeAt(body, offset)
+            val comparison = if (quoted) null else comparisons.firstOrNull { body.startsWith(it, offset) }
+            val keyword = if (quoted) null else keywords.firstOrNull { body.startsWith(it, offset) }
+            val code = when {
+                escape != null -> Pb100CharacterOrder.encodedCell(escape.cell)
+                comparison != null -> when (comparison) { ">=" -> 0x0B; "<=" -> 0x0D; else -> 0x0F }
+                keyword != null -> tokens.getValue(keyword)
+                char == ':' && !quoted -> 0xFE
+                else -> Pb100CharacterOrder.encodedCharacter(char)
+            } ?: return null
+            if (char == '"') quoted = !quoted
+            offset += escape?.length ?: comparison?.length ?: keyword?.length ?: 1
+            encoded += code.toByte()
         }
-        return steps.takeUnless { quoted }
+        if (quoted) return null
+        return (encoded + 0xFF.toByte()).toByteArray()
     }
 
+    fun lineSteps(number: Int, body: String): Int =
+        encodeLine(number, body)?.size ?: (3 + PbTextCodec.preview(body).length)
 }

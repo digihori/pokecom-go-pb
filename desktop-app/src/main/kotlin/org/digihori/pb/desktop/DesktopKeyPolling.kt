@@ -18,7 +18,7 @@ internal sealed interface DesktopKeyAction {
     data class Insert(val text: String) : Edit
     data object InsertExponent : Edit
     data object InsertPi : Edit
-    enum class EditControl : Edit { Left, Right, Delete, Clear, InsertBlank }
+    enum class EditControl : Edit { Left, Right, Delete, ForwardDelete, Clear, InsertBlank }
     data object RecallAnswer : DesktopKeyAction
     data object Execute : DesktopKeyAction
     data object Stop : DesktopKeyAction
@@ -27,7 +27,8 @@ internal sealed interface DesktopKeyAction {
 internal fun softEditControl(key: PbKeyId): DesktopKeyAction.EditControl? = when (key.value) {
     "LA" -> DesktopKeyAction.EditControl.Left
     "RA" -> DesktopKeyAction.EditControl.Right
-    "DEL" -> DesktopKeyAction.EditControl.Delete
+    "DEL" -> DesktopKeyAction.EditControl.ForwardDelete
+    "BS" -> DesktopKeyAction.EditControl.Delete
     "AC" -> DesktopKeyAction.EditControl.Clear
     else -> null
 }
@@ -219,13 +220,14 @@ internal class DesktopKeyBridge(
         }
         if (event.id == KeyEvent.KEY_RELEASED) {
             val released = commands.singleOrNull() as? SessionCommand.KeyUp
-            return released != null && consumed.remove(released.owner)
+            return consumed.remove(released?.owner ?: hostKey)
         }
         if (event.id != KeyEvent.KEY_PRESSED || shortcut) return false
         if (frontPanel != null) {
-            if (hostKey in consumed && commands.isEmpty()) return true
+            val repeatable = key?.let(::isPbRepeatableKey) ?: (event.keyChar in ' '..'~')
+            if (hostKey in consumed && commands.isEmpty() && !repeatable) return true
             if (frontPanel.invoke(event, key)) {
-                if (commands.isNotEmpty()) consumed.add(hostKey)
+                consumed.add(hostKey)
                 return true
             }
         }

@@ -23,7 +23,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import org.digihori.pb.core.*
@@ -66,7 +65,8 @@ internal fun AtelierView(
         scope.launch(start = CoroutineStart.UNDISPATCHED) { session.submit(command) }
     }
 
-    fun execute(request: InputRequest, text: String) {
+    fun execute(request: InputRequest, source: String) {
+        val text = takePbCells(source, PB_INPUT_LIMIT)
         val current = session.state.value
         if (current.input != request) return
         if (request.target is InputTarget.Numeric) {
@@ -84,7 +84,7 @@ internal fun AtelierView(
     fun replaceInput(request: InputRequest, text: String, insertBlank: Boolean = false) {
         val input = inputFor(request)
         val changed = replacePbInput(input.text, input.selection.start, input.selection.end, text, overwrite = !insertBlank)
-        val cursor = if (insertBlank) changed.cursor - text.length else changed.cursor
+        val cursor = if (insertBlank) minOf(input.selection.start, input.selection.end) else changed.cursor
         inputDraft = request to TextFieldValue(changed.text, TextRange(cursor))
     }
 
@@ -126,6 +126,7 @@ internal fun AtelierView(
     fun handleKeyboard(event: java.awt.event.KeyEvent, mapped: String?): Boolean {
         if (dialogOpen) return false
         val key = when (event.keyCode) {
+            java.awt.event.KeyEvent.VK_BACK_SPACE -> "BS"
             java.awt.event.KeyEvent.VK_F2 -> "MODE"
             java.awt.event.KeyEvent.VK_F4 -> "SHIFT"
             java.awt.event.KeyEvent.VK_F6 -> "ANS"
@@ -215,17 +216,14 @@ internal fun AtelierView(
 
 @Composable
 internal fun InspectorView(
-    session: ExecutionSession, workspace: SourceWorkspace, settings: AtelierSettings, applicationScope: CoroutineScope,
+    session: ExecutionSession, workspace: SourceWorkspace,
     compileFailure: PbProgramCompileFailure?,
 ) {
-    val state by session.state.collectAsState()
+    val state = session.state.collectAsState().value
     val files by workspace.state.collectAsState()
     val scope = rememberCoroutineScope()
     var seedInput by remember(state.random.seed) { mutableStateOf(state.random.seed.toString()) }
     var seedMessage by remember { mutableStateOf("") }
-    var delayInput by remember(state.instructionDelayMillis) { mutableStateOf(state.instructionDelayMillis.toString()) }
-    var delayMessage by remember { mutableStateOf("") }
-    var savingDelay by remember { mutableStateOf(false) }
     val listing = remember(state.instructions) { state.instructions.entries() }
     val failure = state.diagnostic.takeIf { compileFailure == null }
     val failedInstruction = failure?.span?.let { span ->
@@ -247,7 +245,7 @@ internal fun InspectorView(
                     programDiagnosticLabel(compileFailure.source, it, compileFailure.bank)
                 }
             } else if (failure != null) {
-                val source = state.source
+                val source = state.diagnosticSource ?: state.source
                 val label = source?.let { programDiagnosticLabel(it, failure, failedInstruction?.page) } ?: failure.message
                 listOfNotNull(label, failedInstruction?.let { source?.slice(it.span) }).joinToString("\n")
             } else null
@@ -264,29 +262,6 @@ internal fun InspectorView(
             Text("入力要求: ${state.input?.let { "${it.target.name} / #${it.id}" } ?: "なし"}")
             Text("押下中: ${state.keys.holds().map { it.key.value }.distinct().joinToString().ifEmpty { "なし" }} / KEY: ${state.keys.reading?.numericCode ?: 0}")
             Text("角度モード: ${state.angleUnit}")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val enabled = !savingDelay && state.status != SessionStatus.EMPTY && state.status != SessionStatus.CLOSED
-                OutlinedTextField(delayInput, { delayInput = it }, label = { Text("命令間隔（ms）") },
-                    singleLine = true, enabled = enabled, modifier = Modifier.weight(1f))
-                OutlinedButton(enabled = enabled, onClick = {
-                    val millis = delayInput.trim().toLongOrNull()
-                    if (millis == null || millis !in InstructionTiming.allowedMillis) {
-                        delayMessage = "1〜10000 msの整数を入力してください。"
-                    } else {
-                        savingDelay = true
-                        applicationScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                            try {
-                                delayMessage = when (settings.applyInstructionDelay(session, millis)) {
-                                    AtelierSettings.Update.Saved -> "命令間隔を保存しました。"
-                                    AtelierSettings.Update.AppliedOnly -> "命令間隔は反映されましたが、設定ファイルに保存できませんでした。"
-                                    AtelierSettings.Update.Rejected -> "命令間隔を更新できませんでした。"
-                                }
-                            } finally { savingDelay = false }
-                        }
-                    }
-                }) { Text("適用・保存") }
-            }
-            if (delayMessage.isNotEmpty()) Text(delayMessage)
             Text("乱数（開発用）: 種 ${state.random.seed} / 状態 ${state.random.state} / ${state.random.draws}回")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(seedInput, { seedInput = it }, label = { Text("再現用の種") }, singleLine = true,
@@ -339,7 +314,7 @@ internal fun InspectorView(
                 }
             }
             Text("実行対象ソース（読み取り専用）")
-            val document = compileFailure?.source ?: state.source
+            val document = compileFailure?.source ?: state.diagnosticSource ?: state.source
             val diagnostic = compileFailure?.diagnostics?.firstOrNull() ?: failure
             val annotated = remember(document, state.nextInstruction, diagnostic) {
                 buildAnnotatedString {
@@ -361,11 +336,7 @@ internal fun InspectorView(
 
 internal fun programDiagnosticLabel(document: SourceDocument, diagnostic: Diagnostic, page: Int?): String {
     val bank = page ?: document.id.value.removePrefix("pb:P").toIntOrNull()
-    val line = diagnostic.span?.let { span ->
-        document.lineSpans().takeWhile { it.start <= span.start }.lastOrNull()?.let {
-            document.slice(it).trimStart().takeWhile(Char::isDigit).toIntOrNull()
-        }
-    }
+    val line = diagnostic.span?.let(document::pbLineAt)
     val location = listOfNotNull(bank?.let { "P$it" }, line?.let { "BASIC行 $it" })
     return (location + diagnosticLabel(document, diagnostic)).joinToString("  ")
 }

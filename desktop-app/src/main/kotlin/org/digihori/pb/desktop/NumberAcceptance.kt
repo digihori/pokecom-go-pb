@@ -29,7 +29,7 @@ internal suspend fun checkNumberDisplay(session: ExecutionSession, workspace: So
         session.submit(SessionCommand.Step)
         val exponent = session.state.value
         check(exponent.numberOutput!!.readable == "1E+99")
-        check(exponent.lcd[1] == PbCharacter.Special(PbSymbol.POSITIVE_EXPONENT))
+        check(exponent.lcd[2] == PbCharacter.Special(PbSymbol.POSITIVE_EXPONENT))
         check(exponent.numberOutput!!.text.length <= 12)
         session.submit(SessionCommand.SetInstructionDelay(1)); session.submit(SessionCommand.Resume)
         withTimeout(10000) { session.state.first { it.status == SessionStatus.COMPLETED } }

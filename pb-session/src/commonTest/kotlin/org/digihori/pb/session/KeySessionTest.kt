@@ -47,11 +47,11 @@ class KeySessionTest {
         assertEquals(Rejection.STALE_RUN,s.submit(SessionCommand.KeyDown("stale:B",PbKeyId("B")),expectedRunId=run).rejection)
         s.submit(SessionCommand.KeyUp("host:A"));assertNull(s.state.value.keys.reading);s.close()
     }
-    @Test fun boundedOwnerQueueAndControlTextFailureRemainInspectable()=runTest {
+    @Test fun boundedOwnerQueueAndControlKeyReturnsEmptyText()=runTest {
         val s=session();s.submit(SessionCommand.Load(compile("10 A$=\"KEEP\":A$=KEY$:END")));s.submit(SessionCommand.Start);s.submit(SessionCommand.Pause)
         repeat(KeyMatrix.MAX_OWNERS){assertTrue(s.submit(SessionCommand.KeyDown("pad:$it",PbKeyId("EXE"))).accepted)}
         assertEquals(Rejection.KEY_RESOURCE_LIMIT,s.submit(SessionCommand.KeyDown("extra",PbKeyId("A"))).rejection)
-        s.submit(SessionCommand.Step);s.submit(SessionCommand.Step);assertEquals("KEY_TEXT_UNSUPPORTED",s.state.value.diagnostic!!.code)
-        assertEquals("KEEP",s.state.value.strings[StringVariableId("A$")].escaped());s.submit(SessionCommand.ClearKeys);assertNull(s.state.value.keys.reading);s.close()
+        s.submit(SessionCommand.Step);s.submit(SessionCommand.Step);assertNull(s.state.value.diagnostic)
+        assertEquals(0,s.state.value.strings[StringVariableId("A$")].length);s.submit(SessionCommand.ClearKeys);assertNull(s.state.value.keys.reading);s.close()
     }
 }

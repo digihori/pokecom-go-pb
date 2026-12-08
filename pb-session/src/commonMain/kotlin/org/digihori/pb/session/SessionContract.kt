@@ -31,6 +31,7 @@ data class SessionSnapshot(
     val programStopped: Boolean = false,
     val foreground: Boolean = true,
     val instructionDelayMillis: Long = InstructionTiming.DEFAULT_MILLIS,
+    val pbSpeedPercent: Int? = null,
     val source: SourceDocument? = null,
     val instructions: InstructionListing = InstructionListing(emptyList()),
     val nextInstruction: InstructionLocation? = null,
@@ -50,7 +51,9 @@ data class SessionSnapshot(
     val waitingForOutput: Boolean = false,
     val waitingForPrintConfirmation: Boolean = false,
     val diagnostic: Diagnostic? = null,
+    val diagnosticSource: SourceDocument? = null,
     val lastAssignedNumber: DecimalValue? = null,
+    val numberFormat: PbNumberFormat = PbNumberFormat.Normal,
 )
 
 /** An explicit null source means the session must still be empty. */
@@ -69,6 +72,11 @@ sealed interface SessionCommand {
         val startLine: Int? = null,
         val pauseAtPrint: Boolean = false,
         val banks: Map<Int, CompilationResult> = emptyMap(),
+        val trace: Boolean = false,
+        val initialStrings: StringVariableSnapshot = StringVariableSnapshot(),
+        val numberFormat: PbNumberFormat = PbNumberFormat.Normal,
+        val programSteps: Int = 0,
+        val memorySize: PbMemorySize = PbMemorySize.Standard,
     ) : SessionCommand
     data object Start : SessionCommand
     data object EndRun : SessionCommand
@@ -78,6 +86,7 @@ sealed interface SessionCommand {
     data class SupplyInput(val requestId: Long, val value: DecimalValue) : SessionCommand
     data class SupplyStringInput(val requestId: Long, val value: LcdText) : SessionCommand
     data class SetInstructionDelay(val millis: Long) : SessionCommand
+    data class SetPbSpeed(val percent: Int) : SessionCommand
     data class SetForeground(val active: Boolean) : SessionCommand
     data object Close : SessionCommand
 }

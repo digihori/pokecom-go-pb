@@ -1,0 +1,228 @@
+package org.digihori.pb.ios
+
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.combine
+import org.digihori.pb.core.*
+import org.digihori.pb.session.*
+import platform.Foundation.NSUserDefaults
+
+class PlayerRegion(val x: Float, val y: Float, val width: Float, val height: Float)
+class PlayerKey(val id: String, val label: String, val bounds: PlayerRegion, val fxOnly: Boolean)
+class PlayerDisplay(
+    val cells: List<Int>,
+    val text: String,
+    val cursor: Int,
+    val blinkDigit: Int,
+    val mode: String,
+    val angle: String,
+    val shifted: Boolean,
+    val extended: Boolean,
+    val stopped: Boolean,
+    val trace: Boolean,
+    val blockCursor: Boolean,
+    val running: Boolean,
+    val canRun: Boolean,
+    val inputTarget: String?,
+    val inputRequestId: Long?,
+    val draft: String,
+    val sourceInfo: String,
+    val memorySize: Int,
+    val remainingSteps: Int,
+    val memorySegments: List<PlayerRegion>,
+)
+
+private fun PbPanelRegion.asPlayerRegion() = PlayerRegion(left, top, right - left, bottom - top)
+
+/** Swift calls this controller on the main thread. The execution actor owns the BASIC machine. */
+class PlayerController(preferencesSuite: String?) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val defaults = preferencesSuite?.let(::NSUserDefaults) ?: NSUserDefaults.standardUserDefaults
+    private val session = ExecutionSession(CoroutineScope(scope.coroutineContext + Dispatchers.Default),
+        initialPbSpeedPercent = defaults.integerForKey("pbSpeedPercent").toInt()
+            .takeIf { it in PbExecutionTiming.speedOptions } ?: PbExecutionTiming.NORMAL_PERCENT)
+    private val initialMemorySize = if (defaults.boolForKey("expandedMemory")) PbMemorySize.Expanded else PbMemorySize.Standard
+    private val console = PbConsole(session, scope, initialMemorySize) { banks ->
+        defaults.setObject(banks, forKey = "programBanks")
+        true
+    }
+    private var input: InputRequest? = null
+    private var draft = PbInputEdit("", 0)
+    private var sourceInfo = ""
+    private var observer: ((PlayerDisplay) -> Unit)? = null
+    private var errorObserver: ((String) -> Unit)? = null
+
+    fun isRepeatableKey(id: String) = isPbRepeatableKey(id)
+
+    val panelWidth = PB_PANEL_WIDTH
+    val panelHeight = PB_PANEL_HEIGHT
+    val lcdBounds = pbPanelLcd.asPlayerRegion()
+    val keys = fxPanelKeys.map { PlayerKey(it.id, it.label, it.area.asPlayerRegion(), it !in pbPanelKeys) }
+    val fxSkin: Boolean get() = defaults.boolForKey("fx700pSkin")
+
+    init {
+        @Suppress("UNCHECKED_CAST")
+        console.restoreAreas((defaults.arrayForKey("programBanks") as? List<String>).orEmpty())
+        scope.launch {
+            var lastDiagnostic: Diagnostic? = null
+            var lastMessage: String? = null
+            combine(session.state, console.state) { snapshot, panel -> snapshot to panel }.collect { (snapshot, panel) ->
+                if (snapshot.diagnostic != lastDiagnostic) snapshot.diagnostic?.let { errorObserver?.invoke(it.message) }
+                if (panel.message != lastMessage) panel.message?.let { errorObserver?.invoke(it) }
+                lastDiagnostic = snapshot.diagnostic
+                lastMessage = panel.message
+                publish()
+            }
+        }
+    }
+
+    fun observe(display: (PlayerDisplay) -> Unit, error: (String) -> Unit) {
+        observer = display
+        errorObserver = error
+        publish()
+    }
+
+    fun close() {
+        observer = null
+        errorObserver = null
+        scope.cancel()
+    }
+
+    fun saveSkin(enabled: Boolean) = defaults.setBool(enabled, forKey = "fx700pSkin")
+
+    fun changeMemory(expanded: Boolean) {
+        scope.launch {
+            val size = if (expanded) PbMemorySize.Expanded else PbMemorySize.Standard
+            if (console.changeMemorySize(size)) defaults.setBool(expanded, forKey = "expandedMemory")
+            else errorObserver?.invoke("使用中のメモリが${size.steps}ステップに収まりません。")
+        }
+    }
+
+    fun foreground(active: Boolean) {
+        scope.launch { session.submit(SessionCommand.SetForeground(active)) }
+    }
+
+    fun keyHeld(id: String, held: Boolean) {
+        val key = PbKeyId(id)
+        if (PbKeyDefinitions.find(key) == null) return
+        val owner = "ios:panel:$id"
+        scope.launch { session.submit(if (held) SessionCommand.KeyDown(owner, key) else SessionCommand.KeyUp(owner)) }
+    }
+
+    fun press(id: String, functionSkin: Boolean) {
+        scope.launch {
+            val snapshot = session.state.value
+            syncInput(snapshot.input)
+            val request = input
+            if (request == null || snapshot.paused || id in setOf("MODE", "SHIFT", "STOP")) {
+                console.press(id, functionSkin)
+            } else if (id == "EXE") {
+                submitInput(request, draft.text)
+            } else {
+                val blank = id == "DEL" && console.state.value.shifted
+                val text = console.inputKeyText(id, request.target is InputTarget.Text, functionSkin)
+                draft = when (id) {
+                    "AC" -> PbInputEdit("", 0)
+                    "LA" -> draft.copy(cursor = previousPbCell(draft.text, draft.cursor))
+                    "RA" -> draft.copy(cursor = nextPbCell(draft.text, draft.cursor))
+                    "DEL" -> if (blank) replacePbInput(draft.text, draft.cursor, draft.cursor, " ", overwrite = false)
+                        .copy(cursor = draft.cursor)
+                        else replacePbInput(draft.text, draft.cursor, nextPbCell(draft.text, draft.cursor), "", overwrite = false)
+                    else -> if (text == null) draft else replacePbInput(draft.text, draft.cursor, draft.cursor, text)
+                }
+            }
+            publish()
+        }
+    }
+
+    fun enterText(text: String, requestId: Long?) {
+        scope.launch {
+            val snapshot = session.state.value
+            val request = snapshot.input
+            if (request != null && request.id == requestId) submitInput(request, takePbCells(text, PB_INPUT_LIMIT))
+            else if (requestId == null && snapshot.status != SessionStatus.RUNNING) {
+                console.replaceDraft(text)
+                console.press("EXE")
+            }
+        }
+    }
+
+    val speedOptions: List<Int> get() = PbExecutionTiming.speedOptions
+    val speedPercent: Int get() = session.state.value.pbSpeedPercent ?: PbExecutionTiming.NORMAL_PERCENT
+
+    fun changeSpeed(percent: Int) {
+        scope.launch {
+            if (session.submit(SessionCommand.SetPbSpeed(percent)).accepted) {
+                defaults.setInteger(percent.toLong(), forKey = "pbSpeedPercent")
+            }
+        }
+    }
+
+    fun runProgram() = enterText("RUN", null)
+
+    fun endProgram() {
+        scope.launch { session.submit(SessionCommand.EndRun, session.state.value.runId) }
+    }
+
+    fun load(text: String, name: String) {
+        scope.launch {
+            try {
+                require(text.length <= BasicCompiler.MAX_SOURCE_CHARACTERS) { "ファイルが読込上限を超えています。" }
+                val previous = console.programBanks()
+                val banks = withContext(Dispatchers.Default) { ProgramBankFile.decode(text) }
+                if (!console.loadProgramBanks(banks, previous)) {
+                    errorObserver?.invoke("実行を終えてから読み込んでください。")
+                    return@launch
+                }
+                sourceInfo = name
+                publish()
+            } catch (failure: IllegalArgumentException) {
+                errorObserver?.invoke(failure.message ?: "読込に失敗しました。")
+            }
+        }
+    }
+
+    private suspend fun submitInput(request: InputRequest, text: String) {
+        val command = when (request.target) {
+            is InputTarget.Numeric -> console.evaluateInput(text, session.state.value)?.let { SessionCommand.SupplyInput(request.id, it) }
+            is InputTarget.Text -> (PbTextCodec.decodeEscaped(text) as? PbTextDecoding.Value)
+                ?.let { SessionCommand.SupplyStringInput(request.id, it.text) }
+        }
+        if (command == null || !session.submit(command, request.runId).accepted) {
+            errorObserver?.invoke("入力内容を確認してください。")
+        }
+    }
+
+    private fun syncInput(request: InputRequest?) {
+        if (input != request) {
+            input = request
+            draft = PbInputEdit("", 0)
+        }
+    }
+
+    private fun publish() {
+        val snapshot = session.state.value
+        val panel = console.state.value
+        syncInput(snapshot.input)
+        val lcd = panel.displayFor(snapshot, draft.text, draft.cursor)
+        val glyphs = mutableListOf<Int>()
+        val readable = buildString {
+            for (column in 0 until LcdFrame.WIDTH) {
+                val cell = lcd.frame[column]
+                val glyph = FixedGlyphs.glyph(cell)
+                repeat(5) { glyphs += glyph[it] }
+                when (cell) {
+                    is PbCharacter.Text -> append(cell.value)
+                    is PbCharacter.Special -> append(cell.symbol.escape)
+                }
+            }
+        }.trimEnd()
+        val remaining = panel.remainingSteps.takeIf { panel.mode == PbMode.WRT }
+        observer?.invoke(PlayerDisplay(glyphs, readable, lcd.cursorColumn ?: -1, lcd.blinkDigitColumn ?: -1,
+            panel.mode.name, snapshot.angleUnit.name, panel.shifted, panel.extended, panel.stopped || snapshot.programStopped,
+            panel.trace, lcd.blockCursor,
+            snapshot.status == SessionStatus.RUNNING,
+            panel.mode == PbMode.RUN && snapshot.status != SessionStatus.RUNNING,
+            input?.target?.name, input?.id, if (input == null) panel.draft else draft.text, sourceInfo, panel.memorySize.steps, panel.remainingSteps,
+            remaining?.let(::pbMemorySegments).orEmpty().map { it.asPlayerRegion() }))
+    }
+}

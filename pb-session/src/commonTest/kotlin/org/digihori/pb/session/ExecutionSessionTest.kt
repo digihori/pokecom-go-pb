@@ -21,6 +21,50 @@ class ExecutionSessionTest {
     private fun TestScope.session(scope: CoroutineScope = backgroundScope) = ExecutionSession(scope, SessionClock { testScheduler.currentTime }, 100)
     private suspend fun ExecutionSession.load(vararg instructions: Instruction) = submit(SessionCommand.Load(program(*instructions)))
 
+    @Test fun pbSpeedAccountsForNestedFunctionsBeforeUpdatingTheDisplay() = runTest {
+        val s = session()
+        val source = SourceDocument(SourceId("timing"), SourceRevision(1),
+            "10 A=0\n20 PRINT CSR COS TAN SIN 0;\"X\";\n30 END")
+        val compiled = assertNotNull(BasicCompiler.compile(source).program)
+        s.submit(SessionCommand.SetPbSpeed(100))
+        s.submit(SessionCommand.StartProgram(compiled))
+        advanceTimeBy(8)
+        runCurrent()
+        assertEquals(20, s.state.value.nextInstruction?.lineNumber)
+        advanceTimeBy(157)
+        runCurrent()
+        assertEquals(PbCharacter.Text(' '), s.state.value.lcd[1])
+        s.submit(SessionCommand.SetPbSpeed(120))
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(PbCharacter.Text('X'), s.state.value.lcd[1])
+        advanceTimeBy(7)
+        runCurrent()
+        assertEquals(SessionStatus.COMPLETED, s.state.value.status)
+        s.close()
+    }
+
+    @Test fun dominoPrintShowsTheSlashWhileEvaluatingTheNextCsrPosition() = runTest {
+        val s = session()
+        val source = SourceDocument(SourceId("domino-timing"), SourceRevision(1),
+            """10 PRINT CSR 0;"IIIIIIIIIIII";
+                |80 FOR D=0 TO 11:PRINT CSRD;"/";CSR COS TAN SIN 0*D;"_";:NEXT D
+                |90 END""".trimMargin())
+        val compiled = assertNotNull(BasicCompiler.compile(source).program)
+        s.submit(SessionCommand.SetPbSpeed(100))
+        s.submit(SessionCommand.StartProgram(compiled))
+        advanceTimeBy(100)
+        runCurrent()
+        assertEquals(PbCharacter.Text('/'), s.state.value.lcd[0])
+        assertEquals(PbCharacter.Text('I'), s.state.value.lcd[1])
+        advanceTimeBy(150)
+        runCurrent()
+        assertEquals(PbCharacter.Text('_'), s.state.value.lcd[0])
+        assertEquals(PbCharacter.Text('/'), s.state.value.lcd[1])
+        assertEquals(PbCharacter.Text('I'), s.state.value.lcd[2])
+        s.close()
+    }
+
     @Test fun emptyLoadRunInputAndCompletionAreDistinct() = runTest {
         val s = session()
         assertEquals(Rejection.INVALID_STATE, s.submit(SessionCommand.Start).rejection)

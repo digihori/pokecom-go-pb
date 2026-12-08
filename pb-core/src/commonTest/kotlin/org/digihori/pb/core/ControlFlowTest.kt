@@ -65,6 +65,20 @@ class ControlFlowTest {
             assertEquals(target, failed.program.source.slice(failed.snapshot().diagnostic!!.span!!))
         }
     }
+    @Test fun gotoAndGosubUseCalculatedLineNumbersWithinTheCurrentBank() {
+        val m = execute("1 GOTO 10\n10 N=100:A=9:GOSUB N:GOTO A*100\n100 B=1:RETURN\n900 C=1:GOSUB A*100+99:GOTO 9999\n999 B=B+1:RETURN\n9999 D=1:END")
+        assertNull(m.snapshot().diagnostic)
+        number("2", value(m, "B"))
+        number("1", value(m, "C"))
+        number("1", value(m, "D"))
+        assertEquals(0, m.snapshot().subroutines.depth)
+        for (target in listOf(0, 10_000)) {
+            val failed = execute("10 GOSUB $target")
+            assertEquals("UNDEFINED_LINE", failed.snapshot().diagnostic?.code)
+            assertEquals(0, failed.snapshot().subroutines.depth)
+        }
+    }
+
     @Test fun subroutinesReturnToTheNextInstructionOnTheSameLine() {
         val p = compile("10 A=1:GOSUB100:A=A+10:END\n100 A=A+2:GOSUB200:A=A+4:RETURN\n200 A=A+3:RETURN")
         val m = ExecutionMachine(p); m.step(); m.step()
@@ -99,7 +113,7 @@ class ControlFlowTest {
     }
     @Test fun unsupportedFormsNeverProducePartialProgramsEvenInFalseBranches() {
         for (text in listOf("10 IF0THENDATA1", "10 IF1THEN", "10 IF1A=2", "10 IFTHENA=2",
-            "10 IF1;30", "10 IF1THENB+1", "10 GOTO#", "10 GOSUB#", "10 A=1<2<3", "10 IF1THENA=1ELSEA=2")) {
+            "10 IF1;30", "10 GOTO#", "10 GOSUB#", "10 A=1<2<3", "10 IF1THENA=1ELSEA=2")) {
             val result = BasicCompiler.compile(SourceDocument(SourceId("invalid"), SourceRevision(3), text))
             assertNull(result.program, text); assertTrue(result.diagnostics.isNotEmpty(), text)
         }

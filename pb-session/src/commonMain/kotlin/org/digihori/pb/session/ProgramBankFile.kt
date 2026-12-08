@@ -1,7 +1,7 @@
-package org.digihori.pb.desktop
+package org.digihori.pb.session
 
 /** Atelier's text exchange format, using the legacy [P0]–[P9] bank headers. */
-internal object ProgramBankFile {
+object ProgramBankFile {
     private val header = Regex("\\[P([0-9])\\]") // Canonical form is uppercase.
     private val row = Regex("([0-9]+)[ \\t]*(.*)")
 
@@ -31,19 +31,19 @@ internal object ProgramBankFile {
             val program = banks.getOrPut(current) { linkedMapOf() }
             if (program.put(number, body) != null) invalid(index, "行番号 $number が重複しています。")
         }
-        if (banks.isEmpty()) throw SourceFileFailure("プログラムがありません。")
+        if (banks.isEmpty()) throw IllegalArgumentException("プログラムがありません。")
         return banks.mapValues { (_, lines) ->
             lines.entries.sortedBy { it.key }.joinToString("\n") { "${it.key} ${it.value}" }
         }
     }
 
     fun encode(banks: Map<Int, String>): String = buildString {
-        banks.toSortedMap().forEach { (bank, source) ->
+        banks.entries.sortedBy { it.key }.forEach { (bank, source) ->
             appendLine("[P$bank]")
             if (source.isNotEmpty()) appendLine(source)
         }
     }
 
     private fun invalid(index: Int, message: String): Nothing =
-        throw SourceFileFailure("${index + 1}行目: $message")
+        throw IllegalArgumentException("${index + 1}行目: $message")
 }

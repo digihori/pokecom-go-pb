@@ -28,7 +28,7 @@ class TextConversionSessionTest {
         assertEquals("12.34",b.state.value.numberOutput!!.readable);a.close();b.close()
     }
     @Test fun valJunkIsRuntimeErrorAndDoesNotCommitAssignment()=runTest {
-        val p=compile("10 A=7:A=VAL(\"12PB\"):END");val s=session()
+        val p=compile("10 A=7:A=VAL($):END");val s=session()
         s.submit(SessionCommand.Load(p));s.submit(SessionCommand.Start);s.submit(SessionCommand.Pause);s.submit(SessionCommand.Step);val saved=s.state.value;s.submit(SessionCommand.Step)
         assertEquals(SessionStatus.FAILED,s.state.value.status);assertEquals("VAL_FORMAT",s.state.value.diagnostic!!.code)
         assertEquals("VAL",p.source.slice(s.state.value.diagnostic!!.span!!));assertEquals("7",s.state.value.variables[VariableId("A")]!!.text)

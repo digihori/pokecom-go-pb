@@ -13,6 +13,7 @@ dependencies {
     testImplementation(libs.coroutines.test)
 }
 tasks.processResources {
+    from("packaging/atelier-icon.png")
     from(rootProject.layout.projectDirectory.dir("player-android/src/main/assets/skins/pb100")) {
         include("pb100-skin.png", "fx700p-skin.png", "fx700p-f-skin.png")
     }
@@ -31,6 +32,7 @@ compose.desktop {
             // Packaging metadata for an internal foundation build, not a public release.
             packageVersion = "1.0.0"
             macOS {
+                iconFile.set(project.file("packaging/atelier-icon.icns"))
                 bundleID = "org.digihori.pb.atelier.foundation"
                 minimumSystemVersion = "13.0"
             }

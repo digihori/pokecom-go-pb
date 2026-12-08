@@ -113,12 +113,12 @@ class StringInputTest {
         assertEquals(InputTarget.Text(StringVariableId("B$")), assertIs<ExecutionEffect.InputRequired>(m.step()).target)
         assertTrue(m.acceptInput(LcdText.plain("Y")))
         val output = assertIs<ExecutionEffect.Output>(m.step())
-        assertEquals("X;3Y", output.text.escaped())
+        assertEquals("X; 3Y", output.text.escaped())
         assertTrue(output.continuous)
     }
 
-    @Test fun unsupportedPromptsMalformedListsAndSubscriptsRemainRejected() {
-        for (text in listOf("INPUT\"NAME\",A$", "INPUTA$,", "INPUTA$(1)", "INPUT$$", "INPUTAB$")) {
+    @Test fun malformedPromptsAndInputTargetsRemainRejected() {
+        for (text in listOf("INPUT\"NAME\"", "INPUTA$,", "INPUTA$(1", "INPUT$$", "INPUTAB$")) {
             assertNull(BasicCompiler.compile(SourceDocument(SourceId("bad"), SourceRevision(1), "10 $text")).program, text)
         }
     }

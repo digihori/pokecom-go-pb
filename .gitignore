@@ -7,3 +7,7 @@
 
 # Machine-local Android SDK configuration
 local.properties
+
+# Local IDE output and per-user Xcode state
+/desktop-app/bin/
+xcuserdata/

@@ -57,6 +57,10 @@ internal fun editInput(
             val from = if (start == end) previous else left
             TextFieldValue(text.removeRange(from, right), TextRange(from))
         }
+        DesktopKeyAction.EditControl.ForwardDelete -> {
+            val to = if (start == end) next else right
+            TextFieldValue(text.removeRange(left, to), TextRange(left))
+        }
         DesktopKeyAction.EditControl.InsertBlank -> {
             if (left == text.length) value
             else TextFieldValue(text.replaceRange(left, left, " "), TextRange(left))

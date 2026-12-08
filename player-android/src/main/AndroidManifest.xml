@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="Pokecom PB Player" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <application android:label="Pokecom PB Player" android:icon="@mipmap/ic_launcher_pb" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".PlayerActivity" android:exported="true"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|keyboardHidden">

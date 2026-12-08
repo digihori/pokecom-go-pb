@@ -10,6 +10,7 @@ import android.os.Looper
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.view.WindowManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
@@ -29,7 +30,8 @@ class PlayerActivity : Activity() {
             handler.post(block)
         }
     })
-    private val session = ExecutionSession(CoroutineScope(scope.coroutineContext + Dispatchers.Default))
+    private val session = ExecutionSession(CoroutineScope(scope.coroutineContext + Dispatchers.Default),
+        initialPbSpeedPercent = PbExecutionTiming.NORMAL_PERCENT)
     private lateinit var console: PbConsole
     private lateinit var skin: PlayerSkin
     private lateinit var input: EditText
@@ -43,7 +45,10 @@ class PlayerActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val memory = getSharedPreferences("pb-programs", MODE_PRIVATE)
-        console = PbConsole(session, scope) { areas ->
+        val savedSpeed = memory.getInt("pbSpeedPercent", PbExecutionTiming.NORMAL_PERCENT)
+        scope.launch { session.submit(SessionCommand.SetPbSpeed(savedSpeed)) }
+        val memorySize = if (memory.getBoolean("expandedMemory", false)) PbMemorySize.Expanded else PbMemorySize.Standard
+        console = PbConsole(session, scope, memorySize) { areas ->
             withContext(Dispatchers.IO) {
                 val edit = memory.edit()
                 areas.forEachIndexed { index, source -> edit.putString("P$index", source) }
@@ -76,10 +81,16 @@ class PlayerActivity : Activity() {
             }
             setOnClickListener { showMenu(this) }
         }
-        setContentView(object : FrameLayout(this) {
+        if (Build.VERSION.SDK_INT >= 28) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        val panelContainer = object : FrameLayout(this) {
             override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-                val size = fitPbPanel(MeasureSpec.getSize(widthMeasureSpec).toFloat(),
-                    MeasureSpec.getSize(heightMeasureSpec).toFloat())
+                val width = (MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight).coerceAtLeast(0)
+                val height = (MeasureSpec.getSize(heightMeasureSpec) - paddingTop - paddingBottom).coerceAtLeast(0)
+                val size = fitPbPanel(width.toFloat(), height.toFloat())
                 skin.layoutParams.width = size.width.roundToInt()
                 skin.layoutParams.height = size.height.roundToInt()
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec)
@@ -90,8 +101,18 @@ class PlayerActivity : Activity() {
                 topMargin = dp(4)
                 rightMargin = dp(4)
             })
-        })
+        }
+        if (Build.VERSION.SDK_INT >= 28) {
+            panelContainer.setOnApplyWindowInsetsListener { view, insets ->
+                val cutout = insets.displayCutout
+                view.setPadding(cutout?.safeInsetLeft ?: 0, cutout?.safeInsetTop ?: 0,
+                    cutout?.safeInsetRight ?: 0, cutout?.safeInsetBottom ?: 0)
+                insets
+            }
+        }
+        setContentView(panelContainer)
         hideSystemBars()
+        panelContainer.requestApplyInsets()
         render(session.state.value)
         scope.launch {
             var lastDiagnostic: Diagnostic? = null
@@ -180,6 +201,39 @@ class PlayerActivity : Activity() {
                     true
                 }
             }
+            for (size in PbMemorySize.entries) {
+                val label = if (size == PbMemorySize.Standard) "標準メモリ" else "拡張メモリ"
+                menu.add("$label（${size.steps}ステップ）").apply {
+                    isCheckable = true
+                    isChecked = console.state.value.memorySize == size
+                    isEnabled = !loading && snapshot.status != SessionStatus.RUNNING
+                    setOnMenuItemClickListener {
+                        scope.launch {
+                            if (console.changeMemorySize(size)) {
+                                getSharedPreferences("pb-programs", MODE_PRIVATE).edit()
+                                    .putBoolean("expandedMemory", size == PbMemorySize.Expanded).apply()
+                            } else notifyPlayer("使用中のメモリが${size.steps}ステップに収まりません。")
+                        }
+                        true
+                    }
+                }
+            }
+            val speeds = menu.addSubMenu("実行速度")
+            for (speed in PbExecutionTiming.speedOptions) {
+                speeds.add("PB-100相当 $speed%").apply {
+                    isCheckable = true
+                    isChecked = snapshot.pbSpeedPercent == speed
+                    setOnMenuItemClickListener {
+                        scope.launch {
+                            if (session.submit(SessionCommand.SetPbSpeed(speed)).accepted) {
+                                getSharedPreferences("pb-programs", MODE_PRIVATE).edit()
+                                    .putInt("pbSpeedPercent", speed).apply()
+                            }
+                        }
+                        true
+                    }
+                }
+            }
             if (sourceInfo.isNotEmpty()) menu.add(sourceInfo).isEnabled = false
             show()
         }
@@ -266,8 +320,7 @@ class PlayerActivity : Activity() {
                     val estimate = ProgramCapacity.estimate(program)
                     sourceInfo = when {
                         estimate == null -> "容量未計測"
-                        estimate > ProgramCapacity.STANDARD -> "容量推定: $estimate / ${ProgramCapacity.STANDARD} ステップ（標準容量超過）"
-                        else -> "容量推定: $estimate / ${ProgramCapacity.STANDARD} ステップ"
+                        else -> "プログラム容量: $estimate ステップ"
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -342,15 +395,15 @@ class PlayerActivity : Activity() {
         val source = input.text.toString()
         val start = input.selectionStart.coerceAtLeast(0)
         val end = input.selectionEnd.coerceAtLeast(0)
-        val from = if (delete && start == end) previousPbCell(source, start) else start
-        val changed = replacePbInput(source, from, end, text, overwrite = !insertBlank && !delete)
+        val to = if (delete && start == end) nextPbCell(source, end) else end
+        val changed = replacePbInput(source, start, to, text, overwrite = !insertBlank && !delete)
         input.setText(changed.text)
-        input.setSelection(if (insertBlank) changed.cursor - text.length else changed.cursor)
+        input.setSelection(if (insertBlank) minOf(start, end) else changed.cursor)
     }
 
     private fun submitInput() {
         val current = request ?: return
-        val value = input.text.toString()
+        val value = takePbCells(input.text.toString(), PB_INPUT_LIMIT)
         val command = when (current.target) {
             is InputTarget.Numeric -> console.evaluateInput(value, session.state.value)?.let { SessionCommand.SupplyInput(current.id, it) }
             is InputTarget.Text -> (PbTextCodec.decodeEscaped(value) as? PbTextDecoding.Value)

@@ -4,14 +4,193 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.digihori.pb.core.LcdFrame
-import org.digihori.pb.core.PbCharacter
+import org.digihori.pb.core.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PbConsoleTest {
+    @Test fun remainingMemoryCountsStoredLinesAndDefmInBothConfigurations() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        assertEquals(544, console.state.value.remainingSteps)
+        console.press("MODE")
+        console.press("1")
+        console.replaceDraft("10 PRINT A")
+        console.press("EXE")
+        assertEquals(539, console.state.value.remainingSteps)
+        console.replaceDraft("10")
+        console.press("EXE")
+        assertEquals(544, console.state.value.remainingSteps)
+        assertTrue(console.changeMemorySize(PbMemorySize.Expanded))
+        assertEquals(1568, console.state.value.remainingSteps)
+        console.press("MODE")
+        console.press("0")
+        console.replaceDraft("DEFM 196")
+        console.press("EXE")
+        assertEquals("*** VAR:222", console.state.value.lcd.readable())
+        assertEquals(0, console.state.value.remainingSteps)
+        assertEquals(false, console.changeMemorySize(PbMemorySize.Standard))
+        console.replaceDraft("DEFM 0")
+        console.press("EXE")
+        assertTrue(console.changeMemorySize(PbMemorySize.Standard))
+        assertEquals(544, console.state.value.remainingSteps)
+        assertTrue(pbMemorySegments(544).all { it.left >= 379f })
+        assertEquals(2, pbMemorySegments(1568).count { it.left < 379f })
+        session.close()
+    }
+
+    @Test fun inputLimitChangesCursorAndAcceptsOnlyTheAvailablePartOfAKeyword() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        console.replaceDraft("A".repeat(54))
+        assertEquals(false, console.state.value.blockCursor)
+        console.press("B")
+        assertTrue(console.state.value.blockCursor)
+        console.replaceDraft("A".repeat(61))
+        console.press("SHIFT")
+        console.press("A")
+        assertEquals("A".repeat(61) + "G", console.state.value.draft)
+        console.press("B")
+        assertEquals("A".repeat(61) + "G", console.state.value.draft)
+
+        console.press("MODE")
+        console.press("1")
+        val body = "PRINT" + "A".repeat(55)
+        console.replaceDraft("10$body")
+        console.press("EXE")
+        assertEquals("10PRINTAAAAA", console.state.value.lcd.readable())
+        assertEquals("10 $body", console.programBanks()[0])
+        console.replaceDraft("20 " + body.dropLast(1))
+        console.press("EXE")
+        assertEquals("20PRINTAAAAA", console.state.value.lcd.readable())
+        session.close()
+    }
+
+    @Test fun defmAllocatesSharedIndexedCellsAndVacKeepsTheAllocation() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        suspend fun execute(text: String): String {
+            console.replaceDraft(text)
+            console.press("EXE")
+            return console.state.value.lcd.readable()
+        }
+        assertEquals("*** VAR:27", execute("DEFM 1"))
+        assertEquals("42", execute("A(1)=42"))
+        assertEquals("42", execute("B"))
+        assertEquals("17", execute("Z(1)=17"))
+        assertEquals("17", execute("X(3)"))
+        execute("Z$(1)=\"PB\"")
+        assertEquals("ERR6", execute("X(3)"))
+        assertEquals("2", execute("LEN(X$(3))"))
+        execute("VAC")
+        assertEquals("*** VAR:27", execute("DEFM"))
+        assertEquals("0", execute("Z(1)"))
+        assertEquals("*** VAR:26", execute("DEFM 0"))
+        assertEquals("ERR6", execute("Z(1)"))
+        console.importSource("10 END")
+        assertEquals("ERR1", execute("DEFM 68"))
+        session.close()
+    }
+
+    @Test fun traceStopsAfterEachBasicLineAndResumesWithExe() = runTest {
+        val session = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime }, 5)
+        session.submit(SessionCommand.SetInstructionDelay(1))
+        val console = PbConsole(session)
+        console.importSource("10 A=1:A=A+1\n20 A=A+1\n30 END")
+        console.press("MODE")
+        console.press("2")
+        assertTrue(console.state.value.trace)
+        console.press("SHIFT")
+        console.press("0")
+        advanceTimeBy(10)
+        assertTrue(session.state.value.programStopped)
+        assertEquals(20, session.state.value.nextInstruction?.lineNumber)
+        assertEquals(0, EvaluationArithmetic().compare(DecimalValue.parse("2")!!, session.state.value.variables[VariableId("A")]!!))
+        console.press("EXE")
+        advanceTimeBy(10)
+        assertTrue(session.state.value.programStopped)
+        assertEquals(30, session.state.value.nextInstruction?.lineNumber)
+        console.press("EXE")
+        advanceTimeBy(10)
+        assertEquals(SessionStatus.COMPLETED, session.state.value.status)
+        console.press("MODE")
+        console.press("3")
+        assertEquals(false, console.state.value.trace)
+        session.close()
+    }
+
+    @Test fun terminalStopWaitsForExeAndAnsRecallsOnlyTheLastNumber() = runTest {
+        val session = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime }, 5)
+        session.submit(SessionCommand.SetInstructionDelay(1))
+        val console = PbConsole(session)
+        console.importSource("10 PRINT 12345\n20 PRINT \"TEXT\";:STOP")
+        console.press("SHIFT")
+        console.press("0")
+        advanceTimeBy(10)
+        console.press("EXE")
+        advanceTimeBy(20)
+        assertTrue(session.state.value.programStopped)
+        assertEquals(SessionStatus.RUNNING, session.state.value.status)
+        assertEquals("TEXT", session.state.value.lcd.readable())
+        console.press("EXE")
+        assertEquals(SessionStatus.COMPLETED, session.state.value.status)
+        console.press("ANS")
+        assertEquals(PbCharacter.Text('1'), console.state.value.lcd[0])
+        assertEquals("12345", console.state.value.draft)
+        session.close()
+    }
+
+    @Test fun syntaxAndRuntimeErrorsUseBankAndBasicLineOnTheLcd() = runTest {
+        val session = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime })
+        session.submit(SessionCommand.SetInstructionDelay(1))
+        val console = PbConsole(session)
+        console.importSource("10 INVALID")
+        console.press("SHIFT")
+        console.press("0")
+        assertEquals("ERR2 P0-10", console.state.value.frameFor(session.state.value).readable())
+        console.importSource("10 A=1/0")
+        console.press("SHIFT")
+        console.press("0")
+        advanceTimeBy(10)
+        assertEquals("ERR3 P0-10", console.state.value.frameFor(session.state.value).readable())
+        console.importSource("10 IF 1 THEN 99")
+        console.press("SHIFT")
+        console.press("0")
+        advanceTimeBy(10)
+        assertEquals("ERR4 P0-10", console.state.value.frameFor(session.state.value).readable())
+        console.restoreAreas(listOf("10 IF 1 THEN #P+1", "120 INVALID"))
+        console.press("SHIFT")
+        console.press("0")
+        advanceTimeBy(10)
+        assertEquals("ERR2 P1-120", console.state.value.frameFor(session.state.value).readable())
+        session.close()
+    }
+
+    @Test fun mixedInputPromptsUseQuestionMarkAndAcceptNumericVariables() = runTest {
+        val session = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime })
+        session.submit(SessionCommand.SetInstructionDelay(1))
+        val console = PbConsole(session)
+        console.importSource("10 A=7:INPUT \"NAME\",B$,\"AGE\",C,D\n20 END")
+        console.press("SHIFT")
+        console.press("0")
+        advanceTimeBy(10)
+        var state = session.state.value
+        assertEquals("NAME?", state.lcd.readable())
+        assertEquals(null, console.state.value.displayFor(state, "", 0).cursorColumn)
+        session.submit(SessionCommand.SupplyStringInput(state.input!!.id, LcdText.plain("PB")))
+        advanceTimeBy(10)
+        state = session.state.value
+        assertEquals("AGE?", state.lcd.readable())
+        session.submit(SessionCommand.SupplyInput(state.input!!.id, console.evaluateInput("A", state)!!))
+        advanceTimeBy(10)
+        assertEquals("7", session.state.value.variables[VariableId("C")]?.text)
+        assertEquals("?", session.state.value.lcd.readable())
+        session.close()
+    }
+
     @Test fun startsInRunAndUpdatesEachKeyBeforeExe() = runTest {
         val session = ExecutionSession(backgroundScope)
         val console = PbConsole(session)
@@ -36,9 +215,11 @@ class PbConsoleTest {
         val session = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime })
         val console = PbConsole(session)
         console.restoreAreas(listOf(
-            "10 A=1:FOR I=1 TO 2:GOSUB #1:NEXT I:GOTO #3:A=99",
-            "20 A=A+2:GOSUB #(1+1):RETURN",
+            "10 A=1:X=1:P=2:FOR I=1 TO 2:GOSUB #X:NEXT I:GOTO #P+1:A=99",
+            "20 A=A+2:GOSUB #X+1:RETURN",
             "30 GOTO 40:A=99\n40 A=A+4:RETURN",
+            "10 X=4:GOTO #X",
+            "10 GOTO #5",
             "10 PRINT A",
         ))
         console.press("SHIFT")
@@ -46,7 +227,7 @@ class PbConsoleTest {
         advanceTimeBy(5_000)
         runCurrent()
         assertEquals("13", session.state.value.lcd.readable())
-        assertEquals("pb:P3", session.state.value.source?.id?.value)
+        assertEquals("pb:P5", session.state.value.source?.id?.value)
         assertEquals(0, session.state.value.subroutines.depth)
         assertTrue(session.state.value.waitingForPrintConfirmation)
         session.close()
@@ -98,6 +279,33 @@ class PbConsoleTest {
         console.press("EXE")
         assertEquals(SessionStatus.COMPLETED, session.state.value.status)
         session.close()
+    }
+
+    @Test fun modeZeroAndOneEndStoppedProgramsAndShowTheModeOverview() = runTest {
+        for ((digit, expectedMode) in listOf("0" to PbMode.RUN, "1" to PbMode.WRT)) {
+            val session = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime }, 5)
+            session.submit(SessionCommand.SetInstructionDelay(1))
+            val console = PbConsole(session)
+            console.importSource("10 STOP\n20 A=42")
+            console.replaceDraft("RUN")
+            console.press("EXE")
+            if (digit == "0") {
+                console.press("STOP")
+            } else {
+                advanceTimeBy(2)
+                runCurrent()
+                assertTrue(session.state.value.programStopped)
+            }
+            assertTrue(session.state.value.paused)
+            console.press("MODE")
+            console.press(digit)
+            assertEquals(SessionStatus.READY, session.state.value.status)
+            assertEquals(expectedMode, console.state.value.mode)
+            val expectedFrame = if (digit == "0") "READY P0" else "P  123456789"
+            assertEquals(expectedFrame, console.state.value.frameFor(session.state.value).readable())
+            assertFalse(console.state.value.stopped)
+            session.close()
+        }
     }
 
     @Test fun listsTimedInRunAndByExeInWrt() = runTest {
@@ -189,6 +397,60 @@ class PbConsoleTest {
         assertEquals(false, console.state.value.shifted)
         console.press("Y")
         assertEquals("ABXYD", console.state.value.draft)
+        session.close()
+    }
+
+    @Test fun deleteRemovesTheCellAtTheCursorAndBackspaceRemovesThePreviousCell() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        console.replaceDraft("A\\BXBC", cursor = 1)
+        console.press("DEL")
+        assertEquals("ABC", console.state.value.draft)
+        assertEquals(1, console.state.value.cursor)
+        console.press("BS")
+        assertEquals("BC", console.state.value.draft)
+        console.replaceDraft("BC")
+        console.press("DEL")
+        assertEquals("BC", console.state.value.draft)
+        session.close()
+    }
+
+    @Test fun overlongProgramDraftUsesSpaceInsideStringsOnly() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        console.press("MODE")
+        console.press("1")
+        val source = """10 PRINT "[GAME OVER!]","SCORE";F;:IF F\GEH;STOP:H=F:INPUT "NAME",J$"""
+        val compact = """10PRINT"[GAME OVER!]","SCORE";F;:IFF\GEH;STOP:H=F:INPUT"NAME",J$"""
+        console.typeText(source)
+        assertEquals(compact, console.state.value.draft)
+        assertEquals(compact.length, console.state.value.cursor)
+        console.press("EXE")
+        console.replaceDraft("LIST")
+        console.press("EXE")
+        assertTrue(console.state.value.draft.contains("[GAME OVER!]"))
+        assertTrue(console.state.value.draft.endsWith("""INPUT"NAME",J$"""))
+        val loop = """80 FOR D=0 TO 11:PRINT CSRD;"/";CSR COS TAN SIN 0*D;"_";:NEXT D:GOSUB #2"""
+        val compactLoop = """80FORD=0TO11:PRINTCSRD;"/";CSRCOSTANSIN0*D;"_";:NEXTD:GOSUB#2"""
+        console.replaceDraft(loop)
+        assertEquals(compactLoop, console.state.value.draft)
+        for (line in listOf(compact, compactLoop)) {
+            val result = BasicCompiler.compile(SourceDocument(SourceId("compact"), SourceRevision(1), line))
+            assertTrue(result.diagnostics.isEmpty(), result.diagnostics.toString())
+        }
+        assertTrue(console.loadProgramBanks(mapOf(0 to "$source\n$loop"), console.programBanks()))
+        assertEquals(
+            "10 ${compact.drop(2)}\n80 ${compactLoop.drop(2)}",
+            console.programBanks()[0],
+        )
+        val file = "[P0]\n$loop\n90 END\n[P2]\n10 RETURN"
+        assertTrue(console.loadProgramBanks(ProgramBankFile.decode(file), console.programBanks()))
+        console.press("MODE")
+        console.press("0")
+        console.replaceDraft("RUN 80")
+        console.press("EXE")
+        assertEquals(null, console.state.value.compileFailure)
+        assertEquals(80, session.state.value.nextInstruction?.lineNumber)
         session.close()
     }
 
@@ -314,7 +576,7 @@ class PbConsoleTest {
         advanceTimeBy(30)
         runCurrent()
         val last = session.state.value
-        assertEquals("END", last.lcd.readable())
+        assertEquals("2END", last.lcd.readable())
         assertTrue(last.waitingForPrintConfirmation && last.programStopped)
         assertEquals(SessionStatus.RUNNING, last.status)
         console.press("EXE")

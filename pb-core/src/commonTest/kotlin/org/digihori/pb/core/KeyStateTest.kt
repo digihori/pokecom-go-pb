@@ -42,18 +42,36 @@ class KeyStateTest {
         assertEquals("240",e.snapshot().variables[VariableId("A")]!!.text);e.step()
         assertEquals(PbCharacter.Special(PbSymbol.POSITIVE_EXPONENT),e.snapshot().strings[StringVariableId("A$")][0])
     }
-    @Test fun controlKeyNumericWorksButUnsupportedTextIsAnExplicitFailure() {
+    @Test fun controlKeyReturnsItsNumericCodeOrEmptyText() {
         val k=KeyMatrix();k.press("host:exe",PbKeyId("EXE"));val p=compile("10 A$=\"KEEP\":B=KEY:A$=KEY$:END")
         val m=ExecutionMachine(p,initialKeys=k.snapshot());m.step();m.step();assertEquals("27",m.snapshot().variables[VariableId("B")]!!.text)
-        val f=assertIs<ExecutionEffect.Failed>(m.step());assertEquals("KEY_TEXT_UNSUPPORTED",f.diagnostic.code)
-        assertEquals("KEY$",p.source.slice(f.diagnostic.span!!));assertEquals("KEEP",m.snapshot().strings[StringVariableId("A$")].escaped())
+        m.step()
+        assertEquals(0, m.snapshot().strings[StringVariableId("A$")].length)
     }
     @Test fun keyEvaluationRequiresAnExplicitContextOutsideMachine() {
         val d=SourceDocument(SourceId("ctx"),SourceRevision(1),"KEY")
         assertEquals("KEY_CONTEXT_REQUIRED",assertFailsWith<EvaluationFailure>{ExpressionEvaluator().evaluate(BasicExpressions.compile(d).expression!!,VariableSnapshot(emptyList()))}.diagnostic.code)
         assertEquals("KEY_CONTEXT_REQUIRED",assertFailsWith<EvaluationFailure>{StringExpressionEvaluator().evaluate(StringExpression.Key(d.span(0,3)),StringVariableSnapshot())}.diagnostic.code)
     }
-    @Test fun keysAreArgumentlessAndStringComparisonUsesExplicitKeyDollar() {
+    @Test fun bareKeyUsesTheComparisonOperandsType() {
+        compile("8 END\n20 PRINT CSR 0;$;CSR A;\"'\";:GOSUB #1:A=A+1:IF KEY=\"\" THEN 8")
+        val comparisons = compile("10 A=KEY=\"\":B=\"\"=KEY:C=KEY=0:END")
+        val machine = ExecutionMachine(comparisons)
+        repeat(3) { machine.step() }
+        for (name in listOf("A", "B", "C")) {
+            assertEquals("1", machine.snapshot().variables[VariableId(name)]?.text)
+        }
+    }
+    @Test fun bareKeyTreatsControlKeysWithoutTextAsEmptyInStringComparisons() {
+        val keys = KeyMatrix()
+        keys.press("host:exe", PbKeyId("EXE"))
+        val machine = ExecutionMachine(compile("10 A=KEY=\"\":END"), initialKeys = keys.snapshot())
+
+        machine.step()
+
+        assertEquals("1", machine.snapshot().variables[VariableId("A")]?.text)
+    }
+    @Test fun keysAreArgumentlessAndStringComparisonSupportsKeyDollar() {
         for(text in listOf("A=KEY()","A$=KEY$()","A=KEY$","A=LEN(KEY$)"))assertNull(BasicCompiler.compile(SourceDocument(SourceId("bad"),SourceRevision(1),"10 $text:END")).program,text)
         val k=KeyMatrix();k.press("host:4",PbKeyId("4"));val m=ExecutionMachine(compile("10 A=KEY$=\"4\":B$=STR$(KEY):END"),initialKeys=k.snapshot())
         m.step();m.step();assertEquals("1",m.snapshot().variables[VariableId("A")]!!.text);assertEquals("52",m.snapshot().strings[StringVariableId("B$")].escaped())

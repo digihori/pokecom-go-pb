@@ -12,6 +12,11 @@ class ProgramCapacityTest {
         return ProgramCapacity.estimate(assertNotNull(compiled.program, compiled.diagnostics.toString()))
     }
 
+    @Test fun encodesLineAsLittleEndianBcdFollowedByCodes() {
+        val bytes = assertNotNull(ProgramCapacity.encodeLine(1234, "PRINT A:END"))
+        assertEquals(listOf(0x34, 0x12, 0xA6, 0x20, 0xFE, 0xAA, 0xFF), bytes.map { it.toInt() and 0xFF })
+    }
+
     @Test fun countsLineOverheadPackedKeywordsAndComparisonAliases() {
         assertEquals(9, estimate("\uFEFF10 PRINT A\r20 END\n"))
         assertEquals(14, estimate("10 IF A<>B THEN 20\r\n20 END"))

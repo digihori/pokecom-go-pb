@@ -9,6 +9,7 @@
 
 macOSで外部BASICソースを読み込み、命令ごとに実行・停止して、変数・呼出し・ループ・角度・乱数を追える枠組みを実装しています。数値関数、文字列処理、KEY／KEY$の入力状態まで対応しています。PBの数値・入力互換性を含むI3全体は継続中で、技術試作は別プロジェクトとして残しています。
 
+- **[Atelier・Playerの使い方と対応範囲](docs/first-edition.md)**
 - **[初回配布候補と検証範囲](docs/implementation-i6a.md)**
 - **[次スレッドへの引き継ぎ・現在地・次の作業](docs/handoff-2026-12-02.md)**
 - [KEY／KEY$と入力元別の押下状態](docs/implementation-i3d6.md)
@@ -53,7 +54,7 @@ macOSで外部BASICソースを読み込み、命令ごとに実行・停止し�
 
 ![コンセプトイラスト](docs/images/pokecom-go-pb-concept-v2.png)
 
-デスクトップ（Windows / macOS / Linux）を先行し、Android / iOSのPlayerを後続で検討します。BrainuxやWindows CEなどの環境は、低い優先度で将来対応を検討しています。詳細な機能と公開範囲は要求仕様書を参照してください。
+デスクトップ版Atelierと、Android／iOS版Playerで同じBASIC実行エンジンを使います。BrainuxやWindows CEなどの環境は、低い優先度で将来対応を検討しています。詳細な機能と公開範囲は要求仕様書を参照してください。
 
 ## 起動
 
@@ -64,6 +65,25 @@ macOSでは、プロジェクト直下の`run.command`をダブルクリック�
 ```
 
 JBR/JDK 21を自動検出し、最新のコードをビルドして起動します。初回ビルドにはネット接続が必要です。JAVA_HOMEがJDK 21を指していれば、その設定を使います。別の作業ディレクトリからも起動できます。
+
+### Android版 Player
+
+Android Studioでリポジトリを開き、SDK 36とGradle用のJDK 21を用意します。同期後に `player-android` を実行構成で選び、エミュレーターまたは端末を指定してRunを押します。ターミナルからAPKを作る場合は `./gradlew -PincludePlayer=true :player-android:assembleDebug` を実行します。
+
+### iOS版 Player
+
+`player-ios/PokecomPBPlayer.xcodeproj` をXcodeで開き、**Pokecom PB Player** スキームでiPhoneまたはiPadのSimulatorを選び、Runを押します。Kotlin/NativeのフレームワークはXcodeがビルドします。Gradle起動用のJDKをXcodeが検出できない場合は、`JAVA_HOME` を設定したターミナルから `xcodebuild` を起動してください。
+
+Apple Silicon上のSimulator向けビルドをターミナルから実行する場合は、リポジトリ直下で次を実行します。
+
+```sh
+xcodebuild -project player-ios/PokecomPBPlayer.xcodeproj \
+  -scheme 'Pokecom PB Player' -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath player-ios/build/xcode CODE_SIGNING_ALLOWED=NO build
+```
+
+実機で起動する場合はXcodeの Signing & Capabilities でチームを選択します。横画面の右上メニューから、UTF-8の `.bas` ファイルや内蔵サンプルを読み込めます。読み込みが成功すると全バンクがファイルの内容に置き換わります。入力したプログラムとPB-100／FX-700Pのスキン設定はアプリ内に保存されます。
 
 ## 製品用ビルド
 

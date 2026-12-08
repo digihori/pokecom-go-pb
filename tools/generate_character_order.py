@@ -34,6 +34,11 @@ object Pb100CharacterOrder {
 '''+rows+'''
     )
     internal fun hasOrdinaryCode(char: Char): Boolean = char.code in ordinary
+    internal fun encodedCharacter(char: Char): Int? = ordinary[char.code]
+    internal fun encodedCell(cell: PbCharacter): Int? = when (cell) {
+        is PbCharacter.Text -> encodedCharacter(cell.value)
+        is PbCharacter.Special -> rank(cell)
+    }
 
     private fun rank(cell: PbCharacter): Int = when (cell) {
         is PbCharacter.Text -> ordinary[cell.value.code] ?: throw CharacterOrderFailure("Character has no PB-100 comparison rank")

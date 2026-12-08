@@ -20,8 +20,12 @@ class ExecutionSession(
     private val clock: SessionClock = SessionClock.monotonic(),
     private val outputIntervalMillis: Long = 300,
     initialRandomSeed: Int = 1,
+    initialPbSpeedPercent: Int? = null,
 ) {
-    init { require(outputIntervalMillis > 0) }
+    init {
+        require(outputIntervalMillis > 0)
+        require(initialPbSpeedPercent == null || initialPbSpeedPercent in PbExecutionTiming.speedOptions)
+    }
     private data class Envelope(
         val id: Long,
         val command: SessionCommand,
@@ -30,7 +34,7 @@ class ExecutionSession(
         val reply: CompletableDeferred<OperationReply>,
     )
 
-    private val mutableState = MutableStateFlow(SessionSnapshot(random = RandomState(initialRandomSeed)))
+    private val mutableState = MutableStateFlow(SessionSnapshot(random = RandomState(initialRandomSeed), pbSpeedPercent = initialPbSpeedPercent))
     val state: StateFlow<SessionSnapshot> = mutableState.asStateFlow()
     private val submission = Mutex()
     private var operationId = 0L
@@ -42,8 +46,13 @@ class ExecutionSession(
     private val answerFormatter = DevelopmentNumberFormatter()
     private fun syncKeys() { machine?.setKeys(keys.snapshot()) }
     private var output: LcdText? = null
-    private var positionedOutput = false
+    private var printBuffer = emptyList<PbCharacter>()
+    private var printCursor = 0
+    private var stopAfterScroll = false
+    private var clearOnResume = false
     private var pauseAtPrint = false
+    private var trace = false
+    private var traceAfterScroll = false
     private var instructionDue: Long? = null
     private var outputDue: Long? = null
     private val commands = Channel<Envelope>(64, onUndeliveredElement = { envelope ->
@@ -142,7 +151,7 @@ class ExecutionSession(
                 banks = emptyMap()
                 program = command.program; machine = null; keys.clear(); output = null; instructionDue = null; outputDue = null
                 publish(SessionSnapshot(revision = s.revision, runId = s.runId, status = SessionStatus.READY,
-                    keys = keys.snapshot(), random = s.random, angleUnit = s.angleUnit, foreground = s.foreground, instructionDelayMillis = s.instructionDelayMillis, source = command.program.source, instructions = command.program.locations(),
+                    keys = keys.snapshot(), random = s.random, angleUnit = s.angleUnit, foreground = s.foreground, instructionDelayMillis = s.instructionDelayMillis, pbSpeedPercent = s.pbSpeedPercent, source = command.program.source, instructions = command.program.locations(),
                     nextInstruction = command.program[0].location))
             }
             is SessionCommand.KeyDown -> {
@@ -183,7 +192,7 @@ class ExecutionSession(
                     .firstOrNull { (it.lineNumber ?: 0) >= command.startLine }?.index ?: return Rejection.INVALID_STATE
                 apply(SessionCommand.Load(command.program))?.let { return it }
                 banks = command.banks.toMap()
-                startProgram(command.program, startIndex, command.pauseAtPrint)
+                startProgram(command.program, startIndex, command)
             }
             SessionCommand.Start -> startProgram(program ?: return Rejection.INVALID_STATE, 0)
             SessionCommand.EndRun -> {
@@ -195,6 +204,7 @@ class ExecutionSession(
                 keys.clear()
                 publish(s.copy(status = SessionStatus.READY, paused = false, programStopped = false, input = null, waitingForOutput = false, waitingForPrintConfirmation = false,
                     keys = keys.snapshot(), nextInstruction = program?.get(0)?.location, numberOutput = null,
+                    source = program?.source, instructions = program?.locations() ?: InstructionListing(emptyList()),
                     lcd = LcdFrame.blank(), outputOffset = 0))
             }
             SessionCommand.Pause -> {
@@ -209,10 +219,12 @@ class ExecutionSession(
                     val finished = machine!!.snapshot().finished
                     publishMachine(s.copy(paused = false, programStopped = false, waitingForOutput = false,
                         waitingForPrintConfirmation = false,
-                        lcd = if (finished) LcdFrame.blank() else s.lcd,
-                        numberOutput = if (finished) null else s.numberOutput,
-                        outputOffset = if (finished) 0 else s.outputOffset))
-                } else publish(s.copy(paused = false, programStopped = false))
+                        lcd = if (finished || clearOnResume) LcdFrame.blank() else s.lcd,
+                        numberOutput = if (finished || clearOnResume) null else s.numberOutput,
+                        outputOffset = if (finished || clearOnResume) 0 else s.outputOffset))
+                    clearOnResume = false
+                    stopAfterScroll = false
+                } else publishMachine(s.copy(paused = false, programStopped = false))
                 scheduleInstruction()
             }
             SessionCommand.Step -> {
@@ -223,17 +235,21 @@ class ExecutionSession(
             is SessionCommand.SupplyInput -> {
                 if (s.input?.id != command.requestId || s.input.runId != s.runId) return Rejection.STALE_INPUT
                 if (!machine!!.acceptInput(command.value)) return Rejection.INVALID_INPUT
-                publishMachine(s.copy(input = null)); scheduleInstruction()
+                publishTraceBoundary(s.copy(input = null), s.input.location); scheduleInstruction()
             }
             is SessionCommand.SupplyStringInput -> {
                 if (s.input?.id != command.requestId || s.input.runId != s.runId) return Rejection.STALE_INPUT
                 if (!machine!!.acceptInput(command.value)) return Rejection.INVALID_INPUT
-                publishMachine(s.copy(input = null)); scheduleInstruction()
+                publishTraceBoundary(s.copy(input = null), s.input.location); scheduleInstruction()
             }
             is SessionCommand.SetInstructionDelay -> {
                 if (command.millis !in InstructionTiming.allowedMillis) return Rejection.INVALID_SPEED
-                publish(s.copy(instructionDelayMillis = command.millis))
+                publish(s.copy(instructionDelayMillis = command.millis, pbSpeedPercent = null))
                 // Preserve an already-scheduled deadline; the new delay applies to the next instruction.
+            }
+            is SessionCommand.SetPbSpeed -> {
+                if (command.percent !in PbExecutionTiming.speedOptions) return Rejection.INVALID_SPEED
+                publish(s.copy(pbSpeedPercent = command.percent))
             }
             is SessionCommand.SetForeground -> {
                 if (s.foreground == command.active) return null
@@ -254,7 +270,13 @@ class ExecutionSession(
     }
 
     private fun scheduleInstruction() {
-        instructionDue = if (activeInstruction()) clock.nowMillis() + state.value.instructionDelayMillis else null
+        val snapshot = state.value
+        instructionDue = if (activeInstruction()) {
+            val delay = snapshot.pbSpeedPercent?.let { percent ->
+                machine?.nextInstruction()?.let { PbExecutionTiming.delayMillis(it, percent) }
+            } ?: snapshot.instructionDelayMillis
+            clock.nowMillis() + delay
+        } else null
     }
 
     private fun tick() {
@@ -268,24 +290,37 @@ class ExecutionSession(
                 outputDue = clock.nowMillis() + outputIntervalMillis
             } else {
                 output = null; outputDue = null
-                publishMachine(s.copy(waitingForOutput = false)); scheduleInstruction()
+                val stop = stopAfterScroll
+                val traceStop = traceAfterScroll
+                stopAfterScroll = false
+                traceAfterScroll = false
+                publishMachine(s.copy(waitingForOutput = false, paused = s.paused || stop || traceStop,
+                    programStopped = s.programStopped || stop || traceStop, waitingForPrintConfirmation = s.waitingForPrintConfirmation || stop))
+                scheduleInstruction()
             }
         } else if (activeInstruction()) executeOne()
     }
 
-    private fun startProgram(loaded: CompiledProgram, startIndex: Int, pauseAtPrint: Boolean = false) {
-        this.pauseAtPrint = pauseAtPrint
-        positionedOutput = false
+    private fun startProgram(loaded: CompiledProgram, startIndex: Int, options: SessionCommand.StartProgram? = null) {
+        pauseAtPrint = options?.pauseAtPrint == true
+        trace = options?.trace == true
+        traceAfterScroll = false
+        resetPrintBuffer()
+        stopAfterScroll = false
+        clearOnResume = false
         val s = state.value
         machine = ExecutionMachine(loaded, initialAngle = s.angleUnit, initialRandom = s.random,
-            initialKeys = keys.snapshot(), startIndex = startIndex, banks = banks)
+            initialKeys = keys.snapshot(), startIndex = startIndex, banks = banks,
+            initialStrings = options?.initialStrings ?: StringVariableSnapshot(),
+            initialFormat = options?.numberFormat ?: PbNumberFormat.Normal, programSteps = options?.programSteps ?: 0,
+            memorySize = options?.memorySize ?: PbMemorySize.Standard)
         output = null
         outputDue = null
         publish(SessionSnapshot(revision = s.revision, runId = s.runId + 1, status = SessionStatus.RUNNING,
             keys = keys.snapshot(), random = s.random, angleUnit = s.angleUnit, foreground = s.foreground,
-            instructionDelayMillis = s.instructionDelayMillis, source = loaded.source, instructions = loaded.locations(),
-            nextInstruction = loaded[startIndex].location))
-        instructionDue = clock.nowMillis() + s.instructionDelayMillis
+            instructionDelayMillis = s.instructionDelayMillis, pbSpeedPercent = s.pbSpeedPercent, source = loaded.source, instructions = loaded.locations(),
+            nextInstruction = loaded[startIndex].location, numberFormat = options?.numberFormat ?: PbNumberFormat.Normal))
+        scheduleInstruction()
     }
 
     private fun executeOne() {
@@ -293,45 +328,96 @@ class ExecutionSession(
         val effect = machine!!.step()
         when (effect) {
             is ExecutionEffect.InputRequired -> {
-                positionedOutput = false
+                resetPrintBuffer()
                 instructionDue = null
+                val prompt = effect.prompt
+                val text = LcdText(List(prompt?.length ?: 0) { checkNotNull(prompt)[it] } + PbCharacter.Text('?'))
                 publishMachine(s.copy(input = InputRequest(++nextInputId, s.runId, effect.target, machine!!.snapshot().next!!),
-                    numberOutput = null, lcd = LcdText.plain("?").window(), outputOffset = 0))
+                    numberOutput = null, lcd = text.window((text.length - LcdFrame.WIDTH).coerceAtLeast(0)), outputOffset = 0))
             }
             is ExecutionEffect.Output -> {
                 val waitForExe = pauseAtPrint && !effect.continuous
-                val column = effect.column
-                val positioned = column != null || effect.overlay != null
-                val text = if (!positioned) effect.text else {
-                    val previous = if (positionedOutput) s.lcd else LcdFrame.blank()
-                    LcdText(List(LcdFrame.WIDTH) { index ->
-                        val offset = index - (column ?: 0)
-                        effect.overlay?.get(index)
-                            ?: if (offset in 0 until effect.text.length) effect.text[offset] else previous[index]
-                    })
-                }
-                positionedOutput = positioned && effect.continuous
-                val waitForOutput = !positioned || waitForExe
+                val positioned = effect.column != null || effect.items.isNotEmpty()
+                val text = composePrint(effect, positioned)
+                stopAfterScroll = waitForExe && positioned && text.length > LcdFrame.WIDTH
+                clearOnResume = effect.clearOnResume
+                val stopNow = waitForExe && !stopAfterScroll
+                val waitForOutput = !positioned || waitForExe || text.length > LcdFrame.WIDTH
                 output = text.takeIf { waitForOutput }
                 instructionDue = null
                 outputDue = if (waitForOutput) clock.nowMillis() + outputIntervalMillis else null
+                val traceStop = !waitForExe && atTraceBoundary(s.nextInstruction)
+                traceAfterScroll = traceStop && waitForOutput
                 publishMachine(s.copy(numberOutput = effect.number, lcd = text.window(), outputOffset = 0,
-                    paused = s.paused || waitForExe, programStopped = waitForExe,
-                    waitingForOutput = waitForOutput, waitingForPrintConfirmation = waitForExe))
+                    paused = s.paused || stopNow || (traceStop && !waitForOutput), programStopped = stopNow || (traceStop && !waitForOutput),
+                    waitingForOutput = waitForOutput, waitingForPrintConfirmation = stopNow))
                 if (!waitForOutput) scheduleInstruction()
             }
             ExecutionEffect.DisplayCleared -> {
-                positionedOutput = false
-                publishMachine(s.copy(lcd = LcdFrame.blank(), numberOutput = null, outputOffset = 0))
+                resetPrintBuffer()
+                publishTraceBoundary(s.copy(lcd = LcdFrame.blank(), numberOutput = null, outputOffset = 0), s.nextInstruction)
                 scheduleInstruction()
             }
             ExecutionEffect.Stopped -> {
                 instructionDue = null
                 publishMachine(s.copy(paused = true, programStopped = true))
             }
-            is ExecutionEffect.Failed -> { instructionDue = null; publishMachine(s.copy(diagnostic = effect.diagnostic)) }
-            ExecutionEffect.Finished, ExecutionEffect.Advanced -> { publishMachine(s); scheduleInstruction() }
+            is ExecutionEffect.Failed -> {
+                instructionDue = null
+                val location = s.nextInstruction
+                val bankSource = effect.diagnostic.span?.let { span ->
+                    banks.entries.firstOrNull { (_, result) ->
+                        result.source?.let { it.id == span.source && it.revision == span.revision } == true
+                    }
+                }
+                val diagnosticSource = bankSource?.value?.source ?: s.source
+                val line = effect.diagnostic.span?.let { diagnosticSource?.pbLineAt(it) } ?: location?.lineNumber
+                publishMachine(s.copy(diagnostic = effect.diagnostic, diagnosticSource = diagnosticSource,
+                    lcd = LcdText.plain(effect.diagnostic.pbErrorText(bankSource?.key ?: location?.page, line)).window(),
+                    numberOutput = null, outputOffset = 0))
+            }
+            ExecutionEffect.Finished, ExecutionEffect.Advanced -> { publishTraceBoundary(s, s.nextInstruction); scheduleInstruction() }
         }
+    }
+
+    private fun atTraceBoundary(from: InstructionLocation?): Boolean {
+        if (!trace || from == null) return false
+        val next = machine?.snapshot()?.next ?: return false
+        return from.span.source != next.span.source || from.lineNumber != next.lineNumber || next.index <= from.index
+    }
+
+    private fun publishTraceBoundary(base: SessionSnapshot, from: InstructionLocation?) {
+        val stop = atTraceBoundary(from)
+        publishMachine(base.copy(paused = base.paused || stop, programStopped = base.programStopped || stop))
+    }
+
+    private fun resetPrintBuffer() {
+        printBuffer = emptyList()
+        printCursor = 0
+    }
+
+    private fun composePrint(effect: ExecutionEffect.Output, positioned: Boolean): LcdText {
+        val cells = printBuffer.toMutableList()
+        val blank = PbCharacter.Text(' ')
+        val items = effect.items.ifEmpty { listOf(ExecutionEffect.PrintItem(effect.text, effect.column)) }
+        var cursor = printCursor
+        for ((text, column) in items) {
+            if (column != null) cursor = column
+            for (index in 0 until text.length) {
+                val target = cursor + index
+                while (target >= cells.size) cells += blank
+                cells[target] = text[index]
+            }
+            cursor += text.length
+        }
+        // A positioned overflow scrolls the last character one column in from the right.
+        if (positioned && cells.size > LcdFrame.WIDTH) cells += blank
+        if (effect.continuous) {
+            val hidden = (cells.size - LcdFrame.WIDTH).coerceAtLeast(0)
+            printBuffer = cells.drop(hidden)
+            printCursor = (cursor - hidden).coerceAtLeast(0)
+        } else resetPrintBuffer()
+        return LcdText(cells)
     }
 
     private fun publishMachine(base: SessionSnapshot) {
@@ -339,12 +425,12 @@ class ExecutionSession(
         val view = active.snapshot()
         val status = when {
             view.diagnostic != null -> SessionStatus.FAILED
-            view.finished && !base.waitingForOutput && !base.waitingForPrintConfirmation -> SessionStatus.COMPLETED
+            view.finished && !base.waitingForOutput && !base.waitingForPrintConfirmation && !base.programStopped -> SessionStatus.COMPLETED
             else -> SessionStatus.RUNNING
         }
         publish(base.copy(source = active.program.source,
             instructions = if (base.source == active.program.source) base.instructions else active.program.locations(),
             lastSource = active.lastSource, status = status, paused = base.paused && status == SessionStatus.RUNNING, programStopped = base.programStopped && status == SessionStatus.RUNNING, nextInstruction = view.next, lastExecuted = view.lastExecuted,
-            variables = view.variables, strings = view.strings, keys = view.keys, subroutines = view.subroutines, loops = view.loops, angleUnit = view.angleUnit, random = view.random, diagnostic = view.diagnostic ?: base.diagnostic, lastAssignedNumber = view.lastAssignedNumber))
+            variables = view.variables, strings = view.strings, keys = view.keys, subroutines = view.subroutines, loops = view.loops, angleUnit = view.angleUnit, random = view.random, diagnostic = view.diagnostic ?: base.diagnostic, lastAssignedNumber = view.lastAssignedNumber, numberFormat = view.numberFormat))
     }
 }

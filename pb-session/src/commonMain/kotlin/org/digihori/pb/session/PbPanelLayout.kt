@@ -59,3 +59,25 @@ fun fitPbPanel(width: Float, height: Float): PbPanelSize {
     val fittedWidth = minOf(width, height * imageAspect)
     return PbPanelSize(fittedWidth, fittedWidth / imageAspect)
 }
+
+private val sevenSegmentMasks = intArrayOf(0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f)
+private val sevenSegments = listOf(
+    PbPanelRegion(3f, 0f, 13f, 3f), PbPanelRegion(13f, 3f, 16f, 12f),
+    PbPanelRegion(13f, 15f, 16f, 24f), PbPanelRegion(3f, 24f, 13f, 27f),
+    PbPanelRegion(0f, 15f, 3f, 24f), PbPanelRegion(0f, 3f, 3f, 12f),
+    PbPanelRegion(3f, 12f, 13f, 15f),
+)
+
+/** Lit segments in LCD coordinates (589 × 141), to the right of TR. */
+fun pbMemorySegments(steps: Int): List<PbPanelRegion> = buildList {
+    steps.toString().padStart(4).forEachIndexed { digit, char ->
+        val number = char.digitToIntOrNull() ?: return@forEachIndexed
+        val x = 357f + digit * 22f
+        val y = 7f
+        sevenSegments.forEachIndexed { bit, segment ->
+            if (sevenSegmentMasks[number] and (1 shl bit) != 0) {
+                add(PbPanelRegion(x + segment.left, y + segment.top, x + segment.right, y + segment.bottom))
+            }
+        }
+    }
+}

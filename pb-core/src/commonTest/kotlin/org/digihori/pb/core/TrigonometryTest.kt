@@ -29,12 +29,14 @@ class TrigonometryTest {
         assertEquals(AngleUnit.DEG, ExecutionMachine(program("10 END")).snapshot().angleUnit)
     }
     @Test fun modeNumericConversionNoOpsAndInvalidModesHaveExplicitBoundaries() {
-        val m = ExecutionMachine(program("10 MODE5.9:MODE7:MODE8:MODE(4+2):MODE3:END"))
-        repeat(3) { m.step() }; assertEquals(AngleUnit.RAD, m.snapshot().angleUnit)
+        val m = ExecutionMachine(program("10 MODE5.9:MODE8:MODE(4+2):MODE3:END"))
+        repeat(2) { m.step() }; assertEquals(AngleUnit.RAD, m.snapshot().angleUnit)
         m.step(); assertEquals(AngleUnit.GRAD, m.snapshot().angleUnit)
         val failed = assertIs<ExecutionEffect.Failed>(m.step())
         assertEquals("INVALID_MODE", failed.diagnostic.code); assertEquals(AngleUnit.GRAD, m.snapshot().angleUnit)
         assertEquals("3", m.program.source.slice(failed.diagnostic.span!!))
+        val printer = ExecutionMachine(program("10 MODE7"))
+        assertEquals(9, assertIs<ExecutionEffect.Failed>(printer.step()).diagnostic.pbErrorNumber())
         val parsed = BasicCompiler.compile(SourceDocument(SourceId("bad-mode"), SourceRevision(0), "10 MODE4+1"))
         assertNull(parsed.program)
     }

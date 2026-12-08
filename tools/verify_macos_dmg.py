@@ -25,7 +25,7 @@ def command(args, timeout):
     return subprocess.run(args, capture_output=True, text=True, timeout=timeout)
 
 
-def run_checks(dmg, instruction_delay, report):
+def run_checks(dmg, speed_percent, report):
     verification = command([HDIUTIL, "verify", str(dmg)], 90)
     report["checksumVerified"] = verification.returncode == 0
     if not report["checksumVerified"]:
@@ -48,7 +48,7 @@ def run_checks(dmg, instruction_delay, report):
                 output = Path(temporary) / f"{check}.json"
                 args = [sys.executable, str(BUNDLE_CHECK), str(app), "--check", check, "--output", str(output)]
                 if check == "source":
-                    args.extend(["--instruction-delay", str(instruction_delay)])
+                    args.extend(["--speed-percent", str(speed_percent)])
                 completed = command(args, 90)
                 result = json.loads(output.read_text(encoding="utf-8")) if output.is_file() else {}
                 report["checks"][check] = result
@@ -71,10 +71,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dmg", type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--instruction-delay", type=int, default=777, help="Delay to restore from isolated settings")
+    parser.add_argument("--speed-percent", type=int, choices=[80, 90, 100, 110, 120], default=110, help="PB-100 speed to restore from isolated settings")
     args = parser.parse_args()
-    if not 1 <= args.instruction_delay <= 10000:
-        parser.error("--instruction-delay must be from 1 to 10000")
     dmg = args.dmg.resolve()
     if not dmg.is_file() or dmg.suffix.lower() != ".dmg":
         parser.error("dmg must be an existing .dmg file")
@@ -84,7 +82,7 @@ def main():
         parser.error("--output must not overwrite the DMG")
     report = {"artifact": artifact_info(dmg), "checks": {}, "passed": False}
     try:
-        run_checks(dmg, args.instruction_delay, report)
+        run_checks(dmg, args.speed_percent, report)
         # Detect an artifact changed or rebuilt during validation.
         report["sameArtifactAfterChecks"] = artifact_info(dmg) == report["artifact"]
         report["passed"] = report["detached"] and report["sameArtifactAfterChecks"]

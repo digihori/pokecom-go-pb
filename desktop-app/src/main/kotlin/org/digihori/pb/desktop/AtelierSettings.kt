@@ -10,8 +10,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.digihori.pb.core.PbMemorySize
 import org.digihori.pb.session.ExecutionSession
-import org.digihori.pb.session.InstructionTiming
+import org.digihori.pb.session.PbExecutionTiming
 import org.digihori.pb.session.SessionCommand
 
 internal class AtelierSettings(
@@ -20,25 +21,21 @@ internal class AtelierSettings(
     enum class Update { Saved, AppliedOnly, Rejected }
     private val updates = Mutex()
 
-    suspend fun applyInstructionDelay(session: ExecutionSession, millis: Long): Update = updates.withLock {
-        if (!session.submit(SessionCommand.SetInstructionDelay(millis)).accepted) return@withLock Update.Rejected
-        if (withContext(Dispatchers.IO) { saveInstructionDelay(millis) }) Update.Saved else Update.AppliedOnly
+    suspend fun applyPbSpeed(session: ExecutionSession, percent: Int): Update = updates.withLock {
+        if (!session.submit(SessionCommand.SetPbSpeed(percent)).accepted) return@withLock Update.Rejected
+        if (withContext(Dispatchers.IO) { savePbSpeed(percent) }) Update.Saved else Update.AppliedOnly
     }
 
-    fun loadInstructionDelay(): Long = try {
-        val properties = Properties()
-        Files.newBufferedReader(path).use { properties.load(it) }
-        properties.getProperty("instructionDelayMillis")?.toLongOrNull()
-            ?.takeIf { it in InstructionTiming.allowedMillis } ?: InstructionTiming.DEFAULT_MILLIS
+    fun loadPbSpeed(): Int = try {
+        Files.readString(path.resolveSibling("pb-speed")).trim().toIntOrNull()
+            ?.takeIf { it in PbExecutionTiming.speedOptions } ?: PbExecutionTiming.NORMAL_PERCENT
     } catch (_: IOException) {
-        InstructionTiming.DEFAULT_MILLIS
-    } catch (_: IllegalArgumentException) {
-        InstructionTiming.DEFAULT_MILLIS
+        PbExecutionTiming.NORMAL_PERCENT
     }
 
-    fun saveInstructionDelay(millis: Long): Boolean {
-        require(millis in InstructionTiming.allowedMillis)
-        return write(path) { Files.writeString(it, "instructionDelayMillis=$millis\n") }
+    fun savePbSpeed(percent: Int): Boolean {
+        require(percent in PbExecutionTiming.speedOptions)
+        return write(path.resolveSibling("pb-speed")) { Files.writeString(it, "$percent\n") }
     }
 
     fun loadFxSkin(): Boolean = try {
@@ -49,6 +46,16 @@ internal class AtelierSettings(
 
     fun saveFxSkin(enabled: Boolean): Boolean =
         write(path.resolveSibling("skin.properties")) { Files.writeString(it, "fx700p=$enabled\n") }
+
+    fun loadMemorySize(): PbMemorySize = try {
+        val name = Files.readString(path.resolveSibling("memory.properties")).trim()
+        PbMemorySize.entries.firstOrNull { it.name == name } ?: PbMemorySize.Standard
+    } catch (_: IOException) {
+        PbMemorySize.Standard
+    }
+
+    fun saveMemorySize(size: PbMemorySize): Boolean =
+        write(path.resolveSibling("memory.properties")) { Files.writeString(it, size.name + "\n") }
 
     fun loadProgramAreas(): List<String> = try {
         val properties = Properties()

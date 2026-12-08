@@ -45,11 +45,30 @@ internal class PlayerSkin(
                 ColorDrawable(Color.WHITE),
             )
             stateListAnimator = null
-            setOnClickListener { onKey(key.id) }
+            var repeated = false
+            val repeatKey = object : Runnable {
+                override fun run() {
+                    if (!isAttachedToWindow || !isPressed || !isShown) return
+                    repeated = true
+                    onKey(key.id)
+                    postDelayed(this, PB_KEY_REPEAT_INTERVAL_MS)
+                }
+            }
+            setOnClickListener {
+                if (!repeated) onKey(key.id)
+                repeated = false
+            }
             setOnTouchListener { _, event ->
                 when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> onHold(key.id, true)
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> onHold(key.id, false)
+                    MotionEvent.ACTION_DOWN -> {
+                        repeated = false
+                        onHold(key.id, true)
+                        if (isPbRepeatableKey(key.id)) postDelayed(repeatKey, PB_KEY_REPEAT_DELAY_MS)
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        removeCallbacks(repeatKey)
+                        onHold(key.id, false)
+                    }
                 }
                 false
             }
@@ -147,6 +166,9 @@ private class SkinLcd(context: Context) : View(context) {
         fxFunction = enabled
         invalidate()
     }
+    private var blockCursor = false
+    private var trace = false
+    private var memorySegments = emptyList<PbPanelRegion>()
     private var cursorColumn: Int? = null
     private var blinkDigitColumn: Int? = null
     private var blinkStart = 0L
@@ -161,6 +183,8 @@ private class SkinLcd(context: Context) : View(context) {
         if (cursorColumn != display.cursorColumn || blinkDigitColumn != display.blinkDigitColumn) {
             blinkStart = SystemClock.uptimeMillis()
         }
+        trace = panel.trace
+        blockCursor = display.blockCursor
         cursorColumn = display.cursorColumn
         blinkDigitColumn = display.blinkDigitColumn
         stopped = isStopped
@@ -172,7 +196,10 @@ private class SkinLcd(context: Context) : View(context) {
                 }
             }
         }.trim()
-        contentDescription = if (text.isEmpty()) "LCD" else "LCD $text"
+        val remaining = panel.remainingSteps.takeIf { panel.mode == PbMode.WRT }
+        memorySegments = remaining?.let(::pbMemorySegments).orEmpty()
+        val description = if (text.isEmpty()) "LCD" else "LCD $text"
+        contentDescription = description + (remaining?.let { " 残り$it ステップ" } ?: "")
         invalidate()
     }
 
@@ -188,9 +215,11 @@ private class SkinLcd(context: Context) : View(context) {
         legend(canvas, "DEG", 153f, 32f, angle == AngleUnit.DEG)
         legend(canvas, "RAD", 198f, 32f, angle == AngleUnit.RAD)
         legend(canvas, "GRA", 244f, 32f, angle == AngleUnit.GRAD)
-        legend(canvas, "TR", 309f, 32f)
+        legend(canvas, "TR", 309f, 32f, trace)
         legend(canvas, "PRT", 465f, 32f)
         legend(canvas, "STOP", 519f, 32f, stopped)
+        paint.color = active
+        for (segment in memorySegments) canvas.drawRect(segment.left, segment.top, segment.right, segment.bottom, paint)
         val cursorElapsed = SystemClock.uptimeMillis() - blinkStart
         val blinkOn = cursorElapsed / 500L % 2L == 0L
         for (index in 0 until LcdFrame.WIDTH) {
@@ -198,7 +227,7 @@ private class SkinLcd(context: Context) : View(context) {
             for (column in 0 until 5) {
                 for (row in 0 until 7) {
                     val lit = when {
-                        blinkOn && cursorColumn == index -> row == 6
+                        blinkOn && cursorColumn == index -> blockCursor || row == 6
                         !blinkOn && blinkDigitColumn == index -> false
                         else -> (glyph[column] and (1 shl row)) != 0
                     }

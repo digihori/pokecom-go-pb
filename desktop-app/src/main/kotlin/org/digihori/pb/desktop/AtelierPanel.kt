@@ -22,7 +22,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.digihori.pb.core.*
 import org.digihori.pb.session.*
 
@@ -72,11 +74,25 @@ internal fun AtelierPanel(
                         detectTapGestures(onPress = {
                             pressed = true
                             down(button.id)
-                            try { tryAwaitRelease() } finally {
-                                pressed = false
-                                up(button.id)
+                            coroutineScope {
+                                var repeated = false
+                                val repeatJob = if (isPbRepeatableKey(button.id)) launch {
+                                    delay(PB_KEY_REPEAT_DELAY_MS)
+                                    while (true) {
+                                        repeated = true
+                                        click(button.id)
+                                        delay(PB_KEY_REPEAT_INTERVAL_MS)
+                                    }
+                                } else null
+                                try {
+                                    if (tryAwaitRelease() && !repeated) click(button.id)
+                                } finally {
+                                    repeatJob?.cancel()
+                                    pressed = false
+                                    up(button.id)
+                                }
                             }
-                        }, onTap = { click(button.id) })
+                        }, onTap = {})
                     }
                     .semantics {
                         contentDescription = button.label
@@ -108,14 +124,18 @@ private fun PanelLcd(lcd: PbLcdInput, angle: AngleUnit, panel: PbConsoleState, s
             is PbCharacter.Special -> cell.symbol.escape
         }
     }.trim()
-    BoxWithConstraints(modifier.background(Color(0xffebfdfe)).semantics { contentDescription = "LCD $description" }) {
+    val remaining = panel.remainingSteps.takeIf { panel.mode == PbMode.WRT }
+    val memorySegments = remember(remaining) { remaining?.let(::pbMemorySegments).orEmpty() }
+    BoxWithConstraints(modifier.background(Color(0xffebfdfe)).semantics {
+        contentDescription = "LCD $description" + (remaining?.let { " 残り$it ステップ" } ?: "")
+    }) {
         val lcdWidth = maxWidth
         val lcdHeight = maxHeight
         val legends = listOf(
             Triple("EXT", 28f, panel.extended), Triple("S", 77f, panel.shifted), Triple("F", 77f, fxFunction),
             Triple("RUN", 98f, panel.mode == PbMode.RUN), Triple("WRT", 98f, panel.mode == PbMode.WRT),
             Triple("DEG", 153f, angle == AngleUnit.DEG), Triple("RAD", 198f, angle == AngleUnit.RAD),
-            Triple("GRA", 244f, angle == AngleUnit.GRAD), Triple("TR", 309f, false),
+            Triple("GRA", 244f, angle == AngleUnit.GRAD), Triple("TR", 309f, panel.trace),
             Triple("PRT", 465f, false), Triple("STOP", 519f, stopped),
         )
         for ((label, x, lit) in legends) {
@@ -131,12 +151,16 @@ private fun PanelLcd(lcd: PbLcdInput, angle: AngleUnit, panel: PbConsoleState, s
         Canvas(Modifier.fillMaxSize()) {
             val xScale = size.width / 589f
             val yScale = size.height / 141f
+            for (segment in memorySegments) {
+                drawRect(active, Offset(segment.left * xScale, segment.top * yScale),
+                    Size((segment.right - segment.left) * xScale, (segment.bottom - segment.top) * yScale))
+            }
             for (index in 0 until LcdFrame.WIDTH) {
                 val glyph = FixedGlyphs.glyph(frame[index])
                 for (column in 0 until 5) {
                     for (row in 0 until 7) {
                         val lit = when {
-                            cursorVisible && lcd.cursorColumn == index -> row == 6
+                            cursorVisible && lcd.cursorColumn == index -> lcd.blockCursor || row == 6
                             !cursorVisible && lcd.blinkDigitColumn == index -> false
                             else -> glyph[column] and (1 shl row) != 0
                         }

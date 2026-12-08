@@ -8,7 +8,7 @@ import kotlin.test.*
 class NumberSessionTest {
     private fun p(text: String) = BasicCompiler.compile(SourceDocument(SourceId("number-session"), SourceRevision(3), text)).program!!
     private fun TestScope.session() = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime }, 10)
-    @Test fun displayedRoundingDoesNotChangeCalculationPrecisionOrCauseScrolling() = runTest {
+    @Test fun displayedRoundingPreservesCalculationPrecisionWhenSignColumnCausesScrolling() = runTest {
         val s = session(); s.submit(SessionCommand.Load(p("10 A=1/3:PRINTA:END")))
         s.submit(SessionCommand.SetInstructionDelay(1)); s.submit(SessionCommand.Start)
         advanceTimeBy(1000); runCurrent()
@@ -16,7 +16,7 @@ class NumberSessionTest {
         assertEquals(SessionStatus.COMPLETED, end.status)
         assertEquals("0.3333333333", end.numberOutput?.readable); assertTrue(end.numberOutput!!.rounded)
         assertEquals(0, EvaluationArithmetic().compare(DecimalValue.parse("0.333333333333")!!, end.variables[VariableId("A")]!!))
-        assertEquals(0, end.outputOffset)
+        assertEquals(1, end.outputOffset)
         s.submit(SessionCommand.Start); assertNull(s.state.value.numberOutput)
         assertEquals("0.3333333333", end.numberOutput?.readable)
         s.close()
@@ -39,7 +39,7 @@ class NumberSessionTest {
         val s = session(); s.submit(SessionCommand.Load(p("10 PRINT1E99:INPUTA:PRINTA:PRINT\"OK\":END")))
         s.submit(SessionCommand.Start); s.submit(SessionCommand.Pause); s.submit(SessionCommand.Step)
         assertEquals("1E+99", s.state.value.numberOutput?.readable)
-        assertEquals(PbCharacter.Special(PbSymbol.POSITIVE_EXPONENT), s.state.value.lcd[1])
+        assertEquals(PbCharacter.Special(PbSymbol.POSITIVE_EXPONENT), s.state.value.lcd[2])
         advanceTimeBy(20); runCurrent(); s.submit(SessionCommand.Step)
         assertNull(s.state.value.numberOutput); val request = s.state.value.input!!
         s.submit(SessionCommand.SupplyInput(request.id, DecimalValue.parse("2.50")!!)); s.submit(SessionCommand.Step)

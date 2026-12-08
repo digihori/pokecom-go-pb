@@ -17,7 +17,7 @@ sealed interface Expression {
     data class Round(val value: Expression, val position: Expression, val functionSpan: SourceSpan,
         override val span: SourceSpan, val closingOmitted: Boolean = false) : Expression
     data class Number(val value: DecimalValue, override val span: SourceSpan) : Expression
-    data class Variable(val variable: VariableId, override val span: SourceSpan) : Expression
+    data class Variable(val variable: VariableId, override val span: SourceSpan, val offset: Expression? = null) : Expression
     data class Unary(val negative: Boolean, val operand: Expression, override val span: SourceSpan) : Expression
     data class StringComparison(val operator: ComparisonOperator, val left: StringExpression, val right: StringExpression,
         val operatorSpan: SourceSpan, override val span: SourceSpan) : Expression
@@ -92,9 +92,12 @@ class ExpressionEvaluator(private val arithmetic: DecimalArithmetic = Evaluation
             }
             is Expression.Number -> numeric(expression.span) { arithmetic.validate(expression.value) }
             is Expression.Variable -> {
-                if (variables.holdsString(expression.variable)) throw EvaluationFailure(Diagnostic("VARIABLE_TYPE", "Numeric variable contains a string", DiagnosticKind.EXECUTION, expression.span))
-                variables[expression.variable] ?: throw EvaluationFailure(
-                Diagnostic("UNDEFINED_VARIABLE", "No value is available for ${expression.variable.value}", DiagnosticKind.EXECUTION, expression.span))
+                val slot = expression.offset?.let {
+                    resolvePbVariable(expression.variable, evaluate(it, variables, angle, strings), variables.extraVariables, arithmetic, it.span)
+                } ?: expression.variable
+                if (variables.holdsString(slot)) throw EvaluationFailure(Diagnostic("VARIABLE_TYPE", "Numeric variable contains a string", DiagnosticKind.EXECUTION, expression.span))
+                variables[slot] ?: throw EvaluationFailure(
+                    Diagnostic("UNDEFINED_VARIABLE", "No value is available for ${slot.value}", DiagnosticKind.EXECUTION, expression.span))
             }
             is Expression.Unary -> {
                 val value = evaluate(expression.operand, variables, angle, strings)

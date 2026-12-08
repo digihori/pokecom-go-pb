@@ -5,6 +5,16 @@ import kotlin.test.*
 class NumberFormatterTest {
     private fun n(text: String) = DecimalValue.parse(text)!!
     private fun show(text: String, rounding: DecimalRounding = DecimalRounding.HALF_UP) = DevelopmentNumberFormatter(rounding).format(n(text))
+    @Test fun setFormatsDirectAndProgramResultsWithDifferentE0Precision() {
+        val formatter = DevelopmentNumberFormatter()
+        val number = DecimalValue.parse("1.23456789123")!!
+        val e0 = PbNumberFormat.Exponential(0)
+        assertEquals(formatter.format(number, PbNumberFormat.Exponential(8)).readable, formatter.format(number, e0).readable)
+        assertEquals("1.234567891E+00", formatter.format(number, e0, program = true).readable)
+        assertEquals("1.23", formatter.format(number, PbNumberFormat.Fixed(2)).readable)
+        assertEquals("1.20", formatter.format(DecimalValue.parse("1.2")!!, PbNumberFormat.Fixed(2)).readable)
+    }
+
     @Test fun normalNumbersRemoveCosmeticZerosAndPreserveStoredValues() {
         for ((input, expected) in listOf("2.50" to "2.5", "-0.000" to "0", "0.1" to "0.1", "1234567890" to "1234567890",
             "0.333333333333" to "0.3333333333", "-0.333333333333" to "-0.333333333", "123456789.51" to "123456789.5")) {

@@ -1,6 +1,6 @@
 package org.digihori.pb.core
 
-data class CompilationResult(val program: CompiledProgram?, val diagnostics: List<Diagnostic>)
+data class CompilationResult(val program: CompiledProgram?, val diagnostics: List<Diagnostic>, val source: SourceDocument? = null)
 data class ExpressionCompilation(val expression: Expression?, val diagnostics: List<Diagnostic>)
 
 private class SyntaxFailure(val diagnostic: Diagnostic) : IllegalArgumentException(diagnostic.message)
@@ -10,7 +10,10 @@ private class SyntaxFailure(val diagnostic: Diagnostic) : IllegalArgumentExcepti
  */
 object BasicCompiler {
     const val MAX_SOURCE_CHARACTERS = 1_048_576
-    fun compile(document: SourceDocument, page: Int = 0): CompilationResult {
+    fun compile(document: SourceDocument, page: Int = 0): CompilationResult =
+        compileSource(document, page).copy(source = document)
+
+    private fun compileSource(document: SourceDocument, page: Int): CompilationResult {
         if (document.text.length > MAX_SOURCE_CHARACTERS) return CompilationResult(null, listOf(
             Diagnostic("SOURCE_RESOURCE_LIMIT", "Source exceeds the current host limit", DiagnosticKind.SYNTAX)))
         val errors = mutableListOf<Diagnostic>()
@@ -78,17 +81,11 @@ object BasicCompiler {
         if (depth > 32) fail(span, "STATEMENT_RESOURCE_LIMIT", "Conditional nesting exceeds the current host limit")
         val text = document.slice(span)
         if (text.startsWith("INPUT")) {
-            val destinations = Regex("^INPUT[ \t]*((?:[A-Z]\\$?|\\$)(?:[ \t]*,[ \t]*(?:[A-Z]\\$?|\\$))*)$")
-                .matchEntire(text)?.groups?.get(1)
-                ?: fail(span, "INVALID_INPUT_TARGET", "INPUT requires a comma-separated list of variables")
-            Regex("[A-Z]\\$?|\\$").findAll(destinations.value).forEachIndexed { index, match ->
-                val target = match.value
-                val start = if (index == 0) span.start else span.start + destinations.range.first + match.range.first
-                val end = span.start + destinations.range.first + match.range.last + 1
-                val instruction = if (target.endsWith('$')) Instruction.InputString(StringVariableId(target))
-                    else Instruction.Input(VariableId(target))
-                output += document.span(start, end) to instruction
-            }
+            expandInput(document, span, text, output)
+            return
+        }
+        if (text.startsWith("PRINT")) {
+            expandPrint(document, span, text, output)
             return
         }
         if (!text.startsWith("IF")) { output += span to statement(document, span); return }
@@ -100,10 +97,12 @@ object BasicCompiler {
         val body = trimmed(document, header.endExclusive, span.endExclusive)
         val tail = document.slice(body)
         if (tail.isEmpty()) fail(body, "MISSING_IF_BODY", "IF requires a consequent")
-        // Old THEN accepts a numeric-leading expression or a standalone variable as an implicit GOTO.
-        // More complex variable-leading forms remain unsupported.
-        if (separator.second == "THEN" && (tail.first().isDigit() || tail.first() == '.' || Regex("[A-Z]").matches(tail))) {
-            output += body to Instruction.Jump(ExpressionParser(document, body).parse(), subroutine = false)
+        val bank = tail.startsWith('#')
+        val variableTarget = tail.first() in 'A'..'Z' && !tail.matches(Regex("^[A-Z](?:\\$)?[ \t]*=.*")) &&
+            listOf("GOTO", "GOSUB", "PRINT", "IF", "INPUT", "RETURN", "STOP", "END", "SET", "VAC", "MODE", "FOR", "NEXT", "DEFM").none(tail::startsWith)
+        if (separator.second == "THEN" && (bank || tail.first() in "0123456789.+-(" || variableTarget)) {
+            val target = if (bank) trimmed(document, body.start + 1, body.endExclusive) else body
+            output += body to Instruction.Jump(ExpressionParser(document, target).parse(), subroutine = false, bank = bank)
         } else expand(document, body, output, depth + 1)
     }
 
@@ -125,43 +124,21 @@ object BasicCompiler {
 
     private fun statement(document: SourceDocument, span: SourceSpan): Instruction {
         val text = document.slice(span)
-        Regex("^([A-Z]\\$|\\$)[ \\t]*=(.*)$").matchEntire(text)?.let { match ->
-            val expr = match.groups[2]!!
-            return Instruction.AssignString(StringVariableId(match.groupValues[1]), stringExpression(document,
-                document.span(span.start + expr.range.first, span.endExclusive)))
-        }
-        Regex("^([A-Z])[ \\t]*=(.*)$").matchEntire(text)?.let { match ->
-            val expr = match.groups[2]!!
-            return Instruction.AssignExpression(VariableId(match.groupValues[1]), ExpressionParser(document,
-                document.span(span.start + expr.range.first, span.endExclusive)).parse())
-        }
-        if (text.startsWith("PRINT")) {
-            val tail = text.substring(5)
-            val left = tail.indexOfFirst { !it.isWhitespace() }
-            if (left < 0) return Instruction.ClearDisplay
-            val continuous = tail.endsWith(';')
-            val stop = if (continuous) span.endExclusive - 1 else span.endExclusive
-            val valueSpan = trimmed(document, span.start + 5 + left, stop)
-            val values = mutableListOf<Instruction.PrintValue>()
-            val valueText = document.slice(valueSpan)
-            var start = 0
-            var position: Expression? = null
-            while (true) {
-                val separator = controlSeparator(valueText, start, listOf(";"))?.first
-                val item = trimmed(document, valueSpan.start + start, valueSpan.start + (separator ?: valueText.length))
-                val itemText = document.slice(item)
-                if (itemText.isEmpty()) fail(item, "MISSING_PRINT_VALUE", "PRINT requires a value")
-                if (itemText.startsWith("CSR")) {
-                    if (separator == null || position != null) fail(item, "CSR_SEPARATOR_REQUIRED", "PRINT CSR requires a semicolon and a value")
-                    position = ExpressionParser(document, trimmed(document, item.start + 3, item.endExclusive)).parse()
-                } else {
-                    values += printValue(document, item, continuous, position)
-                    position = null
-                }
-                if (separator == null) break
-                start = separator + 1
+        topLevelSeparator(text, 0, '=')?.let { equals ->
+            val target = trimmed(document, span.start, span.start + equals)
+            val value = trimmed(document, span.start + equals + 1, span.endExclusive)
+            variableTarget(document, target)?.let { (name, offset) ->
+                return if (name.endsWith('$')) Instruction.AssignString(StringVariableId(name), stringExpression(document, value), offset)
+                else Instruction.AssignExpression(VariableId(name), ExpressionParser(document, value).parse(), offset)
             }
-            return if (values.size == 1) values.single() else Instruction.PrintSequence(values, continuous)
+        }
+        if (text.startsWith("SET")) return Instruction.SetFormat(PbNumberFormat.parse(text.drop(3).trim())
+            ?: fail(span, "SET_ARGUMENT", "SET requires E0–E8, F0–F9, or N"))
+        if (text.startsWith("DEFM")) {
+            val argument = trimmed(document, span.start + 4, span.endExclusive)
+            return Instruction.DefineMemory(argument.takeIf { it.start != it.endExclusive }?.let {
+                ExpressionParser(document, it).parse()
+            })
         }
         if (text == "VAC") return Instruction.ClearVariables
         for ((keyword, subroutine) in listOf("GOTO" to false, "GOSUB" to true)) {
@@ -192,6 +169,125 @@ object BasicCompiler {
         if (text == "END") return Instruction.End
         if (text == "STOP") return Instruction.Stop
         fail(span, "UNSUPPORTED_STATEMENT", "Statement is not supported in the current BASIC subset")
+    }
+
+    private fun topLevelSeparator(text: String, start: Int, separator: Char): Int? {
+        var quoted = false
+        var depth = 0
+        for (index in start until text.length) {
+            val char = text[index]
+            if (char == '"') quoted = !quoted
+            if (quoted) continue
+            if (char == '(') depth++
+            if (char == ')') depth--
+            if (char == separator && depth == 0) return index
+        }
+        return null
+    }
+
+    private fun variableTarget(document: SourceDocument, span: SourceSpan): Pair<String, Expression?>? {
+        val match = Regex("^([A-Z]\\$?|\\$)(?:[ \t]*\\((.+)\\))?$").matchEntire(document.slice(span)) ?: return null
+        val name = match.groupValues[1]
+        val index = match.groups[2]
+        if (name == "$" && index != null) return null
+        val offset = index?.let {
+            ExpressionParser(document, trimmed(document, span.start + it.range.first, span.start + it.range.last + 1),
+                allowOmittedClose = false).parse()
+        }
+        return name to offset
+    }
+
+    private fun expandInput(document: SourceDocument, span: SourceSpan, text: String,
+                            output: MutableList<Pair<SourceSpan, Instruction>>) {
+        var start = 5
+        var prompt: LcdText? = null
+        var groupStart = 0
+        while (true) {
+            val comma = topLevelSeparator(text, start, ',')
+            val item = trimmed(document, span.start + start, span.start + (comma ?: text.length))
+            val source = document.slice(item)
+            if (source.startsWith('"')) {
+                if (prompt != null || comma == null) fail(item, "INVALID_INPUT_TARGET", "INPUT prompt requires a variable")
+                val literal = stringExpression(document, item) as? StringExpression.Literal
+                    ?: fail(item, "INVALID_INPUT_PROMPT", "INPUT prompt must be a quoted string")
+                prompt = literal.value
+            } else {
+                val (name, offset) = variableTarget(document, item)
+                    ?: fail(item, "INVALID_INPUT_TARGET", "INPUT requires a variable")
+                val instruction = if (name.endsWith('$')) Instruction.InputString(StringVariableId(name), prompt, offset)
+                    else Instruction.Input(VariableId(name), prompt, offset)
+                output += document.span(span.start + groupStart, item.endExclusive) to instruction
+                groupStart = (comma ?: text.length) + 1
+                prompt = null
+            }
+            if (comma == null) break
+            start = comma + 1
+        }
+    }
+
+    private fun expandPrint(document: SourceDocument, span: SourceSpan, text: String,
+                            output: MutableList<Pair<SourceSpan, Instruction>>) {
+        if (text.drop(5).isBlank()) {
+            output += span to Instruction.ClearDisplay
+            return
+        }
+        var start = 5
+        var groupStart = 0
+        var position: Expression? = null
+        val values = mutableListOf<Instruction.PrintValue>()
+
+        fun emit(end: Int, separator: Char?) {
+            val continuous = separator == ';'
+            val instruction = if (values.size == 1 && separator != ',') {
+                when (val value = values.single()) {
+                    is Instruction.PrintString -> value.copy(continuous = continuous)
+                    is Instruction.PrintExpression -> value.copy(continuous = continuous)
+                }
+            } else Instruction.PrintSequence(values.toList(), continuous, clearOnResume = separator == ',')
+            output += document.span(span.start + groupStart, span.start + end) to instruction
+            values.clear()
+            groupStart = end
+        }
+
+        var quoted = false
+        var depth = 0
+        for (index in 5..text.length) {
+            val char = text.getOrNull(index)
+            if (char == '"') quoted = !quoted
+            if (quoted) continue
+            if (char == '(') depth++
+            if (char == ')' && depth > 0) depth--
+            if (char != null && char != ';' && (char != ',' || depth != 0)) continue
+
+            val item = trimmed(document, span.start + start, span.start + index)
+            val itemText = document.slice(item)
+            if (itemText.isEmpty()) fail(item, "MISSING_PRINT_VALUE", "PRINT requires a value")
+            if (itemText.startsWith("CSR")) {
+                if (position != null) fail(item, "CSR_SEPARATOR_REQUIRED", "PRINT CSR requires a value")
+                val column = ExpressionParser(document, trimmed(document, item.start + 3, item.endExclusive)).parse()
+                if (char == ';' && index < text.lastIndex) {
+                    // Publish positioned output before evaluating the next position expression.
+                    if (values.any { it.position != null }) emit(item.start - span.start, ';')
+                    position = column
+                }
+                else {
+                    val blank = StringExpression.Literal(LcdText.plain(""), item)
+                    values += Instruction.PrintString(blank, position = column)
+                    if (char == ',') {
+                        output += item to Instruction.ClearDisplay
+                    }
+                }
+            } else {
+                values += printValue(document, item, false, position)
+                position = null
+            }
+            if (char == null || char == ',' || index == text.lastIndex) {
+                emit(index + if (char == null) 0 else 1, char)
+            }
+            start = index + 1
+            depth = 0
+            if (start == text.length) break
+        }
     }
 
     private fun printValue(document: SourceDocument, span: SourceSpan, continuous: Boolean, position: Expression?): Instruction.PrintValue {
@@ -295,7 +391,7 @@ private class ExpressionParser(val document: SourceDocument, val range: SourceSp
         if (at != tokens.size) fail(span(tokens[at]), "UNEXPECTED_TOKEN", "Unexpected output token")
         return instruction
     }
-    private fun startsString(): Boolean = peek()?.let { it.startsWith('"') || it == "$" ||
+    private fun startsString(offset: Int = 0): Boolean = tokens.getOrNull(at + offset)?.text?.let { it.startsWith('"') || it == "$" ||
         Regex("[A-Z]\\$").matches(it) || it == "MID" || it == "MID$" || it == "STR$" || it == "KEY$" } == true
     private fun stringComparison(left: StringExpression): Expression {
         val operator = tokens.getOrNull(at)
@@ -303,7 +399,7 @@ private class ExpressionParser(val document: SourceDocument, val range: SourceSp
         val kind = comparisons[operator.text]
             ?: fail(span(operator), "STRING_COMPARISON_REQUIRED", "A numeric condition requires an explicit string comparison")
         at++
-        if (!startsString()) fail(span(operator), "MIXED_COMPARISON_TYPES", "Both operands of a string comparison must be strings")
+        if (!startsString() && peek() != "KEY") fail(span(operator), "MIXED_COMPARISON_TYPES", "Both operands of a string comparison must be strings")
         val right = stringSum()
         return Expression.StringComparison(kind, left, right, span(operator), document.span(left.span.start, right.span.endExclusive))
     }
@@ -377,7 +473,7 @@ private class ExpressionParser(val document: SourceDocument, val range: SourceSp
         // Legacy LEN/VAL accept a single literal, or a variable-leading string expression.
         val first = peek() ?: fail(span(token), "MISSING_STRING_VALUE", "$name requires a string argument")
         val argument = when {
-            first.startsWith('"') -> stringAtom()
+            name == "LEN" && first.startsWith('"') -> stringAtom()
             first == "$" || Regex("[A-Z]\\$").matches(first) -> stringSum()
             else -> fail(tokens.getOrNull(at)?.let(::span) ?: span(token), "${name}_STRING_ARGUMENT", "$name requires a literal or variable-leading string expression")
         }
@@ -389,7 +485,9 @@ private class ExpressionParser(val document: SourceDocument, val range: SourceSp
     }
     private fun peek() = tokens.getOrNull(at)?.text
     private fun comparison(): Expression {
-        if (startsString()) return stringComparison(stringSum())
+        if (startsString() || (peek() == "KEY" && comparisons.containsKey(tokens.getOrNull(at + 1)?.text) && startsString(2))) {
+            return stringComparison(stringSum())
+        }
         val left = sum()
         val operator = tokens.getOrNull(at) ?: return left
         val kind = comparisons[operator.text] ?: return left
@@ -485,7 +583,18 @@ private class ExpressionParser(val document: SourceDocument, val range: SourceSp
                     val argument = atom(allowSign = function !in setOf(NumericFunction.SQR, NumericFunction.LOG, NumericFunction.LN))
                     Expression.Function(function, argument, span(token), document.span(range.start + token.start, argument.span.endExclusive))
                 }
-                token.text.length == 1 && token.text[0] in 'A'..'Z' -> Expression.Variable(VariableId(token.text), span(token))
+                token.text.length == 1 && token.text[0] in 'A'..'Z' -> {
+                    val variable = VariableId(token.text)
+                    if (peek() != "(") Expression.Variable(variable, span(token))
+                    else {
+                        at++
+                        val offset = sum()
+                        val close = tokens.getOrNull(at)
+                        if (close?.text != ")") fail(offset.span, "MISSING_CLOSE_PAREN", "Close the variable index with a parenthesis")
+                        at++
+                        Expression.Variable(variable, document.span(range.start + token.start, range.start + close.end), offset)
+                    }
+                }
                 token.text.first().isDigit() || token.text.startsWith('.') -> {
                     val normalized = token.text.replace("\\EX", "E+").replace("\\EM", "E-")
                     Expression.Number(DecimalValue.parse(normalized) ?: fail(span(token), "INVALID_NUMBER", "Invalid numeric literal"), span(token))

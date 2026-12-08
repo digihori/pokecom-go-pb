@@ -1,0 +1,371 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0000000000000000000000A1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A0 /* Assets.xcassets */; };
+		00000000000000000000000C /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* AppDelegate.swift */; };
+		00000000000000000000000D /* PlayerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000004 /* PlayerViewController.swift */; };
+		00000000000000000000000E /* PlayerPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005 /* PlayerPanel.swift */; };
+		00000000000000000000000F /* pb100-skin.png in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000006 /* pb100-skin.png */; };
+		000000000000000000000010 /* fx700p-skin.png in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000007 /* fx700p-skin.png */; };
+		000000000000000000000011 /* fx700p-f-skin.png in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000008 /* fx700p-f-skin.png */; };
+		000000000000000000000012 /* first-edition.bas in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000009 /* first-edition.bas */; };
+		000000000000000000000065 /* PlayerFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000064 /* PlayerFlowTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		00000000000000000000006B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000002;
+			remoteInfo = "Pokecom PB Player";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0000000000000000000000A0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		000000000000000000000003 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		000000000000000000000004 /* PlayerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerViewController.swift; sourceTree = "<group>"; };
+		000000000000000000000005 /* PlayerPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerPanel.swift; sourceTree = "<group>"; };
+		000000000000000000000006 /* pb100-skin.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "pb100-skin.png"; path = "../player-android/src/main/assets/skins/pb100/pb100-skin.png"; sourceTree = SOURCE_ROOT; };
+		000000000000000000000007 /* fx700p-skin.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "fx700p-skin.png"; path = "../player-android/src/main/assets/skins/pb100/fx700p-skin.png"; sourceTree = SOURCE_ROOT; };
+		000000000000000000000008 /* fx700p-f-skin.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "fx700p-f-skin.png"; path = "../player-android/src/main/assets/skins/pb100/fx700p-f-skin.png"; sourceTree = SOURCE_ROOT; };
+		000000000000000000000009 /* first-edition.bas */ = {isa = PBXFileReference; lastKnownFileType = text; name = "first-edition.bas"; path = "../examples/first-edition.bas"; sourceTree = SOURCE_ROOT; };
+		00000000000000000000000A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		00000000000000000000000B /* Pokecom PB Player.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = "Pokecom PB Player.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000064 /* PlayerFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerFlowTests.swift; sourceTree = "<group>"; };
+		000000000000000000000067 /* PlayerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = PlayerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		000000000000000000000019 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		000000000000000000000013 /* Player */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000003 /* AppDelegate.swift */,
+				000000000000000000000004 /* PlayerViewController.swift */,
+				000000000000000000000005 /* PlayerPanel.swift */,
+				00000000000000000000000A /* Info.plist */,
+				0000000000000000000000A0 /* Assets.xcassets */,
+			);
+			path = Player;
+			sourceTree = "<group>";
+		};
+		000000000000000000000014 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000006 /* pb100-skin.png */,
+				000000000000000000000007 /* fx700p-skin.png */,
+				000000000000000000000008 /* fx700p-f-skin.png */,
+				000000000000000000000009 /* first-edition.bas */,
+			);
+			name = Resources;
+			sourceTree = "<group>";
+		};
+		000000000000000000000015 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000067 /* PlayerUITests.xctest */,
+				00000000000000000000000B /* Pokecom PB Player.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		000000000000000000000016 = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000066 /* PlayerUITests */,
+				000000000000000000000013 /* Player */,
+				000000000000000000000014 /* Resources */,
+				000000000000000000000015 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		000000000000000000000066 /* PlayerUITests */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000064 /* PlayerFlowTests.swift */,
+			);
+			path = PlayerUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		000000000000000000000002 /* Pokecom PB Player */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 00000000000000000000001C /* Build configuration list for PBXNativeTarget "Pokecom PB Player" */;
+			buildPhases = (
+				00000000000000000000001A /* Build BASIC engine */,
+				000000000000000000000017 /* Sources */,
+				000000000000000000000019 /* Frameworks */,
+				000000000000000000000018 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Pokecom PB Player";
+			productName = "Pokecom PB Player";
+			productReference = 00000000000000000000000B /* Pokecom PB Player.app */;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000069 /* PlayerUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 00000000000000000000006C /* Build configuration list for PBXNativeTarget "PlayerUITests" */;
+			buildPhases = (
+				000000000000000000000068 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				00000000000000000000006A /* PBXTargetDependency */,
+			);
+			name = PlayerUITests;
+			productName = PlayerUITests;
+			productReference = 000000000000000000000067 /* PlayerUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		000000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastUpgradeCheck = 2720;
+			};
+			buildConfigurationList = 00000000000000000000001B /* Build configuration list for PBXProject "PokecomPBPlayer" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ja;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				ja,
+				en,
+				Base,
+			);
+			mainGroup = 000000000000000000000016;
+			productRefGroup = 000000000000000000000015 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				000000000000000000000002 /* Pokecom PB Player */,
+				000000000000000000000069 /* PlayerUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		000000000000000000000018 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000000000000000000F /* pb100-skin.png in Resources */,
+				000000000000000000000010 /* fx700p-skin.png in Resources */,
+				000000000000000000000011 /* fx700p-f-skin.png in Resources */,
+				000000000000000000000012 /* first-edition.bas in Resources */,
+				0000000000000000000000A1 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		00000000000000000000001A /* Build BASIC engine */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Build BASIC engine";
+			outputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/PBPlayerCore.framework/PBPlayerCore",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$PROJECT_DIR/build-framework.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		000000000000000000000017 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000000000000000000C /* AppDelegate.swift in Sources */,
+				00000000000000000000000D /* PlayerViewController.swift in Sources */,
+				00000000000000000000000E /* PlayerPanel.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000068 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000065 /* PlayerFlowTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		00000000000000000000006A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000002 /* Pokecom PB Player */;
+			targetProxy = 00000000000000000000006B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		00000000000000000000001D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+			};
+			name = Debug;
+		};
+		00000000000000000000001E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = MZ6PNL5Y7C;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(BUILT_PRODUCTS_DIR)",
+				);
+				INFOPLIST_FILE = Player/Info.plist;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				MARKETING_VERSION = 0.0.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					PBPlayerCore,
+					"-lc++",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.digihori.pb.player.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		00000000000000000000001F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+			};
+			name = Release;
+		};
+		000000000000000000000020 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = MZ6PNL5Y7C;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(BUILT_PRODUCTS_DIR)",
+				);
+				INFOPLIST_FILE = Player/Info.plist;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				MARKETING_VERSION = 0.0.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					PBPlayerCore,
+					"-lc++",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.digihori.pb.player.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		00000000000000000000006D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = org.digihori.pb.player.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = "Pokecom PB Player";
+			};
+			name = Debug;
+		};
+		00000000000000000000006E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = org.digihori.pb.player.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = "Pokecom PB Player";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		00000000000000000000001B /* Build configuration list for PBXProject "PokecomPBPlayer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000001D /* Debug */,
+				00000000000000000000001F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000000000000000001C /* Build configuration list for PBXNativeTarget "Pokecom PB Player" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000001E /* Debug */,
+				000000000000000000000020 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000000000000000006C /* Build configuration list for PBXNativeTarget "PlayerUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000006D /* Debug */,
+				00000000000000000000006E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 000000000000000000000001 /* Project object */;
+}

@@ -20,8 +20,9 @@ class AtelierFlowTest {
         advanceTimeBy(100); runCurrent()
         assertEquals(SessionStatus.COMPLETED, session.state.value.status)
         assertEquals("2.50", session.state.value.variables[VariableId("B")]?.text)
-        assertEquals(PbCharacter.Text('2'), session.state.value.lcd[0])
-        assertEquals(PbCharacter.Text(' '), session.state.value.lcd[3])
+        assertEquals(PbCharacter.Text(' '), session.state.value.lcd[0])
+        assertEquals(PbCharacter.Text('2'), session.state.value.lcd[1])
+        assertEquals(PbCharacter.Text(' '), session.state.value.lcd[4])
         assertEquals("2.5", session.state.value.numberOutput?.readable)
         session.close()
     }

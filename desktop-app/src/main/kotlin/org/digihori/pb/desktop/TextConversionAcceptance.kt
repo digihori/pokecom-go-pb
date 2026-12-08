@@ -10,7 +10,7 @@ internal suspend fun checkTextConversions(session:ExecutionSession,workspace:Sou
     val directory=Files.createTempDirectory("PB 文字数値変換 ")
     try{
         val path=directory.resolve("文字数値変換.bas")
-        val source="10 INPUT$\r\n20 A=VAL($):B=VAL(\"-12.34\"):C=VAL(\"+12.34\")\r\n30 D$=STR$(1.2500):E$=STR$(1E-7\r\n40 PRINTSTR$(A):PRINTA\r\n50 END\r\n"
+        val source="10 INPUT$\r\n20 A=VAL($):B$=\"-12.34\":B=VAL(B$):C$=\"+12.34\":C=VAL(C$)\r\n30 D$=STR$(1.2500):E$=STR$(1E-7\r\n40 PRINTSTR$(A):PRINTA\r\n50 END\r\n"
         Files.writeString(path,source);check(workspace.open(path).accepted)
         session.submit(SessionCommand.SetInstructionDelay(10000));session.submit(SessionCommand.Start);session.submit(SessionCommand.Pause)
         session.submit(SessionCommand.Step);val request=session.state.value.input!!
@@ -32,7 +32,7 @@ internal suspend fun checkTextConversions(session:ExecutionSession,workspace:Sou
         val continuous=withTimeout(10000){session.state.first{it.status==SessionStatus.COMPLETED}}
         check(continuous.variables.entries()==stepped.variables.entries())
         val copy=directory.resolve("原文保存.bas");check(workspace.saveCopy(copy).accepted);check(Files.readString(copy)==source)
-        for((statement,code) in listOf("A=VAL(\"12PB\")" to "VAL_FORMAT","A$=STR$(12345678)" to "STRING_CAPACITY")){
+        for((statement,code) in listOf("A=VAL($)" to "VAL_FORMAT","A$=STR$(12345678)" to "STRING_CAPACITY")){
             Files.writeString(path,"10 A=7:$statement:END\n");check(workspace.reload().accepted);session.submit(SessionCommand.Start)
             val failed=withTimeout(10000){session.state.first{it.status==SessionStatus.FAILED}}
             check(failed.diagnostic!!.code==code);check(failed.variables[VariableId("A")]!!.text=="7")

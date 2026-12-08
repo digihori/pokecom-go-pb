@@ -2,6 +2,26 @@ package org.digihori.pb.core
 
 import kotlin.math.absoluteValue
 
+sealed interface PbNumberFormat {
+    data object Normal : PbNumberFormat
+    data class Exponential(val digits: Int) : PbNumberFormat
+    data class Fixed(val places: Int) : PbNumberFormat
+
+    companion object {
+        fun parse(argument: String): PbNumberFormat? {
+            val value = argument.uppercase().filterNot(Char::isWhitespace)
+            if (value == "N") return Normal
+            if (value.length != 2) return null
+            val digit = value[1].digitToIntOrNull() ?: return null
+            return when (value[0]) {
+                'E' -> if (digit <= 8) Exponential(digit) else null
+                'F' -> Fixed(digit)
+                else -> null
+            }
+        }
+    }
+}
+
 enum class NumberNotation { NORMAL, SCIENTIFIC, RANGE_MARKER, UNRESOLVED_CARRY }
 data class FormattedNumber(val value: DecimalValue, val range: NumberRange, val notation: NumberNotation,
     val text: LcdText, val readable: String, val rounded: Boolean, val policyId: String)
@@ -44,6 +64,43 @@ class DevelopmentNumberFormatter(private val rounding: DecimalRounding = Decimal
         }
         return (if (parts.negative) "-" else "") + magnitude
     }
+    fun format(value: DecimalValue, mode: PbNumberFormat, program: Boolean = false): FormattedNumber {
+        if (mode == PbNumberFormat.Normal) return format(value)
+        val range = ManualNumberRange.classify(value)
+        if (range == NumberRange.BELOW_MINIMUM || range == NumberRange.ABOVE_MAXIMUM) return format(value)
+        val number = NumericDecimal.parse(value)
+        val negative = number.significand < com.ionspin.kotlin.bignum.integer.BigInteger.ZERO
+        return when (mode) {
+            PbNumberFormat.Normal -> format(value)
+            is PbNumberFormat.Fixed -> {
+                val rounded = DecimalPositionRound.apply(value, DecimalValue.parse((-(mode.places + 1)).toString())!!)
+                val result = NumericDecimal.parse(rounded)
+                val parts = Parts(result.significand < com.ionspin.kotlin.bignum.integer.BigInteger.ZERO,
+                    result.significand.abs().toString().trimEnd('0').ifEmpty { "0" }, result.exponent.toInt())
+                val plain = plain(parts)
+                val readable = if (mode.places == 0) plain.substringBefore('.') else
+                    plain.substringBefore('.') + "." + plain.substringAfter('.', "").padEnd(mode.places, '0')
+                FormattedNumber(value, range, NumberNotation.NORMAL, LcdText.plain(readable), readable,
+                    number.compareTo(result) != 0, policyId)
+            }
+            is PbNumberFormat.Exponential -> {
+                val digits = if (mode.digits == 0) { if (program) 10 else 8 } else mode.digits
+                val original = Parts(negative, number.significand.abs().toString().trimEnd('0').ifEmpty { "0" },
+                    if (range == NumberRange.ZERO) 0 else number.exponent.toInt())
+                val parts = round(original, digits)
+                if (parts.exponent.absoluteValue > 99) return format(value)
+                val padded = parts.digits.padEnd(digits, '0')
+                val mantissa = (if (parts.negative) "-" else "") + padded.take(1) +
+                    if (digits > 1) "." + padded.drop(1) else ""
+                val exponent = parts.exponent.absoluteValue.toString().padStart(2, '0')
+                val symbol = if (parts.exponent < 0) PbSymbol.NEGATIVE_EXPONENT else PbSymbol.POSITIVE_EXPONENT
+                val text = LcdText(mantissa.map { PbCharacter.Text(it) } + PbCharacter.Special(symbol) + exponent.map { PbCharacter.Text(it) })
+                FormattedNumber(value, range, NumberNotation.SCIENTIFIC, text,
+                    mantissa + (if (parts.exponent < 0) "E-" else "E+") + exponent, parts != original, policyId)
+            }
+        }
+    }
+
     override fun format(value: DecimalValue): FormattedNumber {
         val range = ManualNumberRange.classify(value)
         fun marker(text: String, notation: NumberNotation) = FormattedNumber(value, range, notation, LcdText.plain(text), text, false, policyId)

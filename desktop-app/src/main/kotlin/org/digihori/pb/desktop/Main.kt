@@ -14,6 +14,7 @@ import java.nio.file.Paths
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyShortcut
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.*
 import kotlinx.coroutines.*
@@ -68,7 +69,7 @@ private fun showAtelierWindows(
     val panelCheck = "--panel-check" in args
     val checking = "--source-check" in args || "--foundation-check" in args
     val console = remember {
-        PbConsole(session, scope) { areas ->
+        PbConsole(session, scope, if (panelCheck || checking) PbMemorySize.Standard else settings.loadMemorySize()) { areas ->
             checking || panelCheck || withContext(Dispatchers.IO) { settings.saveProgramAreas(areas) }
         }
     }
@@ -84,6 +85,16 @@ private fun showAtelierWindows(
         fxSkin = enabled
         skinSaveError = !settings.saveFxSkin(enabled)
     }
+    var memoryError by remember { mutableStateOf<String?>(null) }
+    fun selectMemory(size: PbMemorySize) {
+        scope.launch {
+            if (!console.changeMemorySize(size)) {
+                memoryError = "使用中のメモリが${size.steps}ステップに収まりません。"
+            } else if (!settings.saveMemorySize(size)) {
+                memoryError = "メモリ設定を保存できませんでした。"
+            }
+        }
+    }
     val autoOpenDebugger = !checking && "--close-check" !in args
     LaunchedEffect(run.runId) {
         if (autoOpenDebugger && run.runId > 0) inspectorOpen = true
@@ -92,8 +103,8 @@ private fun showAtelierWindows(
         if (autoOpenDebugger && panel.compileFailure != null) inspectorOpen = true
     }
     LaunchedEffect(Unit) {
-        val delayMillis = withContext(Dispatchers.IO) { settings.loadInstructionDelay() }
-        session.submit(SessionCommand.SetInstructionDelay(delayMillis))
+        val speed = withContext(Dispatchers.IO) { settings.loadPbSpeed() }
+        session.submit(SessionCommand.SetPbSpeed(speed))
         if (checking) workspace.loadSample()
         else if (!panelCheck && "--close-check" !in args) console.restoreAreas(withContext(Dispatchers.IO) { settings.loadProgramAreas() })
     }
@@ -111,7 +122,7 @@ private fun showAtelierWindows(
         windowBounds.latest = AtelierWindowBounds.from(bounds)
         return true
     }
-    Window(title = "Pokecom PB Atelier", state = mainState, onCloseRequest = {
+    Window(title = "Pokecom PB Atelier", icon = painterResource("atelier-icon.png"), state = mainState, onCloseRequest = {
         main?.let(::captureMainBounds)
         exitApplication()
     }) {
@@ -200,9 +211,22 @@ private fun showAtelierWindows(
                 Item("1命令", enabled = running && snapshot.paused && snapshot.foreground &&
                     snapshot.input == null && !snapshot.waitingForOutput && !snapshot.waitingForPrintConfirmation, onClick = { execute(SessionCommand.Step) })
             }
+            Menu("実行速度") {
+                for (speed in PbExecutionTiming.speedOptions) {
+                    RadioButtonItem("PB-100相当 $speed%", selected = snapshot.pbSpeedPercent == speed, onClick = {
+                        scope.launch { settings.applyPbSpeed(session, speed) }
+                    })
+                }
+            }
             Menu("表示") {
                 RadioButtonItem("PB-100 スキン", selected = !fxSkin, onClick = { selectSkin(false) })
                 RadioButtonItem("FX-700P スキン", selected = fxSkin, onClick = { selectSkin(true) })
+            }
+            Menu("メモリ") {
+                RadioButtonItem("標準（544ステップ）", selected = panel.memorySize == PbMemorySize.Standard,
+                    enabled = !running && !files.busy, onClick = { selectMemory(PbMemorySize.Standard) })
+                RadioButtonItem("拡張（1568ステップ）", selected = panel.memorySize == PbMemorySize.Expanded,
+                    enabled = !running && !files.busy, onClick = { selectMemory(PbMemorySize.Expanded) })
             }
             Menu("ウィンドウ") {
                 Item("デバッグ情報を表示", onClick = {
@@ -246,10 +270,14 @@ private fun showAtelierWindows(
                 AlertDialog(
                     onDismissRequest = { keyboardHelpOpen = false },
                     title = { Text("PCキーボード操作") },
-                    text = { Text("F2  MODE\nF4  SHIFT\nEnter  EXE\nEsc  STOP\n矢印キー  カーソル移動\nBackspace／Delete  DEL\nF6  ANS\nF7  指数\nF8  AC") },
+                    text = { Text("F2  MODE\nF4  SHIFT\nEnter  EXE\nEsc  STOP\n矢印キー  カーソル移動\nBackspace  左の文字を削除\nDelete  DEL\nF6  ANS\nF7  指数\nF8  AC") },
                     confirmButton = { TextButton(onClick = { keyboardHelpOpen = false }) { Text("閉じる") } },
                 )
             }
+        }
+        memoryError?.let { message ->
+            AlertDialog(onDismissRequest = { memoryError = null }, text = { Text(message) },
+                confirmButton = { TextButton(onClick = { memoryError = null }) { Text("閉じる") } })
         }
         if (skinSaveError) {
             AlertDialog(onDismissRequest = { skinSaveError = false },
@@ -293,7 +321,7 @@ private fun showAtelierWindows(
             inspector = window
             onDispose { inspector = null }
         }
-        if (inspectorOpen) InspectorView(session, workspace, settings, scope, panel.compileFailure)
+        if (inspectorOpen) InspectorView(session, workspace, panel.compileFailure)
     }
     if ("--window-check" in args) LaunchedEffect(Unit) {
         val store = checkNotNull(windowBounds)
@@ -344,7 +372,7 @@ private fun showAtelierWindows(
     if ("--source-check" in args) LaunchedEffect(Unit) {
         var success = false
         try {
-            val startupDelay = withTimeout(10000) { session.state.first { it.status == SessionStatus.READY } }.instructionDelayMillis
+            val startupSpeed = withTimeout(10000) { session.state.first { it.status == SessionStatus.READY } }.pbSpeedPercent
             withTimeout(10000) { while (main?.isVisible != true) delay(20) }
             checkSourceFlow(session, workspace) {
                 inspectorOpen = true
@@ -419,7 +447,7 @@ private fun showAtelierWindows(
             val runtime = System.getProperty("java.home").replace("\\", "\\\\").replace("\"", "\\\"")
             checkFocusRelease(checkNotNull(main), checkNotNull(inspector), session)
             val bundledPhysicalAvailable = checkKeyboardBridge(checkNotNull(main), checkNotNull(inspector))
-            println("PB_SOURCE_CHECK {\"passed\":true,\"startupInstructionDelayMillis\":$startupDelay,\"desktopCapacityEstimatedSteps\":$desktopCapacityEstimate,\"windowCycles\":5,\"subroutineWindowCycles\":5,\"controlFlowChecked\":true,\"forLoopsChecked\":true,\"numberDisplayChecked\":true,\"basicMathChecked\":true,\"transcendentalsChecked\":true,\"trigonometryChecked\":true,\"roundRandomChecked\":true,\"stringsChecked\":true,\"stringInputChecked\":true,\"stringFunctionsChecked\":true,\"stringComparisonChecked\":true,\"textConversionsChecked\":true,\"keysChecked\":true,\"keyboardBridgeChecked\":true,\"focusReleaseChecked\":true,\"bundledPhysicalAvailable\":$bundledPhysicalAvailable,\"keyWindowCycles\":5,\"textConversionWindowCycles\":5,\"stringComparisonWindowCycles\":5,\"stringFunctionWindowCycles\":5,\"stringInputWindowCycles\":5,\"stringWindowCycles\":5,\"randomWindowCycles\":5,\"angleWindowCycles\":5,\"forWindowCycles\":5,\"decimalResult\":\"4.6\",\"reloadedResult\":\"5.2\",\"frozenSource\":true,\"externalEditProtected\":true,\"javaHome\":\"$runtime\"}")
+            println("PB_SOURCE_CHECK {\"passed\":true,\"startupPbSpeedPercent\":$startupSpeed,\"desktopCapacityEstimatedSteps\":$desktopCapacityEstimate,\"windowCycles\":5,\"subroutineWindowCycles\":5,\"controlFlowChecked\":true,\"forLoopsChecked\":true,\"numberDisplayChecked\":true,\"basicMathChecked\":true,\"transcendentalsChecked\":true,\"trigonometryChecked\":true,\"roundRandomChecked\":true,\"stringsChecked\":true,\"stringInputChecked\":true,\"stringFunctionsChecked\":true,\"stringComparisonChecked\":true,\"textConversionsChecked\":true,\"keysChecked\":true,\"keyboardBridgeChecked\":true,\"focusReleaseChecked\":true,\"bundledPhysicalAvailable\":$bundledPhysicalAvailable,\"keyWindowCycles\":5,\"textConversionWindowCycles\":5,\"stringComparisonWindowCycles\":5,\"stringFunctionWindowCycles\":5,\"stringInputWindowCycles\":5,\"stringWindowCycles\":5,\"randomWindowCycles\":5,\"angleWindowCycles\":5,\"forWindowCycles\":5,\"decimalResult\":\"4.6\",\"reloadedResult\":\"5.2\",\"frozenSource\":true,\"externalEditProtected\":true,\"javaHome\":\"$runtime\"}")
             success = true
         } catch (failure: Throwable) {
             failure.printStackTrace()

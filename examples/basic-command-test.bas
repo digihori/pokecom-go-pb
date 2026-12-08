@@ -66,8 +66,8 @@
 40 IF B$<>A$ THEN GOTO #9
 50 IF VAL(C$)<>123 THEN GOTO #9
 60 D$=STR$(VAL(C$)):IF D$<>"123" THEN GOTO #9
-70 PRINT "TEXT";
-80 PRINT "TEXT OK":RETURN
+70 PRINT "TEXT ";
+80 PRINT "OK":RETURN
 
 [P4]
 # Numeric and string INPUT, numeric PRINT, and STOP/resume.

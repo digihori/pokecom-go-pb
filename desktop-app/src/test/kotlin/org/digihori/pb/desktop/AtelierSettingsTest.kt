@@ -2,57 +2,58 @@ package org.digihori.pb.desktop
 
 import java.awt.Rectangle
 import java.nio.file.Files
-import org.digihori.pb.session.InstructionTiming
+import org.digihori.pb.session.PbExecutionTiming
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AtelierSettingsTest {
-    @Test fun savedDelaySurvivesReopeningAndInvalidFilesUseTheDefault() {
+    @Test fun savedSpeedSurvivesReopeningAndLegacyFixedDelayUsesTheDefault() {
         val directory = Files.createTempDirectory("pb-settings")
         try {
             val path = directory.resolve("preferences/settings.properties")
             val settings = AtelierSettings(path)
-            assertEquals(InstructionTiming.DEFAULT_MILLIS, settings.loadInstructionDelay())
-            assertTrue(settings.saveInstructionDelay(1234))
-            assertEquals(1234L, AtelierSettings(path).loadInstructionDelay())
-            assertTrue(settings.saveInstructionDelay(1))
-            assertEquals(1L, AtelierSettings(path).loadInstructionDelay())
-            Files.writeString(path, "instructionDelayMillis=10001\n")
-            assertEquals(InstructionTiming.DEFAULT_MILLIS, settings.loadInstructionDelay())
-            Files.writeString(path, "instructionDelayMillis=unknown\n")
-            assertEquals(InstructionTiming.DEFAULT_MILLIS, settings.loadInstructionDelay())
+            assertEquals(PbExecutionTiming.NORMAL_PERCENT, settings.loadPbSpeed())
+            Files.createDirectories(path.parent)
+            Files.writeString(path, "instructionDelayMillis=8\n")
+            assertEquals(PbExecutionTiming.NORMAL_PERCENT, settings.loadPbSpeed())
+            assertTrue(settings.savePbSpeed(110))
+            assertEquals(110, AtelierSettings(path).loadPbSpeed())
+            for (invalid in listOf("0", "777", "unknown")) {
+                Files.writeString(path.resolveSibling("pb-speed"), invalid)
+                assertEquals(PbExecutionTiming.NORMAL_PERCENT, settings.loadPbSpeed())
+            }
         } finally { directory.toFile().deleteRecursively() }
     }
-    @Test fun windowBoundsSurviveReopeningWithoutOverwritingInstructionDelay() {
+    @Test fun windowBoundsSurviveReopeningWithoutOverwritingPbSpeed() {
         val directory = Files.createTempDirectory("pb-window")
         try {
             val settings = AtelierSettings(directory.resolve("settings.properties"))
             assertNull(settings.loadWindowBounds())
-            assertTrue(settings.saveInstructionDelay(456))
+            assertTrue(settings.savePbSpeed(120))
             val stored = AtelierWindowBounds(-1260, 80, 960, 510)
             assertTrue(settings.saveWindowBounds(stored))
             val reopened = AtelierSettings(directory.resolve("settings.properties"))
             assertEquals(stored, reopened.loadWindowBounds())
-            assertEquals(456L, reopened.loadInstructionDelay())
+            assertEquals(120, reopened.loadPbSpeed())
             Files.writeString(directory.resolve("window.properties"), "x=20\ny=20\nwidth=0\nheight=400")
             assertNull(reopened.loadWindowBounds())
         } finally { directory.toFile().deleteRecursively() }
     }
 
-    @Test fun skinSelectionSurvivesReopeningAlongsideInstructionDelay() {
+    @Test fun skinSelectionSurvivesReopeningAlongsidePbSpeed() {
         val directory = Files.createTempDirectory("pb-skin")
         try {
             val path = directory.resolve("settings.properties")
             val settings = AtelierSettings(path)
             assertEquals(false, settings.loadFxSkin())
             assertTrue(settings.saveFxSkin(true))
-            assertTrue(settings.saveInstructionDelay(456))
+            assertTrue(settings.savePbSpeed(120))
             assertTrue(AtelierSettings(path).loadFxSkin())
             assertTrue(settings.saveFxSkin(false))
             assertEquals(false, AtelierSettings(path).loadFxSkin())
-            assertEquals(456L, AtelierSettings(path).loadInstructionDelay())
+            assertEquals(120, AtelierSettings(path).loadPbSpeed())
         } finally { directory.toFile().deleteRecursively() }
     }
 
