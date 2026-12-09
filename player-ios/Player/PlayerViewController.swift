@@ -1,6 +1,11 @@
+@preconcurrency import AVFoundation
 import PBPlayerCore
 import UIKit
 import UniformTypeIdentifiers
+
+func playerText(_ japanese: String, _ english: String) -> String {
+    Bundle.main.preferredLocalizations.first?.hasPrefix("ja") == true ? japanese : english
+}
 
 final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
     private let player = PlayerController(
@@ -9,8 +14,8 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
     private lazy var panel = PlayerPanel(engine: player)
     private let menu = UIButton(type: .system)
     private var display: PlayerDisplay?
-    private var inputAlert: UIAlertController?
     private var loading = false
+    private var exportDirectory: URL?
 
     deinit { player.close() }
 
@@ -22,7 +27,7 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
         view.backgroundColor = .white
         view.addSubview(panel)
         menu.setImage(UIImage(systemName: "ellipsis"), for: .normal)
-        menu.accessibilityLabel = "メニュー"
+        menu.accessibilityLabel = playerText("メニュー", "Menu")
         menu.tintColor = .black
         menu.backgroundColor = UIColor.white.withAlphaComponent(0.75)
         menu.layer.cornerRadius = 22
@@ -44,9 +49,10 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
 
     private func panelLayoutArea() -> CGRect {
         let safe = view.safeAreaLayoutGuide.layoutFrame
-        guard traitCollection.userInterfaceIdiom == .phone,
-              let orientation = view.window?.windowScene?.effectiveGeometry.interfaceOrientation, orientation.isLandscape else { return safe }
         let bounds = view.bounds
+        guard traitCollection.userInterfaceIdiom == .phone,
+              safe.minX > bounds.minX || safe.maxX < bounds.maxX,
+              let orientation = view.window?.windowScene?.effectiveGeometry.interfaceOrientation, orientation.isLandscape else { return safe }
         // The safe area can reserve space on both sides of a landscape iPhone.
         // Keep the camera side inset and leave room for the rounded opposite corners.
         let cornerInset: CGFloat = 14
@@ -60,61 +66,188 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
     func setForeground(_ active: Bool) { player.foreground(active: active) }
 
     private func render(_ next: PlayerDisplay) {
-        if display?.inputRequestId != next.inputRequestId {
-            inputAlert?.dismiss(animated: true)
-            inputAlert = nil
-        }
         display = next
         panel.update(next)
     }
 
     private func showMenu() {
         guard let display, presentedViewController == nil else { return }
-        let actions = UIAlertController(
-            title: nil, message: display.sourceInfo.isEmpty ? nil : display.sourceInfo, preferredStyle: .actionSheet
-        )
-        func add(_ title: String, enabled: Bool = true, action: @escaping () -> Void) {
-            let item = UIAlertAction(title: title, style: .default) { _ in action() }
-            item.isEnabled = enabled
-            actions.addAction(item)
+        let actions = UIAlertController(title: nil, message: display.sourceInfo.isEmpty ? nil : display.sourceInfo,
+                                        preferredStyle: .actionSheet)
+        add(to: actions, playerText("プログラム", "Programs")) { [weak self] in self?.showPrograms() }
+        add(to: actions, playerText("設定", "Settings")) { [weak self] in self?.showSettings() }
+        add(to: actions, playerText("ヘルプ", "Help")) { [weak self] in self?.showHelp() }
+        add(to: actions, playerText("バージョン情報", "About")) { [weak self] in self?.showAbout() }
+        presentMenu(actions)
+    }
+
+    private func showPrograms() {
+        let actions = UIAlertController(title: playerText("プログラム", "Programs"), message: nil, preferredStyle: .actionSheet)
+        let ready = !loading && display?.running == false
+        add(to: actions, playerText("セーブ…", "Save…"), enabled: !loading) { [weak self] in self?.saveDocument() }
+        add(to: actions, playerText("ロード…", "Load…"), enabled: ready) { [weak self] in self?.openDocument() }
+        add(to: actions, playerText("QR読込…", "Scan QR…"), enabled: ready) { [weak self] in self?.openQrScanner() }
+        presentMenu(actions)
+    }
+
+    private func showSettings() {
+        let actions = UIAlertController(title: playerText("設定", "Settings"), message: nil, preferredStyle: .actionSheet)
+        add(to: actions, playerText("CPU速度（\(player.speedPercent)%）", "CPU speed (\(player.speedPercent)%)")) {
+            [weak self] in self?.showSpeedOptions()
         }
-        add("開く", enabled: !loading && !display.running) { [weak self] in self?.openDocument() }
-        add("サンプル読込", enabled: !loading && !display.running) { [weak self] in
-            guard let self, let url = Bundle.main.url(forResource: "first-edition", withExtension: "bas") else { return }
-            self.readProgram(url)
+        add(to: actions, playerText("スキン切替", "Skin")) { [weak self] in self?.showSkinOptions() }
+        add(to: actions, playerText("メモリ設定", "Memory"), enabled: !loading && display?.running == false) {
+            [weak self] in self?.showMemoryOptions()
         }
-        add("RUN", enabled: display.canRun && !loading) { [weak self] in self?.player.runProgram() }
-        add("実行終了", enabled: display.running) { [weak self] in self?.player.endProgram() }
-        add("入力欄…", enabled: display.inputTarget != nil || !display.running) { [weak self] in self?.showInput() }
-        add(panel.fxSkin ? "PB-100 スキンに切替" : "FX-700P スキンに切替") { [weak self] in
-            guard let self else { return }
-            panel.fxSkin.toggle()
-            player.saveSkin(enabled: panel.fxSkin)
+        presentMenu(actions)
+    }
+
+    private func showSpeedOptions() {
+        let options = UIAlertController(title: playerText("CPU速度", "CPU speed"), message: nil, preferredStyle: .actionSheet)
+        for value in player.speedOptions {
+            let percent = value.int32Value
+            let mark = percent == player.speedPercent ? "✓ " : ""
+            add(to: options, "\(mark)\(percent)%") { [weak self] in self?.player.changeSpeed(percent: percent) }
         }
-        add((display.memorySize == 544 ? "✓ " : "") + "標準メモリ（544ステップ）",
-            enabled: !loading && !display.running) { [weak self] in self?.player.changeMemory(expanded: false) }
-        add((display.memorySize == 1568 ? "✓ " : "") + "拡張メモリ（1568ステップ）",
-            enabled: !loading && !display.running) { [weak self] in self?.player.changeMemory(expanded: true) }
-        add("実行速度（\(player.speedPercent)%）") { [weak self] in self?.showSpeedOptions() }
-        actions.addAction(UIAlertAction(title: "閉じる", style: .cancel))
+        presentMenu(options)
+    }
+
+    private func showSkinOptions() {
+        let options = UIAlertController(title: playerText("スキン切替", "Skin"), message: nil, preferredStyle: .actionSheet)
+        for (enabled, name) in [(false, "PB-100"), (true, "FX-700P")] {
+            add(to: options, (panel.fxSkin == enabled ? "✓ " : "") + name) { [weak self] in
+                self?.panel.fxSkin = enabled
+                self?.player.saveSkin(enabled: enabled)
+            }
+        }
+        presentMenu(options)
+    }
+
+    private func showMemoryOptions() {
+        let options = UIAlertController(title: playerText("メモリ設定", "Memory"), message: nil, preferredStyle: .actionSheet)
+        let standard = playerText("標準（544ステップ）", "Standard (544 steps)")
+        let expanded = playerText("拡張（1568ステップ）", "Expanded (1568 steps)")
+        add(to: options, (display?.memorySize == 544 ? "✓ " : "") + standard) { [weak self] in
+            self?.player.changeMemory(expanded: false)
+        }
+        add(to: options, (display?.memorySize == 1568 ? "✓ " : "") + expanded) { [weak self] in
+            self?.player.changeMemory(expanded: true)
+        }
+        presentMenu(options)
+    }
+
+    private func add(to actions: UIAlertController, _ title: String, enabled: Bool = true, action: @escaping () -> Void) {
+        let item = UIAlertAction(title: title, style: .default) { _ in action() }
+        item.isEnabled = enabled
+        actions.addAction(item)
+    }
+
+    private func presentMenu(_ actions: UIAlertController) {
+        actions.addAction(UIAlertAction(title: playerText("閉じる", "Close"), style: .cancel))
         actions.popoverPresentationController?.sourceView = menu
         actions.popoverPresentationController?.sourceRect = menu.bounds
         present(actions, animated: true)
     }
 
-    private func showSpeedOptions() {
-        let options = UIAlertController(title: "実行速度", message: nil, preferredStyle: .actionSheet)
-        for value in player.speedOptions {
-            let percent = value.int32Value
-            let mark = percent == player.speedPercent ? "✓ " : ""
-            options.addAction(UIAlertAction(title: "\(mark)PB-100相当 \(percent)%", style: .default) {
-                [weak self] _ in self?.player.changeSpeed(percent: percent)
-            })
+    private func showHelp() {
+        let actions = UIAlertController(title: playerText("ヘルプ", "Help"), message: nil, preferredStyle: .actionSheet)
+        let playerTitle = playerText("Playerとは", "What is Player?")
+        let atelierTitle = playerText("Atelierについて", "About Atelier")
+        add(to: actions, playerTitle) { [weak self] in self?.showDocument(title: playerTitle, name: "player") }
+        add(to: actions, atelierTitle) { [weak self] in self?.showDocument(title: atelierTitle, name: "atelier") }
+        presentMenu(actions)
+    }
+
+    private func showAbout() {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let actions = UIAlertController(title: "Pokecom PB Player",
+                                        message: playerText("バージョン \(version)", "Version \(version)"),
+                                        preferredStyle: .actionSheet)
+        let licenses = playerText("ライセンス情報", "Licenses")
+        let privacy = playerText("プライバシーポリシー", "Privacy Policy")
+        add(to: actions, licenses) { [weak self] in self?.showDocument(title: licenses, name: "licenses") }
+        add(to: actions, privacy) { [weak self] in self?.showDocument(title: privacy, name: "privacy") }
+        presentMenu(actions)
+    }
+
+    private func showDocument(title: String, name: String) {
+        let directory = "player-content/\(playerText("ja", "en"))"
+        guard let url = Bundle.main.url(forResource: name, withExtension: "md", subdirectory: directory),
+              let body = try? String(contentsOf: url, encoding: .utf8) else {
+            showError(playerText("文書を表示できませんでした。", "Could not open the document."))
+            return
         }
-        options.addAction(UIAlertAction(title: "閉じる", style: .cancel))
-        options.popoverPresentationController?.sourceView = menu
-        options.popoverPresentationController?.sourceRect = menu.bounds
-        present(options, animated: true)
+        var licenses: (mit: String, apache: String)?
+        if name == "licenses" {
+            guard let mitURL = Bundle.main.url(forResource: "LICENSE", withExtension: nil),
+                  let apacheURL = Bundle.main.url(forResource: "apache-2.0", withExtension: "txt", subdirectory: "player-content"),
+                  let mit = try? String(contentsOf: mitURL, encoding: .utf8),
+                  let apache = try? String(contentsOf: apacheURL, encoding: .utf8) else {
+                showError(playerText("ライセンス本文を表示できませんでした。", "Could not open the license text."))
+                return
+            }
+            licenses = (mit, apache)
+        }
+        let page = UIViewController()
+        page.title = title
+        page.view.backgroundColor = .systemBackground
+        let text = UITextView()
+        let html = player.documentHtml(markdown: body, mit: licenses?.mit, apache: licenses?.apache)
+        let fontSize = UIFont.preferredFont(forTextStyle: .body).pointSize
+        let foreground = traitCollection.userInterfaceStyle == .dark ? "#f2f2f7" : "#171717"
+        let styled = "<meta charset=\"utf-8\"><style>body { font: \(fontSize)px -apple-system; color: \(foreground); }</style>" + html
+        text.attributedText = try? NSAttributedString(data: Data(styled.utf8),
+            options: [.documentType: NSAttributedString.DocumentType.html], documentAttributes: nil)
+        if text.attributedText == nil { text.text = body }
+        text.isEditable = false
+        text.textContainerInset = UIEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)
+        text.translatesAutoresizingMaskIntoConstraints = false
+        page.view.addSubview(text)
+        let safe = page.view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            text.topAnchor.constraint(equalTo: safe.topAnchor),
+            text.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
+            text.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
+            text.trailingAnchor.constraint(equalTo: safe.trailingAnchor)
+        ])
+        page.navigationItem.rightBarButtonItem = UIBarButtonItem(
+            title: playerText("閉じる", "Close"), primaryAction: UIAction { [weak page] _ in page?.dismiss(animated: true) }
+        )
+        present(UINavigationController(rootViewController: page), animated: true)
+    }
+
+    private func openQrScanner() {
+        Task { @MainActor [weak self] in
+            let granted = await AVCaptureDevice.requestAccess(for: .video)
+            guard let self else { return }
+            guard granted else {
+                showError(playerText("カメラの使用を許可してください。", "Allow camera access to scan QR codes."))
+                return
+            }
+            do {
+                let scanner = try ProgramQrScanner { [weak self] payload in
+                    self?.confirmQrProgram(payload)
+                }
+                scanner.modalPresentationStyle = .fullScreen
+                present(scanner, animated: true)
+            } catch {
+                showError(playerText("QR読み取り用のカメラを利用できません。", "The camera is unavailable."))
+            }
+        }
+    }
+
+    private func confirmQrProgram(_ payload: String) {
+        guard let source = ProgramQrDecoderKt.decodeProgramQr(payload: payload) else {
+            showError(playerText("Pokecom PBのプログラムQRを読み取れませんでした。", "Could not read the Pokecom PB program QR code."))
+            return
+        }
+        let confirmation = UIAlertController(title: playerText("QRからプログラムを読み込む", "Load from QR"),
+            message: playerText("現在の全バンクをQRの内容で置き換えますか？", "Replace all program banks with the QR contents?"), preferredStyle: .alert)
+        confirmation.addAction(UIAlertAction(title: playerText("キャンセル", "Cancel"), style: .cancel))
+        confirmation.addAction(UIAlertAction(title: playerText("読み込む", "Load"), style: .default) { [weak self] _ in
+            self?.player.load(text: source, name: playerText("QRから読み込み", "Loaded from QR"))
+        })
+        present(confirmation, animated: true)
     }
 
     private func openDocument() {
@@ -123,8 +256,40 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
         present(picker, animated: true)
     }
 
+    private func saveDocument() {
+        guard !loading else { return }
+        player.exportPrograms { [weak self] text in
+            guard let self else { return }
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            exportDirectory = directory
+            do {
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+                let file = directory.appendingPathComponent("programs.bas")
+                try text.write(to: file, atomically: true, encoding: .utf8)
+                let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
+                picker.delegate = self
+                present(picker, animated: true)
+            } catch {
+                clearExport()
+                showError(playerText("ファイルを保存できませんでした。", "Could not save the program file."))
+            }
+        }
+    }
+
+    private func clearExport() {
+        if let directory = exportDirectory {
+            try? FileManager.default.removeItem(at: directory)
+            exportDirectory = nil
+        }
+    }
+
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        if let url = urls.first { readProgram(url) }
+        if exportDirectory != nil { clearExport() }
+        else if let url = urls.first { readProgram(url) }
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        clearExport()
     }
 
     private func readProgram(_ url: URL) {
@@ -158,30 +323,86 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
         return text
     }
 
-    private func showInput() {
-        guard let display else { return }
-        let alert = UIAlertController(title: display.inputTarget.map { "INPUT \($0)" } ?? display.mode,
-                                      message: nil, preferredStyle: .alert)
-        alert.addTextField {
-            $0.text = display.draft
-            $0.autocapitalizationType = .none
-            $0.autocorrectionType = .no
-            $0.smartQuotesType = .no
-            $0.smartDashesType = .no
-        }
-        alert.addAction(UIAlertAction(title: "閉じる", style: .cancel) { [weak self] _ in self?.inputAlert = nil })
-        alert.addAction(UIAlertAction(title: "EXE", style: .default) { [weak self, weak alert] _ in
-            self?.inputAlert = nil
-            self?.player.enterText(text: alert?.textFields?.first?.text ?? "", requestId: display.inputRequestId)
-        })
-        inputAlert = alert
-        present(alert, animated: true)
-    }
-
     private func showError(_ message: String) {
         guard presentedViewController == nil else { return }
-        let alert = UIAlertController(title: "エラー", message: message, preferredStyle: .alert)
+        let alert = UIAlertController(title: playerText("エラー", "Error"), message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         present(alert, animated: true)
+    }
+}
+
+private final class ProgramQrScanner: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
+    private enum CameraError: Error { case unavailable }
+    private let capture = AVCaptureSession()
+    private let cameraQueue = DispatchQueue(label: "org.digihori.pb.qr-camera")
+    private let received: (String) -> Void
+    private lazy var preview = AVCaptureVideoPreviewLayer(session: capture)
+    private let closeButton = UIButton(type: .system)
+    private var finished = false
+
+    init(received: @escaping (String) -> Void) throws {
+        self.received = received
+        super.init(nibName: nil, bundle: nil)
+        guard let device = AVCaptureDevice.default(for: .video) else { throw CameraError.unavailable }
+        let input = try AVCaptureDeviceInput(device: device)
+        let output = AVCaptureMetadataOutput()
+        guard capture.canAddInput(input) else { throw CameraError.unavailable }
+        capture.addInput(input)
+        guard capture.canAddOutput(output) else { throw CameraError.unavailable }
+        capture.addOutput(output)
+        guard output.availableMetadataObjectTypes.contains(.qr) else { throw CameraError.unavailable }
+        output.setMetadataObjectsDelegate(self, queue: .main)
+        output.metadataObjectTypes = [.qr]
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Storyboard initialization is unsupported") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .black
+        preview.videoGravity = .resizeAspectFill
+        view.layer.addSublayer(preview)
+        closeButton.setTitle(playerText("キャンセル", "Cancel"), for: .normal)
+        closeButton.backgroundColor = .systemBackground
+        closeButton.layer.cornerRadius = 8
+        closeButton.addAction(UIAction { [weak self] _ in self?.finish(nil) }, for: .touchUpInside)
+        view.addSubview(closeButton)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        preview.frame = view.bounds
+        if let connection = preview.connection, connection.isVideoOrientationSupported,
+           let orientation = view.window?.windowScene?.effectiveGeometry.interfaceOrientation {
+            connection.videoOrientation = orientation == .landscapeLeft ? .landscapeLeft : .landscapeRight
+        }
+        let safe = view.safeAreaLayoutGuide.layoutFrame
+        closeButton.frame = CGRect(x: safe.minX + 12, y: safe.minY + 12, width: 104, height: 44)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        cameraQueue.async { [capture] in capture.startRunning() }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        cameraQueue.async { [capture] in capture.stopRunning() }
+    }
+
+    func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject],
+                        from connection: AVCaptureConnection) {
+        if let code = metadataObjects.compactMap({ ($0 as? AVMetadataMachineReadableCodeObject)?.stringValue }).first {
+            finish(code)
+        }
+    }
+
+    private func finish(_ payload: String?) {
+        guard !finished else { return }
+        finished = true
+        dismiss(animated: true) { [received] in
+            if let payload { received(payload) }
+        }
     }
 }

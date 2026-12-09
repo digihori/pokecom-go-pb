@@ -12,6 +12,51 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PbConsoleTest {
+    @Test fun confirmingWrtLineFormatsKeywordsAndPreservesQuotedSpaces() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        console.press("MODE")
+        console.press("1")
+        console.replaceDraft("""10  FORA = 1TO2:PRINT  CSR A;"A  B";:NEXTA""")
+        console.press("EXE")
+        val expected = """10 FOR A=1 TO 2:PRINT CSR A;"A  B";:NEXT A"""
+        assertEquals(expected, console.programBanks()[0])
+        assertEquals(expected.take(12), console.state.value.lcd.readable())
+        assertEquals(expected.substringAfter(' '), console.state.value.wrtSource?.lines?.get(10))
+        console.replaceDraft("LIST")
+        console.press("EXE")
+        assertEquals(expected, console.state.value.draft)
+        session.close()
+    }
+
+    @Test fun wrtSourceFollowsBankLineAndCursor() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        console.restoreAreas(listOf("10 A=1\n20 A=2", "30 END"))
+        console.press("MODE")
+        console.press("1")
+        assertEquals(setOf(10, 20), console.state.value.wrtSource?.lines?.keys)
+        console.press("DA")
+        assertEquals(10, console.state.value.wrtSource?.activeLine)
+        val cursor = console.state.value.cursor
+        console.press("LA")
+        assertEquals(cursor - 1, console.state.value.cursor)
+        assertEquals(10, console.state.value.wrtSource?.activeLine)
+        console.press("DA")
+        assertEquals(20, console.state.value.wrtSource?.activeLine)
+        console.press("SHIFT")
+        console.press("1")
+        assertEquals(PbWrtSource(1, mapOf(30 to "END"), null), console.state.value.wrtSource)
+        console.replaceDraft("40 STOP")
+        assertEquals(40, console.state.value.wrtSource?.activeLine)
+        console.press("EXE")
+        assertEquals(PbWrtSource(1, mapOf(30 to "END", 40 to "STOP"), 40), console.state.value.wrtSource)
+        console.press("MODE")
+        console.press("0")
+        assertEquals(null, console.state.value.wrtSource)
+        session.close()
+    }
+
     @Test fun remainingMemoryCountsStoredLinesAndDefmInBothConfigurations() = runTest {
         val session = ExecutionSession(backgroundScope)
         val console = PbConsole(session)

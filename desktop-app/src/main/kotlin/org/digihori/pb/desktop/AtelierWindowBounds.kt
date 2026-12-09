@@ -42,8 +42,8 @@ internal fun atelierUsableScreens(): List<Rectangle> {
     }
 }
 
-internal class AtelierWindowBoundsStore(private val settings: AtelierSettings) {
-    val initial = settings.loadWindowBounds()
+internal class AtelierWindowBoundsStore(private val settings: AtelierSettings, private val inspector: Boolean = false) {
+    val initial = settings.loadWindowBounds(inspector)
 
     @Volatile
     var latest = initial
@@ -53,6 +53,6 @@ internal class AtelierWindowBoundsStore(private val settings: AtelierSettings) {
     @Synchronized
     fun flush() {
         val bounds = latest ?: return
-        if (bounds != saved && settings.saveWindowBounds(bounds)) saved = bounds
+        if (bounds != saved && settings.saveWindowBounds(bounds, inspector)) saved = bounds
     }
 }

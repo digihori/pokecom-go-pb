@@ -14,6 +14,12 @@ enum class PbMode { RUN, WRT }
 
 data class PbProgramCompileFailure(val bank: Int, val source: SourceDocument, val diagnostics: List<Diagnostic>)
 
+data class PbWrtSource(
+    val bank: Int,
+    val lines: Map<Int, String>,
+    val activeLine: Int?,
+)
+
 data class PbConsoleState(
     val mode: PbMode = PbMode.RUN,
     val area: Int = 0,
@@ -33,6 +39,7 @@ data class PbConsoleState(
     val blockCursor: Boolean = false,
     val memorySize: PbMemorySize = PbMemorySize.Standard,
     val remainingSteps: Int = memorySize.steps,
+    val wrtSource: PbWrtSource? = null,
 ) {
     fun frameFor(session: SessionSnapshot): LcdFrame =
         if (session.status == SessionStatus.RUNNING || session.runId > localRunId) session.lcd else lcd
@@ -91,7 +98,8 @@ class PbConsole(
         val next = fitted.cursor
         val display = pbLcdInput(draft, next)
         mutableState.value = state.value.copy(draft = draft, cursor = next, lcd = display.frame,
-            cursorColumn = display.cursorColumn, blinkDigitColumn = null, blockCursor = display.blockCursor, message = null, stopped = false, localRunId = session.state.value.runId)
+            cursorColumn = display.cursorColumn, blinkDigitColumn = null, blockCursor = display.blockCursor, message = null, stopped = false,
+            localRunId = session.state.value.runId, wrtSource = wrtSource(draft))
     }
 
     fun restoreAreas(sources: List<String>) {
@@ -112,6 +120,7 @@ class PbConsole(
 
     suspend fun importSource(text: String) = lock.withLock {
         areas[state.value.area].apply { clear(); putAll(parseArea(text)) }
+        mutableState.value = state.value.copy(compileFailure = null)
         if (state.value.mode == PbMode.WRT) areaOverview()
         persistAreas()
     }
@@ -125,6 +134,7 @@ class PbConsole(
         ) return@withLock false
         val loaded = areas.indices.map { bank -> parseArea(replacements[bank].orEmpty()) }
         if (!saveAreas(loaded.map(::sourceFor))) return@withLock false
+        mutableState.value = state.value.copy(compileFailure = null)
         areas.forEachIndexed { bank, lines ->
             lines.clear()
             lines.putAll(loaded[bank])
@@ -379,7 +389,19 @@ class PbConsole(
 
     private fun refreshMemory() {
         val current = state.value
-        mutableState.value = current.copy(remainingSteps = (current.memorySize.steps - usedMemorySteps()).coerceAtLeast(0))
+        val source = current.wrtSource
+        mutableState.value = current.copy(remainingSteps = (current.memorySize.steps - usedMemorySteps()).coerceAtLeast(0),
+            wrtSource = source?.copy(lines = areas[source.bank].toMap()))
+    }
+
+    private fun wrtSource(draft: String, confirmedLine: Int? = null): PbWrtSource? {
+        val current = state.value
+        if (current.mode != PbMode.WRT) return null
+        val listed = wrtListing.getOrNull(wrtIndex)
+        val bank = listed?.bank ?: current.area
+        val line = confirmedLine ?: numbered.matchEntire(draft)?.let(::numberedLine)?.first ?: listed?.number
+        val lines = current.wrtSource?.takeIf { it.bank == bank }?.lines ?: areas[bank].toMap()
+        return PbWrtSource(bank, lines, line)
     }
 
     private fun programSteps(): Int = areas.sumOf { area ->
@@ -441,7 +463,7 @@ class PbConsole(
                 val (number, body) = storeLine(current.area, text) ?: return
                 val atLimit = PbTextCodec.preview(current.draft).length == PB_INPUT_LIMIT
                 val confirmed = if (atLimit) "$number$body" else lineText(number, body)
-                show(PbTextCodec.preview(confirmed), showCursor = false)
+                show(PbTextCodec.preview(confirmed), showCursor = false, confirmedLine = number)
                 persistAreas()
             }
             else -> calculate(text)
@@ -460,7 +482,11 @@ class PbConsole(
             error("行番号は1〜9999です。")
             return null
         }
-        val (number, body) = line
+        val (number, draftBody) = line
+        val compact = compactProgramLine(draftBody, draftBody.length).text
+        val formatted = ProgramCapacity.formatSourceBody(compact)
+        val spaced = "$number $formatted"
+        val body = if (takePbCells(spaced, PB_INPUT_LIMIT) == spaced) formatted else compact
         if (body.isEmpty()) areas[bank].remove(number) else {
             val previous = areas[bank][number]?.let { ProgramCapacity.lineSteps(number, it) } ?: 0
             val steps = ProgramCapacity.lineSteps(number, body)
@@ -470,7 +496,7 @@ class PbConsole(
             }
             areas[bank][number] = body
         }
-        return line
+        return number to body
     }
 
     private fun lineText(line: BankLine): String = lineText(line.number, areas[line.bank].getValue(line.number))
@@ -648,7 +674,7 @@ class PbConsole(
         show(LcdText.plain("READY P$area"), showCursor = false)
     }
 
-    private fun show(text: LcdText, keepList: Boolean = false, showCursor: Boolean = true) {
+    private fun show(text: LcdText, keepList: Boolean = false, showCursor: Boolean = true, confirmedLine: Int? = null) {
         if (!keepList) {
             listingJob?.cancel()
             listingJob = null
@@ -658,7 +684,7 @@ class PbConsole(
         }
         mutableState.value = state.value.copy(draft = "", cursor = 0, lcd = text.window(), message = null, stopped = false,
             cursorColumn = if (showCursor) text.length.coerceAtMost(LcdFrame.WIDTH - 1) else null,
-            blinkDigitColumn = null, blockCursor = false, localRunId = session.state.value.runId)
+            blinkDigitColumn = null, blockCursor = false, localRunId = session.state.value.runId, wrtSource = wrtSource("", confirmedLine))
     }
 
     private fun error(message: String, lcd: String = "ERR2") {

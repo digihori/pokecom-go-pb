@@ -4,6 +4,7 @@ final class PlayerFlowTests: XCTestCase {
     @MainActor
     func testMemorySelectorUpdatesWrtIndicatorAndPersists() throws {
         let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(ja)"]
         app.launchEnvironment["PB_PLAYER_PREFERENCES_SUITE"] = "PlayerMemoryTests.\(UUID().uuidString)"
         app.launch()
         let lcd = app.descendants(matching: .any)["LCD"]
@@ -18,14 +19,18 @@ final class PlayerFlowTests: XCTestCase {
         }
 
         app.buttons["メニュー"].tap()
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "標準メモリ（544ステップ）")).firstMatch.tap()
+        app.buttons["設定"].tap()
+        app.buttons["メモリ設定"].tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "標準（544ステップ）")).firstMatch.tap()
         selectMode("1")
         expectLabel(NSPredicate(format: "label CONTAINS %@", "残り"))
         let start = try XCTUnwrap(lcd.label.split(separator: " ").first { $0.hasPrefix("残り") }
             .flatMap { Int($0.dropFirst(2)) })
         let expanded = "残り\(start + 1024) ステップ"
         app.buttons["メニュー"].tap()
-        app.buttons["拡張メモリ（1568ステップ）"].tap()
+        app.buttons["設定"].tap()
+        app.buttons["メモリ設定"].tap()
+        app.buttons["拡張（1568ステップ）"].tap()
         expectLabel(NSPredicate(format: "label CONTAINS %@", expanded))
         selectMode("0")
         expectLabel(NSPredicate(format: "label == %@", "LCD READY P0"))
@@ -60,8 +65,9 @@ final class PlayerFlowTests: XCTestCase {
     }
 
     @MainActor
-    func testSoftKeysSampleInputAndSavedSkin() {
+    func testSoftKeysProgramInputAndSavedSkin() {
         let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(ja)"]
         app.launchEnvironment["PB_PLAYER_PREFERENCES_SUITE"] = "PlayerFlowTests.\(UUID().uuidString)"
         app.launch()
         let lcd = app.descendants(matching: .any)["LCD"]
@@ -86,11 +92,11 @@ final class PlayerFlowTests: XCTestCase {
         for id in ["2", "PLS", "3", "EXE"] { key(id) }
         expectLCD("5")
 
-        menu("サンプル読込")
+        for id in ["MODE", "1", "1", "0", "SHIFT", "M", "A", "EXE",
+                   "2", "0", "SHIFT", "L", "A", "MLT", "2", "EXE", "MODE", "0"] { key(id) }
         expectLCD("READY P0")
-        menu("RUN")
-        expectLCD("READY")
-        key("EXE")
+        key("SHIFT")
+        key("0")
         expectLCD("?")
         key("7")
         expectLCD("7")
@@ -98,14 +104,17 @@ final class PlayerFlowTests: XCTestCase {
         expectLCD(" 14")
         key("EXE")
 
-        menu("FX-700P スキンに切替")
+        menu("設定")
+        app.buttons["スキン切替"].tap()
+        app.buttons["FX-700P"].tap()
         XCTAssertTrue(app.buttons["key-FUNCTION"].waitForExistence(timeout: 5))
         key("FUNCTION")
         app.terminate()
         app.launch()
         expectLCD("READY P0")
         XCTAssertTrue(app.buttons["key-FUNCTION"].waitForExistence(timeout: 5))
-        menu("RUN")
-        expectLCD("READY")
+        key("SHIFT")
+        key("0")
+        expectLCD("?")
     }
 }

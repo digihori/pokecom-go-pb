@@ -13,6 +13,11 @@ value class DecimalValue private constructor(val text: String) {
         private val syntax = Regex("[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[Ee][+-]?[0-9]+)?")
         fun parse(text: String): DecimalValue? =
             if (text.length in 1..MAX_INPUT_CHARACTERS && syntax.matches(text)) DecimalValue(text) else null
+
+        internal fun parsePrefix(text: String): DecimalValue? {
+            val match = syntax.find(text)?.takeIf { it.range.first == 0 } ?: return null
+            return parse(match.value)
+        }
     }
 }
 

@@ -235,12 +235,12 @@ class ExecutionSession(
             is SessionCommand.SupplyInput -> {
                 if (s.input?.id != command.requestId || s.input.runId != s.runId) return Rejection.STALE_INPUT
                 if (!machine!!.acceptInput(command.value)) return Rejection.INVALID_INPUT
-                publishTraceBoundary(s.copy(input = null), s.input.location); scheduleInstruction()
+                publishTraceBoundary(s.copy(input = null, lcd = LcdFrame.blank()), s.input.location); scheduleInstruction()
             }
             is SessionCommand.SupplyStringInput -> {
                 if (s.input?.id != command.requestId || s.input.runId != s.runId) return Rejection.STALE_INPUT
                 if (!machine!!.acceptInput(command.value)) return Rejection.INVALID_INPUT
-                publishTraceBoundary(s.copy(input = null), s.input.location); scheduleInstruction()
+                publishTraceBoundary(s.copy(input = null, lcd = LcdFrame.blank()), s.input.location); scheduleInstruction()
             }
             is SessionCommand.SetInstructionDelay -> {
                 if (command.millis !in InstructionTiming.allowedMillis) return Rejection.INVALID_SPEED

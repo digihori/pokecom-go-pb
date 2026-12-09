@@ -1,80 +1,45 @@
 # Pokecom GO PB
 
-**PBのプログラム工房**
+English · [日本語](README.ja.md)
 
-プロジェクト名は **Pokecom GO PB**。製品名は暫定的に、デスクトップ版を **Pokecom PB Atelier**、Android / iOS版を **Pokecom PB Player** とします。名称はストア審査結果などを踏まえて再検討できます。
+**A workshop for PB BASIC programs**
 
-旧PB-100愛好家のための、CASIO PB-100系互換BASICアプリのリメイクプロジェクトです。
-昔のコードを読み解き、磨き、スマホや実機へ持ち出す体験を目指します。
+**Pokecom GO PB** is a project to recreate the CASIO PB-100 series BASIC environment.
 
-macOSで外部BASICソースを読み込み、命令ごとに実行・停止して、変数・呼出し・ループ・角度・乱数を追える枠組みを実装しています。数値関数、文字列処理、KEY／KEY$の入力状態まで対応しています。PBの数値・入力互換性を含むI3全体は継続中で、技術試作は別プロジェクトとして残しています。
+- **Pokecon PB Atelier** is the desktop app for writing, editing, running, and debugging BASIC programs. Open the debugger from the Window menu to inspect the source, execution position, and variables.
+- **Pokecon PB Player** brings the PB-100-style keys and LCD to Android and iOS. You can run and edit BASIC programs on the device, save or load all ten program banks, and read the in-app help in English or Japanese.
 
-- **[Atelier・Playerの使い方と対応範囲](docs/first-edition.md)**
-- **[初回配布候補と検証範囲](docs/implementation-i6a.md)**
-- **[次スレッドへの引き継ぎ・現在地・次の作業](docs/handoff-2026-12-02.md)**
-- [KEY／KEY$と入力元別の押下状態](docs/implementation-i3d6.md)
-- [文字列全体のVAL変換とSTR$](docs/implementation-i3d5.md)
-- [PB文字順の文字列比較](docs/implementation-i3d4.md)
-- [LEN・MID／MID$](docs/implementation-i3d3.md)
-- [文字列INPUT](docs/implementation-i3d2.md)
-- [文字変数・連結・表示](docs/implementation-i3d1.md)
-- [実数指数のべき乗](docs/implementation-i3c6.md)
+The apps share a BASIC engine and use the same UTF-8 `.bas` format. You can exchange files in either direction or send a program from Atelier to Player using a single QR code.
 
-- [PI・RND・RAN#と乱数の再現](docs/implementation-i3c5.md)
-- [角度モード・三角／逆三角関数と対応範囲](docs/implementation-i3c4.md)
-- [平方根・対数・指数関数と対応範囲](docs/implementation-i3c3.md)
-- [整数べき乗・基本関数・閉じ括弧省略](docs/implementation-i3c2.md)
-- [数値方針・範囲・表示と未確定事項](docs/implementation-i3c1.md)
-- [FOR／NEXTとループ状態・現在の対応範囲](docs/implementation-i3b.md)
-- [数値比較・分岐・サブルーチンと現在の対応範囲](docs/implementation-i3a.md)
-- [外部ソースの実行・デバッグと対応範囲](docs/implementation-i2.md)
-- [最小枠組みの実装・起動方法](docs/implementation-i1.md)
-- [現在の採用方式・初回範囲案・実装条件](docs/implementation-baseline.md)
-- [要求仕様書](docs/requirements.md)
-- [BASIC詳細仕様（pokecom2実装基準）](docs/basic-specification.md)
-- [基本設計](docs/basic-design.md)
-- [デスクトップの画面構成・外部エディタ・AI連携](docs/desktop-experience.md)
-- [ソース表記・アプリ内表現・実機コードの分離案](docs/code-representation-proposal.md)
-- [主要技術の選定](docs/technology-selection.md)
-- [技術選定 第2段階（実行制御・保存・周辺連携）](docs/technology-selection-details.md)
-- [バージョン構成・数値計算・iOS共通基盤の評価計画](docs/version-and-foundation-evaluation.md)
-- [技術試作・初回評価結果](docs/foundation-evaluation-results.md)
-- [除算の切り分け・補完候補の評価](docs/decimal-division-evaluation.md)
-- [セッション制御・LCD・Compose接続の評価](docs/session-lcd-evaluation.md)
-- [BASIC・Android・停止応答の検証続報](docs/language-platform-evaluation.md)
-- [特殊記号・境界変換の検証](docs/symbol-boundary-evaluation.md)
-- [技術検証：段取り1〜4の結果](docs/phase14-evaluation.md)
-- [キー入力・コントローラの検証と残る実機確認](docs/key-input-evaluation.md)
-- [macOS・通常／Release配布物の検証](docs/macos-distribution-evaluation.md)
-- [システム設計・実装計画](docs/design-and-implementation-plan.md)
-- [追加インプット記録](docs/input-notes.md)
-- [特殊記号・エスケープ仕様](docs/references/escape-codes.md)
-- [既存WAV変換スクリプトの調査](docs/references/pbsavea-review.md)
-- [旧Pokecom GOの実装調査](docs/references/pokecom2-analysis.md)
+The planned technical preview covers Player on Android and iOS and Atelier on macOS, with Windows and Linux builds of Atelier also planned. WAV import and export for PB-100 cassette transfer are still in development.
 
-![コンセプトイラスト](docs/images/pokecom-go-pb-concept-v2.png)
+![Project concept illustration](docs/images/pokecom-go-pb-concept-v2.png)
 
-デスクトップ版Atelierと、Android／iOS版Playerで同じBASIC実行エンジンを使います。BrainuxやWindows CEなどの環境は、低い優先度で将来対応を検討しています。詳細な機能と公開範囲は要求仕様書を参照してください。
+## Getting started
 
-## 起動
+### Atelier on macOS
 
-macOSでは、プロジェクト直下の`run.command`をダブルクリックするか、ターミナルで実行します。
+Double-click `run.command` or run it from the repository root:
 
 ```sh
 ./run.command
 ```
 
-JBR/JDK 21を自動検出し、最新のコードをビルドして起動します。初回ビルドにはネット接続が必要です。JAVA_HOMEがJDK 21を指していれば、その設定を使います。別の作業ディレクトリからも起動できます。
+The script finds JBR or JDK 21, builds the current source, and launches Atelier. The first build requires an internet connection. If `JAVA_HOME` points to JDK 21, the script uses it. You can also invoke the script from another working directory.
 
-### Android版 Player
+### Player on Android
 
-Android Studioでリポジトリを開き、SDK 36とGradle用のJDK 21を用意します。同期後に `player-android` を実行構成で選び、エミュレーターまたは端末を指定してRunを押します。ターミナルからAPKを作る場合は `./gradlew -PincludePlayer=true :player-android:assembleDebug` を実行します。
+Open the repository in Android Studio and configure Android SDK 36 and JDK 21 for Gradle. After syncing, select the `player-android` run configuration, choose an emulator or device, and click Run. To build an APK from a terminal, run:
 
-### iOS版 Player
+```sh
+./gradlew -PincludePlayer=true :player-android:assembleDebug
+```
 
-`player-ios/PokecomPBPlayer.xcodeproj` をXcodeで開き、**Pokecom PB Player** スキームでiPhoneまたはiPadのSimulatorを選び、Runを押します。Kotlin/NativeのフレームワークはXcodeがビルドします。Gradle起動用のJDKをXcodeが検出できない場合は、`JAVA_HOME` を設定したターミナルから `xcodebuild` を起動してください。
+### Player on iOS
 
-Apple Silicon上のSimulator向けビルドをターミナルから実行する場合は、リポジトリ直下で次を実行します。
+Open `player-ios/PokecomPBPlayer.xcodeproj` in Xcode, select the **Pokecom PB Player** scheme and an iPhone or iPad simulator, then click Run. Xcode builds the Kotlin/Native framework. If Xcode cannot find a JDK for Gradle, set `JAVA_HOME` in a terminal and start the build with `xcodebuild`.
+
+To build for the iOS simulator on an Apple Silicon Mac, run this from the repository root:
 
 ```sh
 xcodebuild -project player-ios/PokecomPBPlayer.xcodeproj \
@@ -83,15 +48,36 @@ xcodebuild -project player-ios/PokecomPBPlayer.xcodeproj \
   -derivedDataPath player-ios/build/xcode CODE_SIGNING_ALLOWED=NO build
 ```
 
-実機で起動する場合はXcodeの Signing & Capabilities でチームを選択します。横画面の右上メニューから、UTF-8の `.bas` ファイルや内蔵サンプルを読み込めます。読み込みが成功すると全バンクがファイルの内容に置き換わります。入力したプログラムとPB-100／FX-700Pのスキン設定はアプリ内に保存されます。
+To run on a device, select a team under **Signing & Capabilities** in Xcode.
 
-## 製品用ビルド
+In either mobile app, use **Programs** in the upper-right menu to save or load a UTF-8 `.bas` file. Loading a file replaces all program banks. Programs and the selected PB-100 or FX-700P skin are saved locally.
 
-JBR/JDK 21をJAVA_HOMEへ設定し、リポジトリ直下で実行します。
+## Development
+
+Set `JAVA_HOME` to JBR or JDK 21 and run:
 
 ```sh
 ./gradlew verify
 ./gradlew :desktop-app:run
 ```
 
-技術試作のビルドは従来どおり`prototypes/foundation`で実行します。
+Build the earlier technical prototype separately in `prototypes/foundation`.
+
+## Documentation
+
+- [Atelier and Player user guide and feature coverage (Japanese)](docs/first-edition.md)
+- [Player privacy policy (English)](docs/player-content/en/privacy.md) · [日本語](docs/player-content/ja/privacy.md)
+- [Initial distribution candidate and verification scope (Japanese)](docs/implementation-i6a.md)
+- [Project status and development handoff (Japanese)](docs/handoff-2026-12-02.md)
+- [Project requirements (Japanese)](docs/requirements.md)
+- [BASIC specification based on pokecom2 (Japanese)](docs/basic-specification.md)
+- [System design and implementation plan (Japanese)](docs/design-and-implementation-plan.md)
+- [PB special characters and escape codes (Japanese)](docs/references/escape-codes.md)
+- [Notes on the existing WAV conversion script (Japanese)](docs/references/pbsavea-review.md)
+- [Full development document index (Japanese)](README.ja.md)
+
+## License
+
+Pokecom GO PB is distributed under the [MIT License](LICENSE). Third-party components retain their own licenses. See the [Player third-party license notices](docs/player-content/en/licenses.md).
+
+To update the in-app Help, About, and Privacy Policy text, edit the English and Japanese Markdown files in [docs/player-content](docs/player-content). The Android and iOS builds bundle those documents along with the root MIT license.

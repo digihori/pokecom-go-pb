@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -34,9 +35,7 @@ internal fun AtelierView(
     session: ExecutionSession,
     workspace: SourceWorkspace,
     console: PbConsole,
-    dialogOpen: Boolean,
     fxSkin: Boolean,
-    closeDialog: () -> Unit,
     panelAcceptance: ((DesktopKeyBridge, (String) -> Unit) -> Unit)? = null,
 ) {
     val state by session.state.collectAsState()
@@ -48,9 +47,6 @@ internal fun AtelierView(
         inputDraft?.takeIf { it.first == request }?.second ?: TextFieldValue()
     val input = inputFor(state.input)
     var message by remember(state.runId, state.input?.id) { mutableStateOf("") }
-    var dialogText by remember(dialogOpen) {
-        mutableStateOf(if (state.input == null) panel.draft else input.text)
-    }
     var fxFunction by remember(fxSkin) { mutableStateOf(false) }
     val softHolds = remember { mutableSetOf<String>() }
 
@@ -124,7 +120,6 @@ internal fun AtelierView(
     }
 
     fun handleKeyboard(event: java.awt.event.KeyEvent, mapped: String?): Boolean {
-        if (dialogOpen) return false
         val key = when (event.keyCode) {
             java.awt.event.KeyEvent.VK_BACK_SPACE -> "BS"
             java.awt.event.KeyEvent.VK_F2 -> "MODE"
@@ -170,45 +165,37 @@ internal fun AtelierView(
     val keyboardPressed = state.keys.holds().filter { it.owner.startsWith("desktop:keyboard:") }.map { it.key.value }.toSet()
     MaterialTheme {
         Surface(Modifier.fillMaxSize()) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val panelSize = fitPbPanel(maxWidth.value, maxHeight.value)
-                AtelierPanel(lcd, state.angleUnit, panel, panel.stopped || state.programStopped, keyboardPressed, fxSkin, fxFunction,
-                    onDown = { id ->
-                        val key = PbKeyId(id)
-                        if (PbKeyDefinitions.find(key) != null && softHolds.add(id)) sendHold(SessionCommand.KeyDown("desktop:panel:$id", key))
-                    },
-                    onUp = { id ->
-                        if (softHolds.remove(id)) sendHold(SessionCommand.KeyUp("desktop:panel:$id"))
-                    },
-                    onKey = ::pressPanel,
-                    modifier = Modifier.align(Alignment.Center).size(panelSize.width.dp, panelSize.height.dp),
-                )
-                val diagnostic = message.ifBlank { panel.message ?: files.failedSource?.diagnostics?.firstOrNull()?.message
-                    ?: state.diagnostic?.message ?: "" }
-                if (diagnostic.isNotBlank()) {
-                    Surface(Modifier.align(Alignment.BottomCenter).padding(4.dp), color = MaterialTheme.colorScheme.errorContainer) {
-                        Text(diagnostic, Modifier.padding(4.dp), color = MaterialTheme.colorScheme.onErrorContainer)
+            Column(Modifier.fillMaxSize()) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val panelSize = fitPbPanel(maxWidth.value, maxHeight.value)
+                    AtelierPanel(lcd, state.angleUnit, panel, panel.stopped || state.programStopped, keyboardPressed, fxSkin, fxFunction,
+                        onDown = { id ->
+                            val key = PbKeyId(id)
+                            if (PbKeyDefinitions.find(key) != null && softHolds.add(id)) sendHold(SessionCommand.KeyDown("desktop:panel:$id", key))
+                        },
+                        onUp = { id ->
+                            if (softHolds.remove(id)) sendHold(SessionCommand.KeyUp("desktop:panel:$id"))
+                        },
+                        onKey = ::pressPanel,
+                        modifier = Modifier.align(Alignment.Center).size(panelSize.width.dp, panelSize.height.dp),
+                    )
+                    val diagnostic = message.ifBlank { panel.message ?: files.failedSource?.diagnostics?.firstOrNull()?.message
+                        ?: state.diagnostic?.message ?: "" }
+                    if (diagnostic.isNotBlank()) {
+                        Surface(Modifier.align(Alignment.BottomCenter).padding(4.dp), color = MaterialTheme.colorScheme.errorContainer) {
+                            Text(diagnostic, Modifier.padding(4.dp), color = MaterialTheme.colorScheme.onErrorContainer)
+                        }
                     }
                 }
-            }
-            if (dialogOpen) {
-                AlertDialog(
-                    onDismissRequest = closeDialog,
-                    title = { Text(state.input?.let { "INPUT ${it.target.name}" } ?: panel.mode.name) },
-                    text = { OutlinedTextField(dialogText, { dialogText = it }, singleLine = true) },
-                    dismissButton = { TextButton(onClick = closeDialog) { Text("閉じる") } },
-                    confirmButton = { TextButton(onClick = {
-                        val request = state.input
-                        if (request != null) {
-                            inputDraft = request to TextFieldValue(dialogText)
-                            execute(request, dialogText)
-                        } else {
-                            console.replaceDraft(dialogText)
-                            pressPanel("EXE")
-                        }
-                        closeDialog()
-                    }) { Text("EXE") } },
-                )
+                Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Text(
+                        "F2 MODE  ·  F4 SHIFT  ·  Enter EXE  ·  Esc STOP  ·  矢印 移動  ·  Backspace 左を削除  ·  Delete DEL  ·  F6 ANS  ·  F7 指数  ·  F8 AC",
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 5.dp),
+                        maxLines = 1,
+                        softWrap = false,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
             }
         }
     }
@@ -217,13 +204,15 @@ internal fun AtelierView(
 @Composable
 internal fun InspectorView(
     session: ExecutionSession, workspace: SourceWorkspace,
-    compileFailure: PbProgramCompileFailure?,
+    panel: PbConsoleState,
 ) {
-    val state = session.state.collectAsState().value
+    val compileFailure = panel.compileFailure
+    val wrt = panel.wrtSource
+    val observed by session.state.collectAsState()
     val files by workspace.state.collectAsState()
-    val scope = rememberCoroutineScope()
-    var seedInput by remember(state.random.seed) { mutableStateOf(state.random.seed.toString()) }
-    var seedMessage by remember { mutableStateOf("") }
+    val state = if (files.bankLoadRunId == observed.runId) {
+        SessionSnapshot(status = SessionStatus.READY, angleUnit = observed.angleUnit, random = RandomState(observed.random.seed))
+    } else observed
     val listing = remember(state.instructions) { state.instructions.entries() }
     val failure = state.diagnostic.takeIf { compileFailure == null }
     val failedInstruction = failure?.span?.let { span ->
@@ -233,87 +222,48 @@ internal fun InspectorView(
         }
     }
     val activeInstruction = failedInstruction ?: state.nextInstruction
-    val instructionScroll = rememberLazyListState()
-    LaunchedEffect(state.source?.id, state.source?.revision, activeInstruction?.index) {
-        activeInstruction?.let { instructionScroll.scrollToItem(it.index) }
+    val errorReport = when {
+        compileFailure != null -> compileFailure.diagnostics.joinToString("\n") {
+            programDiagnosticLabel(compileFailure.source, it, compileFailure.bank)
+        }
+        failure != null -> {
+            val source = state.diagnosticSource ?: state.source
+            val label = source?.let { programDiagnosticLabel(it, failure, failedInstruction?.page) } ?: failure.message
+            listOfNotNull(label, failedInstruction?.let { source?.slice(it.span) }).joinToString("\n")
+        }
+        else -> files.failedSource?.let { failed ->
+            failed.diagnostics.joinToString("\n") { diagnosticLabel(failed.document, it) }
+        }
     }
-    MaterialTheme { Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("デバッグ情報", style = MaterialTheme.typography.headlineSmall)
-            val errorReport = if (compileFailure != null) {
-                compileFailure.diagnostics.joinToString("\n") {
-                    programDiagnosticLabel(compileFailure.source, it, compileFailure.bank)
-                }
-            } else if (failure != null) {
-                val source = state.diagnosticSource ?: state.source
-                val label = source?.let { programDiagnosticLabel(it, failure, failedInstruction?.page) } ?: failure.message
-                listOfNotNull(label, failedInstruction?.let { source?.slice(it.span) }).joinToString("\n")
-            } else null
-            if (errorReport != null) {
-                SelectionContainer { Text(errorReport, color = MaterialTheme.colorScheme.error) }
-                OutlinedButton(onClick = {
-                    Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(errorReport), null)
-                }) { Text("エラーをコピー") }
-            }
-            Text("状態: ${state.status} / run ${state.runId} / revision ${state.revision}")
-            Text("ソース版: ${state.source?.id?.value ?: "—"} / ${state.source?.revision?.value ?: "—"}")
-            Text("次: ${state.nextInstruction?.let { state.source?.slice(it.span) } ?: "—"}")
-            Text("直前: ${state.lastExecuted?.let { state.lastSource?.slice(it.span) } ?: "—"}")
-            Text("入力要求: ${state.input?.let { "${it.target.name} / #${it.id}" } ?: "なし"}")
-            Text("押下中: ${state.keys.holds().map { it.key.value }.distinct().joinToString().ifEmpty { "なし" }} / KEY: ${state.keys.reading?.numericCode ?: 0}")
-            Text("角度モード: ${state.angleUnit}")
-            Text("乱数（開発用）: 種 ${state.random.seed} / 状態 ${state.random.state} / ${state.random.draws}回")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(seedInput, { seedInput = it }, label = { Text("再現用の種") }, singleLine = true,
-                    enabled = state.status != SessionStatus.RUNNING && state.status != SessionStatus.CLOSED, modifier = Modifier.weight(1f))
-                OutlinedButton(enabled = state.status != SessionStatus.RUNNING && state.status != SessionStatus.CLOSED, onClick = {
-                    val seed = seedInput.trim().toIntOrNull()
-                    if (seed == null || !RandomState.validSeed(seed)) seedMessage = "1〜${RandomState.MAX_SEED}の整数を入力してください。"
-                    else scope.launch {
-                        val reply = session.submit(SessionCommand.SetRandomSeed(seed))
-                        seedMessage = if (reply.accepted) "種を設定しました。次のRUNで同じ列を再現できます。" else "設定できません: ${reply.rejection}"
-                    }
-                }) { Text("種を設定") }
-            }
-            if (seedMessage.isNotEmpty()) Text(seedMessage)
 
-            Text("表示待ち: ${state.waitingForOutput} / offset ${state.outputOffset}")
-            state.numberOutput?.let { number ->
-                Text("数値表示（開発用設定）")
-                Text("保持値: ${number.value.text} / LCD用: ${number.readable}", fontFamily = FontFamily.Monospace)
-                Text("範囲判定: ${rangeLabel(number.range)} / 表示丸め: ${if (number.rounded) "あり" else "なし"}")
+    var sourceTab by remember(files.loadedRevision) { mutableStateOf(0) }
+    var valuesTab by remember(files.loadedRevision) { mutableStateOf(0) }
+    var narrowTab by remember(files.loadedRevision, wrt != null) { mutableStateOf(0) }
+    val instructionScroll = rememberLazyListState()
+    val sourceScroll = rememberScrollState()
+
+    val sourcePane: @Composable () -> Unit = {
+        if (wrt != null) {
+            WrtInspectorSource(wrt, panel.draft, panel.cursor)
+        } else {
+            InspectorTabs(listOf("命令一覧", "BASICソース"), sourceTab) { sourceTab = it }
+        }
+        if (wrt == null && sourceTab == 0) {
+            LaunchedEffect(state.source?.id, state.source?.revision, activeInstruction?.index) {
+                activeInstruction?.index?.takeIf { it in listing.indices }?.let { instructionScroll.scrollToItem(it) }
+                if (listing.isEmpty()) instructionScroll.scrollToItem(0)
             }
-            Text("変数")
-            LazyColumn(Modifier.fillMaxWidth().height(110.dp)) {
-                items(state.variables.entries(), key = { it.variable.value }) {
-                    Text("${it.variable.value} = ${if (state.variables.holdsString(it.variable)) "文字列使用中" else it.value.text}")
-                }
-                items(state.strings.entries(), key = { it.variable.value }) {
-                    Text("${it.variable.value} = \"${it.value.escaped()}\" (${it.value.length}/${it.variable.capacity})", fontFamily = FontFamily.Monospace)
-                }
-            }
-            Text("FOR ${state.loops.depth} / ${ExecutionMachine.FOR_LIMIT} 段")
-            if (state.loops.depth > 0) LazyColumn(Modifier.fillMaxWidth().height(130.dp)) {
-                items(state.loops.entries()) { frame ->
-                    Text("${frame.variable.value}=${frame.current.text}  TO ${frame.limit.text}  STEP ${frame.increment.text} / ${frame.iteration}周目", fontFamily = FontFamily.Monospace)
-                    Text("FOR ${frame.origin.lineNumber}:${frame.origin.ordinalInLine + 1} → 本体 ${frame.body?.let { "${it.lineNumber}:${it.ordinalInLine + 1}" } ?: "ソース末尾"}")
-                }
-            }
-            Text("GOSUB ${state.subroutines.depth} / ${ExecutionMachine.SUBROUTINE_LIMIT} 段")
-            if (state.subroutines.depth > 0) LazyColumn(Modifier.fillMaxWidth().height(100.dp)) {
-                items(state.subroutines.entries()) { frame ->
-                    Text("${frame.callSite.lineNumber}:${frame.callSite.ordinalInLine + 1} → 戻り ${frame.returnTo?.let { "${it.lineNumber}:${it.ordinalInLine + 1}" } ?: "ソース末尾"}", fontFamily = FontFamily.Monospace)
-                }
-            }
-            Text("命令単位の表示（行番号順）")
-            LazyColumn(Modifier.fillMaxWidth().height(190.dp), state = instructionScroll) {
+            LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp), state = instructionScroll) {
+                if (listing.isEmpty()) item { Text("実行対象の命令はありません。") }
                 items(listing, key = { it.index }) { location ->
                     val current = activeInstruction?.index == location.index
+                    val highlight = if (failedInstruction != null) Color(0xffffcccc) else Color(0xffffefb0)
                     Text("${if (current) ">" else " "} ${location.lineNumber}:${location.ordinalInLine + 1} ${state.source?.slice(location.span)}",
-                        modifier = Modifier.fillMaxWidth().background(if (!current) Color.Transparent else if (failedInstruction != null) Color(0xffffcccc) else Color(0xffffefb0)), fontFamily = FontFamily.Monospace)
+                        modifier = Modifier.fillMaxWidth().background(if (current) highlight else Color.Transparent),
+                        fontFamily = FontFamily.Monospace)
                 }
             }
-            Text("実行対象ソース（読み取り専用）")
+        } else if (wrt == null) {
             val document = compileFailure?.source ?: state.diagnosticSource ?: state.source
             val diagnostic = compileFailure?.diagnostics?.firstOrNull() ?: failure
             val annotated = remember(document, state.nextInstruction, diagnostic) {
@@ -324,14 +274,165 @@ internal fun InspectorView(
                     }
                 }
             }
-            SelectionContainer { Text(annotated, fontFamily = FontFamily.Monospace) }
-            files.failedSource?.let { failed ->
-                Text("読込候補: ${failed.path} / 版 ${failed.document.revision.value} / ${failed.encoding.label}", color = MaterialTheme.colorScheme.error)
-                SelectionContainer { Text(failed.diagnostics.take(20).joinToString("\n") { diagnosticLabel(failed.document, it) }) }
-                if (failed.diagnostics.size > 20) Text("ほか ${failed.diagnostics.size - 20} 件")
+            LaunchedEffect(document?.id, document?.revision) { sourceScroll.scrollTo(0) }
+            Column(Modifier.fillMaxSize().verticalScroll(sourceScroll).padding(top = 8.dp)) {
+                SelectionContainer { Text(annotated, fontFamily = FontFamily.Monospace) }
             }
         }
-    } }
+    }
+    val valuesPane: @Composable () -> Unit = {
+        InspectorTabs(listOf("変数", "ループ・呼出し", "詳細"), valuesTab) { valuesTab = it }
+        when (valuesTab) {
+            0 -> LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (state.variables.entries().isEmpty() && state.strings.entries().isEmpty()) {
+                    item { Text("表示する変数はありません。") }
+                }
+                items(state.variables.entries(), key = { it.variable.value }) {
+                    Text("${it.variable.value} = ${if (state.variables.holdsString(it.variable)) "文字列使用中" else it.value.text}")
+                }
+                items(state.strings.entries(), key = { it.variable.value }) {
+                    Text("${it.variable.value} = \"${it.value.escaped()}\" (${it.value.length}/${it.variable.capacity})", fontFamily = FontFamily.Monospace)
+                }
+            }
+            1 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("FOR ${state.loops.depth} / ${ExecutionMachine.FOR_LIMIT} 段")
+                for (frame in state.loops.entries()) {
+                    Text("${frame.variable.value}=${frame.current.text}  TO ${frame.limit.text}  STEP ${frame.increment.text} / ${frame.iteration}周目", fontFamily = FontFamily.Monospace)
+                    Text("FOR ${frame.origin.lineNumber}:${frame.origin.ordinalInLine + 1} → 本体 ${frame.body?.let { "${it.lineNumber}:${it.ordinalInLine + 1}" } ?: "ソース末尾"}")
+                }
+                Text("GOSUB ${state.subroutines.depth} / ${ExecutionMachine.SUBROUTINE_LIMIT} 段")
+                for (frame in state.subroutines.entries()) {
+                    Text("${frame.callSite.lineNumber}:${frame.callSite.ordinalInLine + 1} → 戻り ${frame.returnTo?.let { "${it.lineNumber}:${it.ordinalInLine + 1}" } ?: "ソース末尾"}", fontFamily = FontFamily.Monospace)
+                }
+            }
+            2 -> InspectorDetails(session, state)
+        }
+    }
+    MaterialTheme {
+        Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(when {
+                    wrt != null -> "WRT · P${wrt.bank}"
+                    files.bankLoadRunId == observed.runId && compileFailure == null -> "読み込み完了 · 実行待ち"
+                    else -> "${state.status} · RUN ${state.runId} · 版 ${state.revision}"
+                }, style = MaterialTheme.typography.titleMedium)
+                if (errorReport != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).heightIn(max = 120.dp).verticalScroll(rememberScrollState())) {
+                            SelectionContainer { Text(errorReport, color = MaterialTheme.colorScheme.error) }
+                        }
+                        OutlinedButton(onClick = {
+                            Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(errorReport), null)
+                        }) { Text("エラーをコピー") }
+                    }
+                }
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    if (maxWidth >= 720.dp) {
+                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Column(Modifier.weight(3f)) { sourcePane() }
+                            Column(Modifier.weight(2f)) { valuesPane() }
+                        }
+                    } else {
+                        Column(Modifier.fillMaxSize()) {
+                            InspectorTabs(listOf("実行", "変数・状態"), narrowTab) { narrowTab = it }
+                            Column(Modifier.weight(1f)) {
+                                if (narrowTab == 0) sourcePane() else valuesPane()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WrtInspectorSource(source: PbWrtSource, draft: String, cursor: Int) {
+    val scroll = rememberLazyListState()
+    val active = source.activeLine
+    val numbers = remember(source.lines, active) {
+        (source.lines.keys + listOfNotNull(active)).sorted()
+    }
+    LaunchedEffect(source.bank, active, numbers) {
+        if (active == null) {
+            if (numbers.isNotEmpty()) scroll.scrollToItem(0)
+        } else {
+            val index = numbers.indexOf(active)
+            if (index >= 0 && scroll.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+                scroll.scrollToItem(index)
+            }
+        }
+    }
+    Text("BASICソース", style = MaterialTheme.typography.titleSmall)
+    SelectionContainer {
+        LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp), state = scroll) {
+            if (numbers.isEmpty()) item { Text("このバンクにプログラムはありません。") }
+            items(numbers, key = { it }) { number ->
+                val selected = number == active
+                val editing = selected && draft.isNotEmpty()
+                val line = if (editing) draft else "$number ${source.lines[number].orEmpty()}"
+                val text = buildAnnotatedString {
+                    append(line)
+                    if (editing) {
+                        val start = cursor.coerceIn(0, line.length)
+                        if (start == line.length) append('_')
+                        val end = if (start == line.length) length else nextPbCell(line, start)
+                        addStyle(SpanStyle(background = Color(0xffffce67)), start, end)
+                    }
+                }
+                Text(text, modifier = Modifier.fillMaxWidth()
+                    .background(if (selected) Color(0xffffefb0) else Color.Transparent)
+                    .padding(horizontal = 6.dp, vertical = 2.dp), fontFamily = FontFamily.Monospace)
+            }
+        }
+    }
+}
+
+@Composable
+private fun InspectorTabs(labels: List<String>, selected: Int, select: (Int) -> Unit) {
+    TabRow(selectedTabIndex = selected) {
+        labels.forEachIndexed { index, label ->
+            Tab(selected == index, onClick = { select(index) }, text = { Text(label, maxLines = 1) })
+        }
+    }
+}
+
+@Composable
+private fun InspectorDetails(session: ExecutionSession, state: SessionSnapshot) {
+    val scope = rememberCoroutineScope()
+    var seedInput by remember(state.random.seed) { mutableStateOf(state.random.seed.toString()) }
+    var seedMessage by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("ソース版: ${state.source?.id?.value ?: "—"} / ${state.source?.revision?.value ?: "—"}")
+        Text("次: ${state.nextInstruction?.let { state.source?.slice(it.span) } ?: "—"}")
+        Text("直前: ${state.lastExecuted?.let { state.lastSource?.slice(it.span) } ?: "—"}")
+        Text("入力要求: ${state.input?.let { "${it.target.name} / #${it.id}" } ?: "なし"}")
+        Text("押下中: ${state.keys.holds().map { it.key.value }.distinct().joinToString().ifEmpty { "なし" }} / KEY: ${state.keys.reading?.numericCode ?: 0}")
+        Text("角度モード: ${state.angleUnit}")
+        Text("乱数（開発用）: 種 ${state.random.seed} / 状態 ${state.random.state} / ${state.random.draws}回")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(seedInput, { seedInput = it }, label = { Text("再現用の種") }, singleLine = true,
+                enabled = state.status != SessionStatus.RUNNING && state.status != SessionStatus.CLOSED, modifier = Modifier.weight(1f))
+            OutlinedButton(enabled = state.status != SessionStatus.RUNNING && state.status != SessionStatus.CLOSED, onClick = {
+                val seed = seedInput.trim().toIntOrNull()
+                if (seed == null || !RandomState.validSeed(seed)) seedMessage = "1〜${RandomState.MAX_SEED}の整数を入力してください。"
+                else scope.launch {
+                    val reply = session.submit(SessionCommand.SetRandomSeed(seed))
+                    seedMessage = if (reply.accepted) "種を設定しました。次のRUNで同じ列を再現できます。" else "設定できません: ${reply.rejection}"
+                }
+            }) { Text("種を設定") }
+        }
+        if (seedMessage.isNotEmpty()) Text(seedMessage)
+
+        Text("表示待ち: ${state.waitingForOutput} / offset ${state.outputOffset}")
+        state.numberOutput?.let { number ->
+            Text("数値表示", style = MaterialTheme.typography.titleSmall)
+            Text("保持値: ${number.value.text} / LCD用: ${number.readable}", fontFamily = FontFamily.Monospace)
+            Text("範囲判定: ${rangeLabel(number.range)} / 表示丸め: ${if (number.rounded) "あり" else "なし"}")
+        }
+    }
 }
 
 internal fun programDiagnosticLabel(document: SourceDocument, diagnostic: Diagnostic, page: Int?): String {

@@ -8,6 +8,28 @@ import kotlin.test.*
 class StringInputSessionTest {
     private fun compile(text: String) = BasicCompiler.compile(SourceDocument(SourceId("string-input-session"), SourceRevision(1), text)).program!!
     private fun TestScope.session() = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime }, 10)
+    @Test fun confirmedLevelPromptDisappearsBeforePositionedPrint() = runTest {
+        val s = session()
+        val program = compile(
+            """80 INPUT "LV(1-3)",K$
+                |85 L=1:IF K$\GE"1";IF K$\LE"3";L=VAL(K$)
+                |90 PRINT CSR 2;"o":END""".trimMargin(),
+        )
+        s.submit(SessionCommand.SetPbSpeed(100))
+        s.submit(SessionCommand.StartProgram(program, pauseAtPrint = true))
+        advanceTimeBy(8)
+        runCurrent()
+        val request = assertNotNull(s.state.value.input)
+        assertEquals(PbCharacter.Text('L'), s.state.value.lcd[0])
+        assertTrue(s.submit(SessionCommand.SupplyStringInput(request.id, LcdText.plain("2"))).accepted)
+        assertNull(s.state.value.input)
+        assertTrue((0 until LcdFrame.WIDTH).all { s.state.value.lcd[it] == PbCharacter.Text(' ') })
+        advanceTimeBy(100)
+        runCurrent()
+        assertEquals(PbCharacter.Text('o'), s.state.value.lcd[2])
+        s.close()
+    }
+
     @Test fun correctionKeepsRequestValueAndOriginalInstruction() = runTest {
         val s = session(); val p = compile("10 A=7:INPUTA$:END")
         s.submit(SessionCommand.Load(p)); s.submit(SessionCommand.Start); s.submit(SessionCommand.Pause)

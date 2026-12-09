@@ -34,8 +34,13 @@ class AtelierSettingsTest {
             assertTrue(settings.savePbSpeed(120))
             val stored = AtelierWindowBounds(-1260, 80, 960, 510)
             assertTrue(settings.saveWindowBounds(stored))
+            val inspector = AtelierWindowBounds(150, 180, 920, 560)
+            val inspectorStore = AtelierWindowBoundsStore(settings, inspector = true)
+            inspectorStore.latest = inspector
+            inspectorStore.flush()
             val reopened = AtelierSettings(directory.resolve("settings.properties"))
             assertEquals(stored, reopened.loadWindowBounds())
+            assertEquals(inspector, AtelierWindowBoundsStore(reopened, inspector = true).initial)
             assertEquals(120, reopened.loadPbSpeed())
             Files.writeString(directory.resolve("window.properties"), "x=20\ny=20\nwidth=0\nheight=400")
             assertNull(reopened.loadWindowBounds())

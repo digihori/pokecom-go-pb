@@ -4,6 +4,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.combine
 import org.digihori.pb.core.*
 import org.digihori.pb.session.*
+import platform.Foundation.NSBundle
 import platform.Foundation.NSUserDefaults
 
 class PlayerRegion(val x: Float, val y: Float, val width: Float, val height: Float)
@@ -21,10 +22,6 @@ class PlayerDisplay(
     val trace: Boolean,
     val blockCursor: Boolean,
     val running: Boolean,
-    val canRun: Boolean,
-    val inputTarget: String?,
-    val inputRequestId: Long?,
-    val draft: String,
     val sourceInfo: String,
     val memorySize: Int,
     val remainingSteps: Int,
@@ -48,6 +45,8 @@ class PlayerController(preferencesSuite: String?) {
     private var input: InputRequest? = null
     private var draft = PbInputEdit("", 0)
     private var sourceInfo = ""
+    private val japanese = (NSBundle.mainBundle.preferredLocalizations.firstOrNull() as? String)?.startsWith("ja") == true
+    private fun tr(ja: String, en: String) = if (japanese) ja else en
     private var observer: ((PlayerDisplay) -> Unit)? = null
     private var errorObserver: ((String) -> Unit)? = null
 
@@ -93,7 +92,7 @@ class PlayerController(preferencesSuite: String?) {
         scope.launch {
             val size = if (expanded) PbMemorySize.Expanded else PbMemorySize.Standard
             if (console.changeMemorySize(size)) defaults.setBool(expanded, forKey = "expandedMemory")
-            else errorObserver?.invoke("使用中のメモリが${size.steps}ステップに収まりません。")
+            else errorObserver?.invoke(tr("使用中のメモリが${size.steps}ステップに収まりません。", "The stored programs exceed ${size.steps} steps."))
         }
     }
 
@@ -134,18 +133,6 @@ class PlayerController(preferencesSuite: String?) {
         }
     }
 
-    fun enterText(text: String, requestId: Long?) {
-        scope.launch {
-            val snapshot = session.state.value
-            val request = snapshot.input
-            if (request != null && request.id == requestId) submitInput(request, takePbCells(text, PB_INPUT_LIMIT))
-            else if (requestId == null && snapshot.status != SessionStatus.RUNNING) {
-                console.replaceDraft(text)
-                console.press("EXE")
-            }
-        }
-    }
-
     val speedOptions: List<Int> get() = PbExecutionTiming.speedOptions
     val speedPercent: Int get() = session.state.value.pbSpeedPercent ?: PbExecutionTiming.NORMAL_PERCENT
 
@@ -157,26 +144,32 @@ class PlayerController(preferencesSuite: String?) {
         }
     }
 
-    fun runProgram() = enterText("RUN", null)
+    fun documentHtml(markdown: String, mit: String?, apache: String?): String {
+        val document = if (mit != null && apache != null) PlayerDocument.licenseMarkdown(markdown, mit, apache) else markdown
+        return PlayerDocument.markdownToHtml(document)
+    }
 
-    fun endProgram() {
-        scope.launch { session.submit(SessionCommand.EndRun, session.state.value.runId) }
+    fun exportPrograms(onReady: (String) -> Unit) {
+        scope.launch {
+            val banks = console.programBanks().withIndex().associate { it.index to it.value }
+            onReady(ProgramBankFile.encode(banks))
+        }
     }
 
     fun load(text: String, name: String) {
         scope.launch {
             try {
-                require(text.length <= BasicCompiler.MAX_SOURCE_CHARACTERS) { "ファイルが読込上限を超えています。" }
+                require(text.length <= BasicCompiler.MAX_SOURCE_CHARACTERS) { tr("ファイルが読込上限を超えています。", "The program file is too large.") }
                 val previous = console.programBanks()
                 val banks = withContext(Dispatchers.Default) { ProgramBankFile.decode(text) }
                 if (!console.loadProgramBanks(banks, previous)) {
-                    errorObserver?.invoke("実行を終えてから読み込んでください。")
+                    errorObserver?.invoke(tr("実行を終えてから読み込んでください。", "End the running program before loading."))
                     return@launch
                 }
                 sourceInfo = name
                 publish()
             } catch (failure: IllegalArgumentException) {
-                errorObserver?.invoke(failure.message ?: "読込に失敗しました。")
+                errorObserver?.invoke(failure.message.takeIf { japanese } ?: tr("読込に失敗しました。", "Could not read the program file."))
             }
         }
     }
@@ -188,7 +181,7 @@ class PlayerController(preferencesSuite: String?) {
                 ?.let { SessionCommand.SupplyStringInput(request.id, it.text) }
         }
         if (command == null || !session.submit(command, request.runId).accepted) {
-            errorObserver?.invoke("入力内容を確認してください。")
+            errorObserver?.invoke(tr("入力内容を確認してください。", "Check the input value."))
         }
     }
 
@@ -221,8 +214,7 @@ class PlayerController(preferencesSuite: String?) {
             panel.mode.name, snapshot.angleUnit.name, panel.shifted, panel.extended, panel.stopped || snapshot.programStopped,
             panel.trace, lcd.blockCursor,
             snapshot.status == SessionStatus.RUNNING,
-            panel.mode == PbMode.RUN && snapshot.status != SessionStatus.RUNNING,
-            input?.target?.name, input?.id, if (input == null) panel.draft else draft.text, sourceInfo, panel.memorySize.steps, panel.remainingSteps,
+            sourceInfo, panel.memorySize.steps, panel.remainingSteps,
             remaining?.let(::pbMemorySegments).orEmpty().map { it.asPlayerRegion() }))
     }
 }

@@ -14,23 +14,39 @@ class TextConversionTest {
         while(!m.snapshot().finished){assertTrue(++count<100);assertFalse(m.step() is ExecutionEffect.Failed,m.snapshot().diagnostic.toString())}
         return m
     }
-    @Test fun wholeTextValMatchesIndependentJavaDecimalReferences() {
+    @Test fun completeDecimalInputsMatchIndependentJavaDecimalReferences() {
         assertEquals(66,textConversionReferences.size)
-        for(row in textConversionReferences){
-            if(row.whole==null)assertEquals("VAL_FORMAT",assertFailsWith<NumericFailure>{BasicTextConversions.value(cells(row.input))}.code,row.input)
-            else assertEquals(0,EvaluationArithmetic().compare(n(row.whole),BasicTextConversions.value(cells(row.input))),row.input)
+        for (row in textConversionReferences.filter { it.whole != null }) {
+            assertEquals(0, EvaluationArithmetic().compare(n(row.whole!!), BasicTextConversions.value(cells(row.input))), row.input)
         }
     }
     @Test fun strTextLayoutMatchesIndependentJavaScaleAndExponentReferences() {
         for(row in textConversionReferences.filter{it.whole!=null})
             assertEquals(row.whole,BasicTextConversions.string(n(row.input)).escaped(),row.input)
     }
-    @Test fun valIsSymmetricAndRejectsTrailingJunkRatherThanUsingLegacyPrefix() {
+    @Test fun valConvertsSignedDecimalAndUsesNumericPrefix() {
         for(text in listOf("12.34","+12.34","-12.34",".5","-.5","1E3","-1E3")){
             val m=run("10 $=\"$text\":A=VAL($):END")
             assertEquals(0,EvaluationArithmetic().compare(n(text),m.snapshot().variables[VariableId("A")]!!))
         }
-        for(text in listOf("12PB","-12PB","12 "," 12","1.2.3","","12\\HT","12\\EX3"))
+        for ((text, expected) in mapOf(
+            "12PB" to "12", "-12PB" to "-12", "12 " to "12", "1.2.3" to "1.2",
+            "12\\HT" to "12", "12\\EX3" to "12E+3", "12E3ABC" to "12E3",
+        )) {
+            assertEquals(expected, BasicTextConversions.value(cells(text)).text, text)
+        }
+        val signed = run("10 A$=\"-1.2ABC\":B=VAL(A$):END")
+        assertEquals("-1.2", signed.snapshot().variables[VariableId("B")]!!.text)
+        for ((text, expected) in mapOf(
+            "12ABC" to "12",
+            "-1.23ABC" to "-1.23",
+            "1\\EX5ABC" to "100000",
+            "1\\EM2ABC" to "0.01",
+        )) {
+            val machine = run("10 $=\"$text\":B=VAL($):END")
+            assertEquals(0, EvaluationArithmetic().compare(n(expected), machine.snapshot().variables[VariableId("B")]!!), text)
+        }
+        for (text in listOf(" 12", "", "ABC12", "+ABC"))
             assertEquals("VAL_FORMAT",assertFailsWith<NumericFailure>{BasicTextConversions.value(cells(text))}.code,text)
     }
     @Test fun valReadsVariablesAndVariableLeadingConcatenationWithoutClearingSource() {

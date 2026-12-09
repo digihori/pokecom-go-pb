@@ -199,7 +199,9 @@ private class SkinLcd(context: Context) : View(context) {
         val remaining = panel.remainingSteps.takeIf { panel.mode == PbMode.WRT }
         memorySegments = remaining?.let(::pbMemorySegments).orEmpty()
         val description = if (text.isEmpty()) "LCD" else "LCD $text"
-        contentDescription = description + (remaining?.let { " 残り$it ステップ" } ?: "")
+        contentDescription = description + (remaining?.let {
+            if (resources.configuration.locales[0].language == "ja") " 残り$it ステップ" else " $it steps remaining"
+        } ?: "")
         invalidate()
     }
 

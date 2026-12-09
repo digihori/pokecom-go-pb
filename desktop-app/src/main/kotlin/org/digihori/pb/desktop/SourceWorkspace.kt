@@ -17,6 +17,7 @@ data class WorkspaceSnapshot(
     val message: String = "",
     val loadedEncoding: SourceEncoding? = null,
     val estimatedProgramSteps: Int? = null,
+    val bankLoadRunId: Long? = null,
 )
 data class SourceActionResult(val accepted: Boolean, val message: String, val overwrite: SourceOverwrite? = null)
 
@@ -60,17 +61,6 @@ class SourceWorkspace(private val session: ExecutionSession, private val files: 
         catch (failure: Exception) { result(false, "読込できませんでした: ${failure.message}") }
         finally { mutableState.value = state.value.copy(busy = false) }
     }
-    suspend fun loadSample(): SourceActionResult = operation.withLock {
-        val before = session.state.value
-        if (before.status == SessionStatus.RUNNING || before.status == SessionStatus.CLOSED) return@withLock result(false, "実行中はソースを切り替えられません。")
-        val sample = FoundationSample.program()
-        val applied = session.submit(SessionCommand.Load(sample, SourceLoadGuard(before.source)), expectedRunId = before.runId)
-        if (!applied.accepted) return@withLock result(false, "実行状態が変わったため適用しませんでした。")
-        console?.importSource(sample.source.text)
-        opened = null
-        mutableState.value = WorkspaceSnapshot(loadedRevision = sample.source.revision, message = "内蔵サンプルを読み込みました。", estimatedProgramSteps = ProgramCapacity.estimate(sample))
-        SourceActionResult(true, state.value.message)
-    }
     suspend fun reload(): SourceActionResult = operation.withLock {
         val source = opened ?: return@withLock result(false, "再読込するファイルがありません。")
         openLocked(source.path, source.encoding)
@@ -90,6 +80,9 @@ class SourceWorkspace(private val session: ExecutionSession, private val files: 
             if (!panel.loadProgramBanks(replacements, expected)) {
                 return@withLock result(false, "実行状態やバンクが変わったか、プログラムメモリを保存できませんでした。")
             }
+            opened = null
+            mutableState.value = WorkspaceSnapshot(loadedPath = path, loadedRevision = SourceRevision(++revision),
+                bankLoadRunId = session.state.value.runId)
             result(true, "プログラムを読み込みました。")
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { result(false, "LOADできませんでした: ${failure.message}") }

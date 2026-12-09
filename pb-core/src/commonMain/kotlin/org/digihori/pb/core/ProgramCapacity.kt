@@ -25,6 +25,11 @@ object ProgramCapacity {
     )
     private val keywords = tokens.keys.sortedByDescending { it.length }
     private val unmapped = listOf("MID$", "STR$", "KEY$", "PI")
+    private val sourceKeywords = (keywords.map { it.removeSuffix("(") } + unmapped + "NEW")
+        .sortedByDescending { it.length }
+    private val infixKeywords = setOf("TO", "STEP", "THEN")
+    private val parenthesizedArguments = setOf("PRINT", "CSR", "IF", "GOTO", "GOSUB", "THEN", "TO", "STEP", "MODE", "DEFM")
+    private val argumentlessKeywords = setOf("KEY", "KEY$", "RAN#", "PI", "RETURN", "STOP", "END", "VAC")
     private val comparisons = listOf(">=", "<=", "<>", "!=")
     private val numberedLine = Regex("^[ \\t]*([0-9]+)[ \\t]*(.*)$")
 
@@ -38,6 +43,33 @@ object ProgramCapacity {
             total += encodeLine(row.groupValues[1].toIntOrNull() ?: return null, row.groupValues[2])?.size ?: return null
         }
         return total
+    }
+
+    /** Restore readable separators to a body whose whitespace outside literals has been removed. */
+    fun formatSourceBody(compact: String): String = buildString {
+        var offset = 0
+        var previousKeyword: String? = null
+        while (offset < compact.length) {
+            val char = compact[offset]
+            val escapeLength = PbTextCodec.escapeAt(compact, offset)?.length
+            val keyword = if (escapeLength == null) sourceKeywords.firstOrNull { compact.startsWith(it, offset) } else null
+            val separate = keyword in infixKeywords || previousKeyword?.let { previous ->
+                previous !in argumentlessKeywords && (
+                    char.isLetterOrDigit() || char in "\"#$.+-" || escapeLength != null ||
+                        (char == '(' && previous in parenthesizedArguments)
+                    )
+            } == true
+            if (isNotEmpty() && separate) append(' ')
+            val end = when {
+                char == '"' -> compact.indexOf('"', offset + 1).let { if (it < 0) compact.length else it + 1 }
+                escapeLength != null -> offset + escapeLength
+                keyword != null -> offset + keyword.length
+                else -> offset + 1
+            }
+            append(compact, offset, end)
+            previousKeyword = keyword
+            offset = end
+        }
     }
 
     /** Two little-endian BCD bytes, tokenized body, then the PB line separator. */

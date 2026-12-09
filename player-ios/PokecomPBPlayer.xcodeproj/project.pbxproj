@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0000000000000000000000A9 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A8 /* LICENSE */; };
+		0000000000000000000000A7 /* player-content in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A6 /* player-content */; };
+		0000000000000000000000A5 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A4 /* InfoPlist.strings */; };
 		0000000000000000000000A1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A0 /* Assets.xcassets */; };
 		00000000000000000000000C /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* AppDelegate.swift */; };
 		00000000000000000000000D /* PlayerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000004 /* PlayerViewController.swift */; };
@@ -14,7 +17,6 @@
 		00000000000000000000000F /* pb100-skin.png in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000006 /* pb100-skin.png */; };
 		000000000000000000000010 /* fx700p-skin.png in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000007 /* fx700p-skin.png */; };
 		000000000000000000000011 /* fx700p-f-skin.png in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000008 /* fx700p-f-skin.png */; };
-		000000000000000000000012 /* first-edition.bas in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000009 /* first-edition.bas */; };
 		000000000000000000000065 /* PlayerFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000064 /* PlayerFlowTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -29,6 +31,10 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0000000000000000000000A8 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = "../LICENSE"; sourceTree = SOURCE_ROOT; };
+		0000000000000000000000A6 /* player-content */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "player-content"; path = "../docs/player-content"; sourceTree = SOURCE_ROOT; };
+		0000000000000000000000A2 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = Player/en.lproj/InfoPlist.strings; sourceTree = SOURCE_ROOT; };
+		0000000000000000000000A3 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = Player/ja.lproj/InfoPlist.strings; sourceTree = SOURCE_ROOT; };
 		0000000000000000000000A0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		000000000000000000000003 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		000000000000000000000004 /* PlayerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerViewController.swift; sourceTree = "<group>"; };
@@ -36,7 +42,6 @@
 		000000000000000000000006 /* pb100-skin.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "pb100-skin.png"; path = "../player-android/src/main/assets/skins/pb100/pb100-skin.png"; sourceTree = SOURCE_ROOT; };
 		000000000000000000000007 /* fx700p-skin.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "fx700p-skin.png"; path = "../player-android/src/main/assets/skins/pb100/fx700p-skin.png"; sourceTree = SOURCE_ROOT; };
 		000000000000000000000008 /* fx700p-f-skin.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "fx700p-f-skin.png"; path = "../player-android/src/main/assets/skins/pb100/fx700p-f-skin.png"; sourceTree = SOURCE_ROOT; };
-		000000000000000000000009 /* first-edition.bas */ = {isa = PBXFileReference; lastKnownFileType = text; name = "first-edition.bas"; path = "../examples/first-edition.bas"; sourceTree = SOURCE_ROOT; };
 		00000000000000000000000A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		00000000000000000000000B /* Pokecom PB Player.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = "Pokecom PB Player.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000064 /* PlayerFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerFlowTests.swift; sourceTree = "<group>"; };
@@ -72,7 +77,9 @@
 				000000000000000000000006 /* pb100-skin.png */,
 				000000000000000000000007 /* fx700p-skin.png */,
 				000000000000000000000008 /* fx700p-f-skin.png */,
-				000000000000000000000009 /* first-edition.bas */,
+				0000000000000000000000A4 /* InfoPlist.strings */,
+				0000000000000000000000A6 /* player-content */,
+				0000000000000000000000A8 /* LICENSE */,
 			);
 			name = Resources;
 			sourceTree = "<group>";
@@ -177,12 +184,26 @@
 				00000000000000000000000F /* pb100-skin.png in Resources */,
 				000000000000000000000010 /* fx700p-skin.png in Resources */,
 				000000000000000000000011 /* fx700p-f-skin.png in Resources */,
-				000000000000000000000012 /* first-edition.bas in Resources */,
 				0000000000000000000000A1 /* Assets.xcassets in Resources */,
+				0000000000000000000000A5 /* InfoPlist.strings in Resources */,
+				0000000000000000000000A7 /* player-content in Resources */,
+				0000000000000000000000A9 /* LICENSE in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		0000000000000000000000A4 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				0000000000000000000000A2 /* en */,
+				0000000000000000000000A3 /* ja */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin PBXShellScriptBuildPhase section */
 		00000000000000000000001A /* Build BASIC engine */ = {

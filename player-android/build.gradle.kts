@@ -13,36 +13,38 @@ android {
         versionCode = 1
         versionName = "0.0.1"
     }
+    sourceSets["main"].assets.srcDir(rootProject.file("docs/player-content"))
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
 }
 
-abstract class CopyPlayerSample : DefaultTask() {
+abstract class PackagePlayerLicense : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
-    abstract val sample: RegularFileProperty
+    abstract val license: RegularFileProperty
 
     @get:OutputDirectory
     abstract val assets: DirectoryProperty
 
     @TaskAction
-    fun copySample() {
-        val source = sample.get().asFile
-        source.copyTo(assets.file(source.name).get().asFile, overwrite = true)
+    fun packageLicense() {
+        license.get().asFile.copyTo(assets.file("LICENSE").get().asFile, overwrite = true)
     }
 }
 
-val preparePlayerSample by tasks.registering(CopyPlayerSample::class) {
-    sample.set(rootProject.layout.projectDirectory.file("examples/first-edition.bas"))
-    assets.set(layout.buildDirectory.dir("generated/player-sample"))
+val packagePlayerLicense by tasks.registering(PackagePlayerLicense::class) {
+    license.set(rootProject.layout.projectDirectory.file("LICENSE"))
+    assets.set(layout.buildDirectory.dir("generated/player-license"))
 }
 
 androidComponents.onVariants { variant ->
-    variant.sources.assets?.addGeneratedSourceDirectory(preparePlayerSample, CopyPlayerSample::assets)
+    variant.sources.assets?.addGeneratedSourceDirectory(packagePlayerLicense, PackagePlayerLicense::assets)
 }
 
 dependencies {
     implementation(project(":pb-session"))
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    implementation("androidx.core:core:1.13.1")
 }

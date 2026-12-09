@@ -75,9 +75,9 @@ internal class AtelierSettings(
         }
     }
 
-    fun loadWindowBounds(): AtelierWindowBounds? = try {
+    fun loadWindowBounds(inspector: Boolean = false): AtelierWindowBounds? = try {
         val properties = Properties()
-        Files.newBufferedReader(path.resolveSibling("window.properties")).use { properties.load(it) }
+        Files.newBufferedReader(path.resolveSibling(if (inspector) "debug-window.properties" else "window.properties")).use { properties.load(it) }
         val values = listOf("x", "y", "width", "height").map { properties.getProperty(it)?.toIntOrNull() }
         val (x, y, width, height) = values
         if (x != null && y != null && width != null && width > 0 && height != null && height > 0) {
@@ -89,8 +89,8 @@ internal class AtelierSettings(
         null
     }
 
-    fun saveWindowBounds(bounds: AtelierWindowBounds): Boolean =
-        write(path.resolveSibling("window.properties")) {
+    fun saveWindowBounds(bounds: AtelierWindowBounds, inspector: Boolean = false): Boolean =
+        write(path.resolveSibling(if (inspector) "debug-window.properties" else "window.properties")) {
             Files.writeString(it, "x=${bounds.x}\ny=${bounds.y}\nwidth=${bounds.width}\nheight=${bounds.height}\n")
         }
 

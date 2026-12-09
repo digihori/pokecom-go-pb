@@ -8,8 +8,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -17,6 +15,13 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
 import android.widget.*
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.journeyapps.barcodescanner.ScanIntentResult
+import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.*
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.roundToInt
@@ -35,11 +40,10 @@ class PlayerActivity : Activity() {
     private lateinit var console: PbConsole
     private lateinit var skin: PlayerSkin
     private lateinit var input: EditText
-    private var inputDialog: AlertDialog? = null
     private var sourceInfo = ""
     private var request: InputRequest? = null
-    private var revision = 0L
     private var loading = false
+    private var showButtonNavigation = true
     private val heldKeys = mutableMapOf<String, Long>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,7 +78,7 @@ class PlayerActivity : Activity() {
             textSize = 26f
             gravity = Gravity.CENTER
             setTextColor(Color.BLACK)
-            contentDescription = "メニュー"
+            contentDescription = tr("メニュー", "Menu")
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.argb(170, 245, 245, 245))
@@ -102,16 +106,24 @@ class PlayerActivity : Activity() {
                 rightMargin = dp(4)
             })
         }
-        if (Build.VERSION.SDK_INT >= 28) {
-            panelContainer.setOnApplyWindowInsetsListener { view, insets ->
-                val cutout = insets.displayCutout
-                view.setPadding(cutout?.safeInsetLeft ?: 0, cutout?.safeInsetTop ?: 0,
-                    cutout?.safeInsetRight ?: 0, cutout?.safeInsetBottom ?: 0)
-                insets
+        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        ViewCompat.setOnApplyWindowInsetsListener(panelContainer) { view, insets ->
+            val navigation = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())
+            val tappable = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.tappableElement())
+            // In landscape the button bar can occupy a side edge.
+            val buttonNavigation = Build.VERSION.SDK_INT < 29 || Insets.min(navigation, tappable) != Insets.NONE
+            if (showButtonNavigation != buttonNavigation) {
+                showButtonNavigation = buttonNavigation
+                applySystemBars()
             }
+            val cutout = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.displayCutout())
+            val safe = if (buttonNavigation) Insets.max(cutout, navigation) else cutout
+            view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+            insets
         }
         setContentView(panelContainer)
-        hideSystemBars()
+        applySystemBars()
         panelContainer.requestApplyInsets()
         render(session.state.value)
         scope.launch {
@@ -136,141 +148,133 @@ class PlayerActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideSystemBars()
+        if (hasFocus) applySystemBars()
     }
 
-    private fun hideSystemBars() {
-        if (Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.apply {
-                systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                hide(WindowInsets.Type.systemBars())
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+    private fun applySystemBars() {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.statusBars())
+            if (showButtonNavigation) show(WindowInsetsCompat.Type.navigationBars())
+            else hide(WindowInsetsCompat.Type.navigationBars())
         }
     }
 
+    private fun tr(japanese: String, english: String): String =
+        if (resources.configuration.locales[0].language == "ja") japanese else english
+
     private fun showMenu(anchor: View) {
         val snapshot = session.state.value
+        val ready = !loading && snapshot.status != SessionStatus.RUNNING
+        fun android.view.Menu.action(title: String, enabled: Boolean = true, perform: () -> Unit) {
+            add(title).apply {
+                isEnabled = enabled
+                setOnMenuItemClickListener { perform(); true }
+            }
+        }
         PopupMenu(this, anchor).apply {
-            menu.add("開く").apply {
-                isEnabled = !loading && snapshot.status != SessionStatus.RUNNING
-                setOnMenuItemClickListener {
-                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "text/*"
-                    }, OPEN_SOURCE)
-                    true
-                }
+            val programs = menu.addSubMenu(tr("プログラム", "Programs"))
+            programs.action(tr("セーブ…", "Save…"), !loading) {
+                pickProgramFile(Intent.ACTION_CREATE_DOCUMENT, SAVE_SOURCE)
             }
-            menu.add("サンプル読込").apply {
-                isEnabled = !loading && snapshot.status != SessionStatus.RUNNING
-                setOnMenuItemClickListener {
-                    load("first-edition.bas") { assets.open("first-edition.bas") }
-                    true
-                }
+            programs.action(tr("ロード…", "Load…"), ready) {
+                pickProgramFile(Intent.ACTION_OPEN_DOCUMENT, OPEN_SOURCE)
             }
-            menu.add("RUN").apply {
-                isEnabled = canRun()
-                setOnMenuItemClickListener {
+            programs.action(tr("QR読込…", "Scan QR…"), ready) {
+                val options = ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                    .setPrompt(tr("AtelierのプログラムQRを読み取ってください。", "Scan the program QR code shown in Atelier."))
+                    .setBeepEnabled(false)
+                @Suppress("DEPRECATION")
+                startActivityForResult(options.createScanIntent(this@PlayerActivity), OPEN_QR)
+            }
+            val settings = menu.addSubMenu(tr("設定", "Settings"))
+            settings.action(tr("CPU速度（${snapshot.pbSpeedPercent ?: 100}%）", "CPU speed (${snapshot.pbSpeedPercent ?: 100}%)")) {
+                val speeds = PbExecutionTiming.speedOptions
+                chooseSetting(tr("CPU速度", "CPU speed"), speeds.map { "$it%" }, speeds.indexOf(snapshot.pbSpeedPercent)) { index ->
                     scope.launch {
-                        console.replaceDraft("RUN")
-                        console.press("EXE")
-                    }
-                    true
-                }
-            }
-            menu.add("実行終了").apply {
-                isEnabled = snapshot.status == SessionStatus.RUNNING
-                setOnMenuItemClickListener { execute(SessionCommand.EndRun); true }
-            }
-            menu.add("入力欄…").apply {
-                isEnabled = snapshot.input != null || snapshot.status != SessionStatus.RUNNING
-                setOnMenuItemClickListener { showInputDialog(); true }
-            }
-            menu.add(if (skin.fxSkin) "PB-100 スキンに切替" else "FX-700P スキンに切替").apply {
-                setOnMenuItemClickListener {
-                    skin.fxSkin = !skin.fxSkin
-                    getSharedPreferences("pb-programs", MODE_PRIVATE).edit()
-                        .putBoolean("fx700pSkin", skin.fxSkin).apply()
-                    true
-                }
-            }
-            for (size in PbMemorySize.entries) {
-                val label = if (size == PbMemorySize.Standard) "標準メモリ" else "拡張メモリ"
-                menu.add("$label（${size.steps}ステップ）").apply {
-                    isCheckable = true
-                    isChecked = console.state.value.memorySize == size
-                    isEnabled = !loading && snapshot.status != SessionStatus.RUNNING
-                    setOnMenuItemClickListener {
-                        scope.launch {
-                            if (console.changeMemorySize(size)) {
-                                getSharedPreferences("pb-programs", MODE_PRIVATE).edit()
-                                    .putBoolean("expandedMemory", size == PbMemorySize.Expanded).apply()
-                            } else notifyPlayer("使用中のメモリが${size.steps}ステップに収まりません。")
+                        val speed = speeds[index]
+                        if (session.submit(SessionCommand.SetPbSpeed(speed)).accepted) {
+                            getSharedPreferences("pb-programs", MODE_PRIVATE).edit().putInt("pbSpeedPercent", speed).apply()
                         }
-                        true
                     }
                 }
             }
-            val speeds = menu.addSubMenu("実行速度")
-            for (speed in PbExecutionTiming.speedOptions) {
-                speeds.add("PB-100相当 $speed%").apply {
-                    isCheckable = true
-                    isChecked = snapshot.pbSpeedPercent == speed
-                    setOnMenuItemClickListener {
-                        scope.launch {
-                            if (session.submit(SessionCommand.SetPbSpeed(speed)).accepted) {
-                                getSharedPreferences("pb-programs", MODE_PRIVATE).edit()
-                                    .putInt("pbSpeedPercent", speed).apply()
-                            }
-                        }
-                        true
+            settings.action(tr("スキン切替", "Skin")) {
+                chooseSetting(tr("スキン切替", "Skin"), listOf("PB-100", "FX-700P"), if (skin.fxSkin) 1 else 0) { index ->
+                    skin.fxSkin = index == 1
+                    getSharedPreferences("pb-programs", MODE_PRIVATE).edit().putBoolean("fx700pSkin", skin.fxSkin).apply()
+                }
+            }
+            settings.action(tr("メモリ設定", "Memory"), ready) {
+                val sizes = PbMemorySize.entries
+                val labels = listOf(tr("標準（544ステップ）", "Standard (544 steps)"), tr("拡張（1568ステップ）", "Expanded (1568 steps)"))
+                chooseSetting(tr("メモリ設定", "Memory"), labels, sizes.indexOf(console.state.value.memorySize)) { index ->
+                    scope.launch {
+                        val size = sizes[index]
+                        if (console.changeMemorySize(size)) {
+                            getSharedPreferences("pb-programs", MODE_PRIVATE).edit()
+                                .putBoolean("expandedMemory", size == PbMemorySize.Expanded).apply()
+                        } else notifyPlayer(tr("使用中のプログラムが収まりません。", "The stored programs do not fit."))
                     }
                 }
             }
+            val help = menu.addSubMenu(tr("ヘルプ", "Help"))
+            help.action(tr("Playerとは", "What is Player?")) {
+                showDocument(tr("Playerとは", "What is Player?"), "player")
+            }
+            help.action(tr("Atelierについて", "About Atelier")) {
+                showDocument(tr("Atelierについて", "About Atelier"), "atelier")
+            }
+            menu.action(tr("バージョン情報", "About")) { showAbout() }
             if (sourceInfo.isNotEmpty()) menu.add(sourceInfo).isEnabled = false
             show()
         }
     }
 
-    private fun showInputDialog() {
-        val current = request
-        if (inputDialog != null) return
-        if (current == null && session.state.value.status == SessionStatus.RUNNING) return
-        if (current == null) {
-            input.setText(console.state.value.draft)
-            input.setSelection(input.length())
-        }
-        val field = FrameLayout(this).apply {
-            setPadding(dp(20), 0, dp(20), 0)
-            addView(input, FrameLayout.LayoutParams(-1, -2))
-        }
-        inputDialog = AlertDialog.Builder(this)
-            .setTitle(current?.let { "INPUT ${it.target.name}" } ?: console.state.value.mode.name)
-            .setView(field)
-            .setNegativeButton("閉じる", null)
-            .setPositiveButton("EXE", null)
-            .create().apply {
-                setOnDismissListener {
-                    field.removeView(input)
-                    inputDialog = null
-                }
-                show()
-                getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                    if (current != null) submitInput() else {
-                        console.replaceDraft(input.text.toString())
-                        scope.launch { console.press("EXE") }
-                        dismiss()
-                    }
-                }
-                input.requestFocus()
+    private fun chooseSetting(title: String, choices: List<String>, selected: Int, apply: (Int) -> Unit) {
+        AlertDialog.Builder(this).setTitle(title)
+            .setSingleChoiceItems(choices.toTypedArray(), selected) { _, index -> apply(index) }
+            .setNegativeButton(tr("閉じる", "Close"), null).show()
+    }
+
+    private fun showAbout() {
+        val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        val topics = arrayOf(tr("ライセンス情報", "Licenses"), tr("プライバシーポリシー", "Privacy Policy"))
+        AlertDialog.Builder(this)
+            .setTitle("Pokecom PB Player\n" + tr("バージョン $version", "Version $version"))
+            .setItems(topics) { _, selected ->
+                showDocument(topics[selected], if (selected == 0) "licenses" else "privacy")
             }
+            .setNegativeButton(tr("閉じる", "Close"), null).show()
+    }
+
+    private fun showDocument(title: String, document: String) {
+        val language = tr("ja", "en")
+        val body: CharSequence = try {
+            val localized = assets.open("$language/$document.md").bufferedReader().use { it.readText() }
+            val markdown = if (document == "licenses") {
+                val mit = assets.open("LICENSE").bufferedReader().use { it.readText() }
+                val apache = assets.open("apache-2.0.txt").bufferedReader().use { it.readText() }
+                PlayerDocument.licenseMarkdown(localized, mit, apache)
+            } else localized
+            android.text.Html.fromHtml(PlayerDocument.markdownToHtml(markdown), android.text.Html.FROM_HTML_MODE_LEGACY)
+        } catch (_: java.io.IOException) {
+            tr("文書を表示できませんでした。", "Could not open the document.")
+        }
+        val dialog = AlertDialog.Builder(this).setTitle(title).setMessage(body)
+            .setPositiveButton(tr("閉じる", "Close"), null).show()
+        dialog.findViewById<TextView>(android.R.id.message)?.let { message ->
+            message.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun pickProgramFile(action: String, requestCode: Int) {
+        startActivityForResult(Intent(action).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = if (action == Intent.ACTION_CREATE_DOCUMENT) "text/plain" else "*/*"
+            if (action == Intent.ACTION_CREATE_DOCUMENT) putExtra(Intent.EXTRA_TITLE, "programs.bas")
+        }, requestCode)
     }
 
     private fun notifyPlayer(message: String) {
@@ -296,40 +300,92 @@ class PlayerActivity : Activity() {
     @Deprecated("Activity callback for the system file picker")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != OPEN_SOURCE || resultCode != RESULT_OK) return
+        if (requestCode == OPEN_QR) {
+            ScanIntentResult.parseActivityResult(resultCode, data).contents?.let(::confirmQrProgram)
+            return
+        }
+        if (resultCode != RESULT_OK) return
         val uri = data?.data ?: return
-        load(uri.toString()) { checkNotNull(contentResolver.openInputStream(uri)) }
+        when (requestCode) {
+            OPEN_SOURCE -> load(tr("ファイルから読み込み", "Loaded from file")) {
+                checkNotNull(contentResolver.openInputStream(uri))
+            }
+            SAVE_SOURCE -> save(uri)
+        }
     }
 
-    private fun load(sourceId: String, openStream: () -> java.io.InputStream) {
+    private fun confirmQrProgram(payload: String) {
+        val banks = try {
+            ProgramBankFile.decode(ProgramQrTransfer.decode(payload, ProgramQrCompression::decompress))
+        } catch (failure: Exception) {
+            notifyPlayer(tr("QRを読み込めませんでした。", "Could not read the program QR code."))
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(tr("QRからプログラムを読み込む", "Load from QR"))
+            .setMessage(tr("現在の全バンクをQRの内容で置き換えますか？", "Replace all program banks with the QR contents?"))
+            .setNegativeButton(tr("キャンセル", "Cancel"), null)
+            .setPositiveButton(tr("読み込む", "Load")) { _, _ ->
+                scope.launch {
+                    if (console.loadProgramBanks(banks, console.programBanks())) {
+                        sourceInfo = tr("QRから読み込み", "Loaded from QR")
+                        render(session.state.value)
+                    } else notifyPlayer(tr("プログラムを読み込めませんでした。", "Could not load the program."))
+                }
+            }.show()
+    }
+
+    private fun load(name: String, openStream: () -> java.io.InputStream) {
         if (loading || session.state.value.status == SessionStatus.RUNNING) return
         loading = true
-        render(session.state.value)
-        val sourceRevision = SourceRevision(++revision)
         scope.launch {
             try {
-                val result = withContext(Dispatchers.IO) {
-                    val text = openStream().bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    BasicCompiler.compile(SourceDocument(SourceId(sourceId), sourceRevision, text))
-                }
-                val program = result.program
-                if (program == null) {
-                    notifyPlayer(result.diagnostics.joinToString("\n") { it.message })
-                } else if (session.submit(SessionCommand.Load(program)).accepted) {
-                    console.importSource(program.source.text)
-                    val estimate = ProgramCapacity.estimate(program)
-                    sourceInfo = when {
-                        estimate == null -> "容量未計測"
-                        else -> "プログラム容量: $estimate ステップ"
+                val before = console.programBanks()
+                val banks = withContext(Dispatchers.IO) {
+                    val text = openStream().bufferedReader(Charsets.UTF_8).use { reader ->
+                        val buffer = CharArray(4096)
+                        buildString {
+                            while (true) {
+                                val count = reader.read(buffer)
+                                if (count < 0) break
+                                require(length + count <= BasicCompiler.MAX_SOURCE_CHARACTERS)
+                                append(buffer, 0, count)
+                            }
+                        }
                     }
+                    ProgramBankFile.decode(text)
                 }
+                if (console.loadProgramBanks(banks, before)) sourceInfo = name
+                else notifyPlayer(tr("ロードできませんでした。", "Could not load the program."))
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (failure: Exception) {
-                notifyPlayer(failure.localizedMessage ?: "読込に失敗しました。")
+            } catch (_: Exception) {
+                notifyPlayer(tr("ファイルを読み込めませんでした。", "Could not read the program file."))
             } finally {
                 loading = false
                 render(session.state.value)
+            }
+        }
+    }
+
+    private fun save(uri: android.net.Uri) {
+        if (loading) return
+        loading = true
+        scope.launch {
+            try {
+                val banks = console.programBanks().withIndex().associate { it.index to it.value }
+                val text = ProgramBankFile.encode(banks)
+                withContext(Dispatchers.IO) {
+                    checkNotNull(contentResolver.openOutputStream(uri, "wt")).bufferedWriter(Charsets.UTF_8)
+                        .use { it.write(text) }
+                }
+                notifyPlayer(tr("全バンクを保存しました。", "Saved all program banks."))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                notifyPlayer(tr("ファイルを保存できませんでした。", "Could not save the program file."))
+            } finally {
+                loading = false
             }
         }
     }
@@ -338,7 +394,6 @@ class PlayerActivity : Activity() {
         if (request != snapshot.input) {
             request = snapshot.input
             input.text.clear()
-            inputDialog?.dismiss()
         }
         updateLcd(snapshot)
     }
@@ -347,10 +402,6 @@ class PlayerActivity : Activity() {
         val panel = console.state.value
         val lcd = panel.displayFor(snapshot, input.text.toString(), input.selectionEnd)
         skin.updateLcd(lcd, snapshot.angleUnit, panel, panel.stopped || snapshot.programStopped)
-    }
-
-    private fun canRun(): Boolean = session.state.value.let {
-        !loading && console.state.value.mode == PbMode.RUN && it.status != SessionStatus.RUNNING && it.status != SessionStatus.CLOSED
     }
 
     private fun holdSkinKey(id: String, pressed: Boolean) {
@@ -409,14 +460,14 @@ class PlayerActivity : Activity() {
             is InputTarget.Text -> (PbTextCodec.decodeEscaped(value) as? PbTextDecoding.Value)
                 ?.let { SessionCommand.SupplyStringInput(current.id, it.text) }
         }
-        if (command == null) notifyPlayer("入力内容を確認してください。")
+        if (command == null) notifyPlayer(tr("入力内容を確認してください。", "Check the input value."))
         else execute(command, current.runId)
     }
 
     private fun execute(command: SessionCommand, runId: Long = session.state.value.runId) {
         scope.launch {
             val result = session.submit(command, expectedRunId = runId)
-            if (!result.accepted) notifyPlayer("操作を受け付けられませんでした。")
+            if (!result.accepted) notifyPlayer(tr("操作を受け付けられませんでした。", "This operation is unavailable."))
         }
     }
 
@@ -424,5 +475,7 @@ class PlayerActivity : Activity() {
 
     private companion object {
         const val OPEN_SOURCE = 1
+        const val OPEN_QR = 2
+        const val SAVE_SOURCE = 3
     }
 }

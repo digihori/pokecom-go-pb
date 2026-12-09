@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.event.WindowEvent
 import java.awt.event.ComponentAdapter
@@ -22,12 +23,16 @@ import kotlinx.coroutines.flow.first
 import org.digihori.pb.core.*
 import org.digihori.pb.session.*
 
+private const val ATELIER_NAME = "Pokecom PB Atelier"
+private class AtelierBuildInfo
+
 private data class AtelierOverwrite(val path: java.nio.file.Path, val confirmation: SourceOverwrite)
 
 fun main(args: Array<String>) {
     if (args.size == 2 && args[0] == "--editor-run") {
         runEditorBridge(Paths.get(args[1]))
     } else {
+        System.setProperty("apple.awt.application.name", ATELIER_NAME)
         launchAtelier(args)
     }
 }
@@ -38,13 +43,16 @@ private fun launchAtelier(args: Array<String>) {
     val settings = AtelierSettings()
     val windowCheck = "--window-check" in args
     val windowBounds = if (args.isEmpty() || windowCheck) AtelierWindowBoundsStore(settings) else null
-    val shutdownHook = windowBounds?.let { store ->
-        Thread(store::flush, "atelier-window-settings").also(Runtime.getRuntime()::addShutdownHook)
+    val inspectorBounds = windowBounds?.let { AtelierWindowBoundsStore(settings, inspector = true) }
+    val shutdownHook = windowBounds?.let {
+        Thread({ windowBounds.flush(); inspectorBounds?.flush() }, "atelier-window-settings")
+            .also(Runtime.getRuntime()::addShutdownHook)
     }
     try {
-        showAtelierWindows(args, session, settings, windowBounds)
+        showAtelierWindows(args, session, settings, windowBounds, inspectorBounds)
     } finally {
         windowBounds?.flush()
+        inspectorBounds?.flush()
         shutdownHook?.let(Runtime.getRuntime()::removeShutdownHook)
         runBlocking {
             withTimeoutOrNull(2_000) { session.close() }
@@ -64,6 +72,7 @@ private fun showAtelierWindows(
     session: ExecutionSession,
     settings: AtelierSettings,
     windowBounds: AtelierWindowBoundsStore?,
+    inspectorBounds: AtelierWindowBoundsStore?,
 ) = application(exitProcessOnExit = false) {
     val scope = rememberCoroutineScope()
     val panelCheck = "--panel-check" in args
@@ -75,9 +84,9 @@ private fun showAtelierWindows(
     }
     val workspace = remember { SourceWorkspace(session, console = console.takeUnless { checking }) }
     var inspectorOpen by remember { mutableStateOf(false) }
+    var programQrPayload by remember { mutableStateOf<String?>(null) }
     var main by remember { mutableStateOf<ComposeWindow?>(null) }
     var inspector by remember { mutableStateOf<ComposeWindow?>(null) }
-    val run by session.state.collectAsState()
     val panel by console.state.collectAsState()
     var fxSkin by remember { mutableStateOf(settings.loadFxSkin()) }
     var skinSaveError by remember { mutableStateOf(false) }
@@ -95,17 +104,26 @@ private fun showAtelierWindows(
             }
         }
     }
-    val autoOpenDebugger = !checking && "--close-check" !in args
-    LaunchedEffect(run.runId) {
-        if (autoOpenDebugger && run.runId > 0) inspectorOpen = true
+    var settingsOpen by remember { mutableStateOf(false) }
+    var aboutOpen by remember { mutableStateOf(false) }
+    val desktop = remember {
+        if (System.getProperty("os.name").startsWith("Mac") && Desktop.isDesktopSupported()) Desktop.getDesktop()
+        else null
     }
-    LaunchedEffect(panel.compileFailure) {
-        if (autoOpenDebugger && panel.compileFailure != null) inspectorOpen = true
+    val nativeAbout = desktop?.isSupported(Desktop.Action.APP_ABOUT) == true
+    val nativeSettings = desktop?.isSupported(Desktop.Action.APP_PREFERENCES) == true
+    DisposableEffect(desktop) {
+        if (nativeAbout) desktop?.setAboutHandler { aboutOpen = true }
+        if (nativeSettings) desktop?.setPreferencesHandler { settingsOpen = true }
+        onDispose {
+            if (nativeAbout) desktop?.setAboutHandler(null)
+            if (nativeSettings) desktop?.setPreferencesHandler(null)
+        }
     }
     LaunchedEffect(Unit) {
         val speed = withContext(Dispatchers.IO) { settings.loadPbSpeed() }
         session.submit(SessionCommand.SetPbSpeed(speed))
-        if (checking) workspace.loadSample()
+        if (checking) session.submit(SessionCommand.Load(FoundationSample.program()))
         else if (!panelCheck && "--close-check" !in args) console.restoreAreas(withContext(Dispatchers.IO) { settings.loadProgramAreas() })
     }
     val initialBounds = remember(windowBounds) { windowBounds?.initial?.fitTo(atelierUsableScreens()) }
@@ -114,39 +132,24 @@ private fun showAtelierWindows(
         width = initialBounds?.width?.dp ?: 1020.dp,
         height = initialBounds?.height?.dp ?: 510.dp,
     )
-    fun captureMainBounds(window: ComposeWindow): Boolean {
-        if (windowBounds == null || !window.isShowing || window.isMinimized ||
+    fun captureBounds(window: ComposeWindow, store: AtelierWindowBoundsStore?): Boolean {
+        if (store == null || !window.isShowing || window.isMinimized ||
             window.placement != WindowPlacement.Floating) return false
         val bounds = window.bounds
         if (bounds.width <= 0 || bounds.height <= 0) return false
-        windowBounds.latest = AtelierWindowBounds.from(bounds)
+        store.latest = AtelierWindowBounds.from(bounds)
         return true
     }
-    Window(title = "Pokecom PB Atelier", icon = painterResource("atelier-icon.png"), state = mainState, onCloseRequest = {
-        main?.let(::captureMainBounds)
+    Window(title = ATELIER_NAME, icon = painterResource("atelier-icon.png"), state = mainState, onCloseRequest = {
+        main?.let { captureBounds(it, windowBounds) }
+        inspector?.let { captureBounds(it, inspectorBounds) }
         exitApplication()
     }) {
         DisposableEffect(window) {
             main = window
-            val saveTimer = Timer(350) { scope.launch(Dispatchers.IO) { windowBounds?.flush() } }.apply {
-                isRepeats = false
-            }
-            val boundsListener = object : ComponentAdapter() {
-                private fun capture() {
-                    if (captureMainBounds(window)) saveTimer.restart()
-                }
-
-                override fun componentShown(event: ComponentEvent) = capture()
-                override fun componentMoved(event: ComponentEvent) = capture()
-                override fun componentResized(event: ComponentEvent) = capture()
-            }
-            if (windowBounds != null) window.addComponentListener(boundsListener)
-            onDispose {
-                window.removeComponentListener(boundsListener)
-                saveTimer.stop()
-                main = null
-            }
+            onDispose { main = null }
         }
+        TrackAtelierBounds(window, windowBounds, ::captureBounds)
         var pendingOverwrite by remember { mutableStateOf<AtelierOverwrite?>(null) }
         var programFileError by remember { mutableStateOf<String?>(null) }
         var lastProgramPath by remember { mutableStateOf<java.nio.file.Path?>(null) }
@@ -181,68 +184,47 @@ private fun showAtelierWindows(
         }
         val snapshot by session.state.collectAsState()
         val files by workspace.state.collectAsState()
-        val panel by console.state.collectAsState()
         val canRead = !files.busy && snapshot.status != SessionStatus.RUNNING && snapshot.status != SessionStatus.CLOSED
         val running = snapshot.status == SessionStatus.RUNNING
-        var inputDialogOpen by remember(snapshot.input?.id) { mutableStateOf(false) }
-        var keyboardHelpOpen by remember { mutableStateOf(false) }
-        fun execute(command: SessionCommand) {
-            val runId = snapshot.runId
-            scope.launch { session.submit(command, expectedRunId = runId) }
-        }
         MenuBar {
+            if (!nativeAbout || !nativeSettings) {
+                Menu("設定") {
+                    if (!nativeSettings) Item("設定…", onClick = { settingsOpen = true })
+                    if (!nativeAbout) Item("${ATELIER_NAME}について", onClick = { aboutOpen = true })
+                }
+            }
             Menu("ファイル") {
                 Item("全バンクを読み込む（LOAD）…", shortcut = KeyShortcut(Key.O, meta = true), enabled = canRead,
                     onClick = { chooseProgramFile(FileDialog.LOAD) })
                 Item("全バンクを保存（SAVE）…", shortcut = KeyShortcut(Key.S, meta = true), enabled = !files.busy,
                     onClick = { chooseProgramFile(FileDialog.SAVE) })
-                Separator()
-                Item("内蔵サンプルを開く", enabled = canRead, onClick = { scope.launch { workspace.loadSample() } })
-            }
-            Menu("実行") {
-                Item("RUN", enabled = !running && !files.busy && panel.mode == PbMode.RUN, onClick = {
-                    scope.launch { console.replaceDraft("RUN"); console.press("EXE") }
+                Item("PlayerへQRで送る…", enabled = !files.busy, onClick = {
+                    scope.launch {
+                        val banks = console.programBanks()
+                        if (banks.all(String::isBlank)) {
+                            programFileError = "送信するプログラムがありません。"
+                        } else {
+                            val text = ProgramBankFile.encode(banks.withIndex().associate { it.index to it.value })
+                            try {
+                                programQrPayload = ProgramQrTransfer.encode(text, ProgramQrCompression::compress)
+                            } catch (failure: IllegalArgumentException) {
+                                programFileError = failure.message ?: "QRコードを作成できません。"
+                            }
+                        }
+                    }
                 })
-                Item("実行終了", enabled = running, onClick = { execute(SessionCommand.EndRun) })
-                Item("入力欄…", enabled = !running || snapshot.input != null, onClick = { inputDialogOpen = true })
-                Separator()
-                Item("一時停止", enabled = running && !snapshot.paused, onClick = { execute(SessionCommand.Pause) })
-                Item("再開", enabled = running && snapshot.paused, onClick = { execute(SessionCommand.Resume) })
-                Item("1命令", enabled = running && snapshot.paused && snapshot.foreground &&
-                    snapshot.input == null && !snapshot.waitingForOutput && !snapshot.waitingForPrintConfirmation, onClick = { execute(SessionCommand.Step) })
-            }
-            Menu("実行速度") {
-                for (speed in PbExecutionTiming.speedOptions) {
-                    RadioButtonItem("PB-100相当 $speed%", selected = snapshot.pbSpeedPercent == speed, onClick = {
-                        scope.launch { settings.applyPbSpeed(session, speed) }
-                    })
-                }
-            }
-            Menu("表示") {
-                RadioButtonItem("PB-100 スキン", selected = !fxSkin, onClick = { selectSkin(false) })
-                RadioButtonItem("FX-700P スキン", selected = fxSkin, onClick = { selectSkin(true) })
-            }
-            Menu("メモリ") {
-                RadioButtonItem("標準（544ステップ）", selected = panel.memorySize == PbMemorySize.Standard,
-                    enabled = !running && !files.busy, onClick = { selectMemory(PbMemorySize.Standard) })
-                RadioButtonItem("拡張（1568ステップ）", selected = panel.memorySize == PbMemorySize.Expanded,
-                    enabled = !running && !files.busy, onClick = { selectMemory(PbMemorySize.Expanded) })
             }
             Menu("ウィンドウ") {
-                Item("デバッグ情報を表示", onClick = {
-                    inspectorOpen = true
-                    inspector?.takeIf { it.isVisible }?.toFront()
-                })
-            }
-            Menu("ヘルプ") {
-                Item("PCキーボード操作…", onClick = { keyboardHelpOpen = true })
+                CheckboxItem("デバッグウィンドウ", checked = inspectorOpen, onCheckedChange = { inspectorOpen = it })
             }
         }
-        AtelierView(window, session, workspace, console, inputDialogOpen, fxSkin, { inputDialogOpen = false },
+        AtelierView(window, session, workspace, console, fxSkin,
             panelAcceptance = if (panelCheck) { bridge, press ->
                 scope.launch {
                     val success = runCatching {
                         checkAtelierPanel(window, session, console, bridge, press)
+                        check(!inspectorOpen && inspector?.isShowing != true)
+                        inspectorOpen = true
                         withTimeout(5_000) { while (inspector?.isShowing != true) delay(20) }
                         console.importSource("100 A=1/0")
                         console.press("SHIFT")
@@ -265,13 +247,24 @@ private fun showAtelierWindows(
                 }
             } else null,
         )
-        if (keyboardHelpOpen) {
-            MaterialTheme {
+        MaterialTheme {
+            if (settingsOpen) AtelierPreferences(
+                speed = snapshot.pbSpeedPercent ?: PbExecutionTiming.NORMAL_PERCENT,
+                fxSkin = fxSkin,
+                memorySize = panel.memorySize,
+                canChangeMemory = !running && !files.busy,
+                onSpeed = { speed -> scope.launch { settings.applyPbSpeed(session, speed) } },
+                onSkin = ::selectSkin,
+                onMemory = ::selectMemory,
+                close = { settingsOpen = false },
+            )
+            if (aboutOpen) {
+                val version = AtelierBuildInfo::class.java.getPackage().implementationVersion
                 AlertDialog(
-                    onDismissRequest = { keyboardHelpOpen = false },
-                    title = { Text("PCキーボード操作") },
-                    text = { Text("F2  MODE\nF4  SHIFT\nEnter  EXE\nEsc  STOP\n矢印キー  カーソル移動\nBackspace  左の文字を削除\nDelete  DEL\nF6  ANS\nF7  指数\nF8  AC") },
-                    confirmButton = { TextButton(onClick = { keyboardHelpOpen = false }) { Text("閉じる") } },
+                    onDismissRequest = { aboutOpen = false },
+                    title = { Text(ATELIER_NAME) },
+                    text = { Text(listOfNotNull(version?.let { "バージョン $it" }, "Copyright (c) 2026 Y Horiuchi", "MIT License").joinToString("\n")) },
+                    confirmButton = { TextButton(onClick = { aboutOpen = false }) { Text("閉じる") } },
                 )
             }
         }
@@ -311,17 +304,30 @@ private fun showAtelierWindows(
             }
         }
     }
-    // One native observer window; hiding it only detaches the UI subscription.
+    programQrPayload?.let { payload -> ProgramQrWindow(payload) { programQrPayload = null } }
+
+    val initialInspectorBounds = remember(inspectorBounds) { inspectorBounds?.initial?.fitTo(atelierUsableScreens()) }
+    val inspectorState = rememberWindowState(
+        position = initialInspectorBounds?.let { WindowPosition.Absolute(it.x.dp, it.y.dp) } ?: WindowPosition.PlatformDefault,
+        width = initialInspectorBounds?.width?.dp ?: 920.dp,
+        height = initialInspectorBounds?.height?.dp ?: 560.dp,
+    )
     Window(visible = inspectorOpen, title = "Pokecom PB Atelier — デバッグ",
-        state = rememberWindowState(width = 620.dp, height = 650.dp), onCloseRequest = {
-            inspectorOpen = false; main?.toFront(); main?.requestFocus()
+        state = inspectorState, onCloseRequest = {
+            if (inspector?.let { captureBounds(it, inspectorBounds) } == true) {
+                scope.launch(Dispatchers.IO) { inspectorBounds?.flush() }
+            }
+            inspectorOpen = false
+            main?.toFront()
+            main?.requestFocus()
         }) {
         DisposableEffect(window) {
             window.isAutoRequestFocus = false
             inspector = window
             onDispose { inspector = null }
         }
-        if (inspectorOpen) InspectorView(session, workspace, panel.compileFailure)
+        TrackAtelierBounds(window, inspectorBounds, ::captureBounds)
+        if (inspectorOpen) InspectorView(session, workspace, panel)
     }
     if ("--window-check" in args) LaunchedEffect(Unit) {
         val store = checkNotNull(windowBounds)
@@ -485,6 +491,33 @@ private fun showAtelierWindows(
         } finally {
             session.close(); exitApplication()
             kotlin.system.exitProcess(if (success) 0 else 1)
+        }
+    }
+}
+
+
+@Composable
+private fun TrackAtelierBounds(
+    window: ComposeWindow,
+    store: AtelierWindowBoundsStore?,
+    capture: (ComposeWindow, AtelierWindowBoundsStore?) -> Boolean,
+) {
+    if (store == null) return
+    val scope = rememberCoroutineScope()
+    DisposableEffect(window, store) {
+        val timer = Timer(350) { scope.launch(Dispatchers.IO) { store.flush() } }.apply { isRepeats = false }
+        val listener = object : ComponentAdapter() {
+            private fun changed() {
+                if (capture(window, store)) timer.restart()
+            }
+            override fun componentShown(event: ComponentEvent) = changed()
+            override fun componentMoved(event: ComponentEvent) = changed()
+            override fun componentResized(event: ComponentEvent) = changed()
+        }
+        window.addComponentListener(listener)
+        onDispose {
+            window.removeComponentListener(listener)
+            timer.stop()
         }
     }
 }

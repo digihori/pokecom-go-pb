@@ -2,19 +2,23 @@ package org.digihori.pb.core
 
 /** Explicit text conversion policies, independent of the LCD formatter and binary floating point. */
 object BasicTextConversions {
-    const val VAL_POLICY = "whole-decimal-text-v1"
+    const val VAL_POLICY = "decimal-prefix-v1"
     const val STR_POLICY = "retained-decimal-java-text-style-v1"
 
     fun value(text: LcdText): DecimalValue {
+        if (text.length > 300) throw NumericFailure("NUMERIC_RESOURCE_LIMIT", "VAL text exceeds the numeric host limit")
         val source = buildString {
-            repeat(text.length) { index ->
-                val cell = text[index] as? PbCharacter.Text
-                    ?: throw NumericFailure("VAL_FORMAT", "VAL requires a complete decimal text")
-                append(cell.value)
+            for (index in 0 until text.length) {
+                when (val cell = text[index]) {
+                    is PbCharacter.Text -> append(cell.value)
+                    PbCharacter.Special(PbSymbol.POSITIVE_EXPONENT) -> append("E+")
+                    PbCharacter.Special(PbSymbol.NEGATIVE_EXPONENT) -> append("E-")
+                    else -> break
+                }
             }
         }
-        if (source.length > 300) throw NumericFailure("NUMERIC_RESOURCE_LIMIT", "VAL text exceeds the numeric host limit")
-        val value = DecimalValue.parse(source) ?: throw NumericFailure("VAL_FORMAT", "VAL text is not a decimal")
+        val value = DecimalValue.parsePrefix(source)
+            ?: throw NumericFailure("VAL_FORMAT", "VAL text does not start with a decimal")
         NumericDecimal.parse(value)
         return value
     }

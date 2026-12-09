@@ -14,6 +14,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":pb-core"))
             api(libs.coroutines.core)
+            implementation("org.jetbrains:markdown:0.7.3")
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

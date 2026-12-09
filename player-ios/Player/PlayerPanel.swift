@@ -163,7 +163,7 @@ private final class PlayerLCD: UIView {
         self.function = function
         accessibilityLabel = next.text.isEmpty ? "LCD" : "LCD \(next.text)"
         if next.mode == "WRT" {
-            accessibilityLabel = (accessibilityLabel ?? "LCD") + " 残り\(next.remainingSteps) ステップ"
+            accessibilityLabel = (accessibilityLabel ?? "LCD") + playerText(" 残り\(next.remainingSteps) ステップ", " \(next.remainingSteps) steps remaining")
         }
         if changedColumns { restartBlink() }
         if changed { setNeedsDisplay() }
