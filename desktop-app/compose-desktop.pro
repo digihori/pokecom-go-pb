@@ -3,3 +3,6 @@
 -keep class com.jetbrains.** { *; }
 -keep interface com.jetbrains.** { *; }
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+
+# ZXing resolves the QR correction hint through Enum.valueOf, which needs values().
+-keep enum com.google.zxing.qrcode.decoder.ErrorCorrectionLevel { *; }

@@ -28,6 +28,7 @@ tasks.processResources {
 val atelierVersion = "0.1.0"
 val macBuildVersion = "1"
 val atelierName = "Pokecom PB Atelier"
+val atelierArtifactName = atelierName.replace(' ', '-')
 val isMac = System.getProperty("os.name").startsWith("Mac")
 tasks.jar { manifest.attributes("Implementation-Version" to atelierVersion) }
 
@@ -111,7 +112,7 @@ if (isMac) {
                 inputs.property("atelierPublicVersion", atelierVersion)
                 doLast {
                     val dmg = outputDirectory.file("$atelierName-$macBuildVersion.dmg").get().asFile
-                    val releaseDmg = dmg.resolveSibling("$atelierName-$atelierVersion.dmg")
+                    val releaseDmg = dmg.resolveSibling("$atelierArtifactName-$atelierVersion.dmg")
                     Files.move(
                         dmg.toPath(),
                         releaseDmg.toPath(),
