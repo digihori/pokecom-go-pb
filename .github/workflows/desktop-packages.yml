@@ -159,14 +159,14 @@ jobs:
           app=desktop-app/build/compose/binaries/main-release/app/Pokecom-PB-Atelier.app
           version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
-          python3 tools/notarize-macos.py "$app" --keychain "$PB_MAC_SIGNING_KEYCHAIN"
+          python3 tools/notarize-macos.py "$app" --keychain "$PB_MAC_SIGNING_KEYCHAIN" --timeout 20m
       - name: Package and notarize the DMG
         run: |
           ./gradlew -PincludePlayer=false :desktop-app:packageReleaseDmg -x :desktop-app:createReleaseDistributable --console=plain
           images=(desktop-app/build/compose/binaries/main-release/dmg/*.dmg)
           test "${#images[@]}" -eq 1
           dmg="${images[0]}"
-          python3 tools/notarize-macos.py "$dmg" --keychain "$PB_MAC_SIGNING_KEYCHAIN"
+          python3 tools/notarize-macos.py "$dmg" --keychain "$PB_MAC_SIGNING_KEYCHAIN" --timeout 20m
           hdiutil verify "$dmg"
           mkdir -p release-assets
           cp "$dmg" "release-assets/$(basename "$dmg" .dmg)-macOS-$(uname -m).dmg"
