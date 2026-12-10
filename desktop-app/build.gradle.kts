@@ -34,11 +34,11 @@ tasks.jar { manifest.attributes("Implementation-Version" to atelierVersion) }
 compose.desktop {
     application {
         mainClass = "org.digihori.pb.desktop.MainKt"
+        javaHome = javaToolchains.launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(21))
+        }.get().metadata.installationPath.asFile.absolutePath
         if (isMac) {
             jvmArgs += "-Xdock:name=Pokecom PB Atelier"
-            javaHome = javaToolchains.launcherFor {
-                languageVersion.set(JavaLanguageVersion.of(21))
-            }.get().metadata.installationPath.asFile.absolutePath
         }
         buildTypes.release.proguard {
             configurationFiles.from(project.file("compose-desktop.pro"))
@@ -56,6 +56,15 @@ compose.desktop {
                 iconFile.set(project.file("packaging/atelier-icon.icns"))
                 bundleID = "org.digihori.pb.atelier.foundation"
                 minimumSystemVersion = "13.0"
+                signing {
+                    providers.environmentVariable("PB_MAC_SIGNING_IDENTITY").orNull?.let {
+                        sign.set(true)
+                        identity.set(it)
+                    }
+                    providers.environmentVariable("PB_MAC_SIGNING_KEYCHAIN").orNull?.let {
+                        keychain.set(it)
+                    }
+                }
             }
         }
     }
@@ -63,6 +72,20 @@ compose.desktop {
 
 if (isMac) {
     val commands = providers
+    val signing = compose.desktop.application.nativeDistributions.macOS.signing
+    val signMac = signing.sign.get()
+    val signArgs = if (signMac) {
+        val identity = signing.identity.get()
+        val certificate = if (identity.startsWith("Developer ID Application: ")) {
+            identity
+        } else {
+            "Developer ID Application: $identity"
+        }
+        listOf("--sign", certificate, "--timestamp") +
+            signing.keychain.orNull?.let { listOf("--keychain", it) }.orEmpty()
+    } else {
+        listOf("--sign", "-")
+    }
     tasks.withType<AbstractJPackageTask>().configureEach {
         val outputDirectory = destinationDir
         when (name) {
@@ -75,10 +98,12 @@ if (isMac) {
                             "-c", "Set :CFBundleShortVersionString $atelierVersion",
                             app.resolve("Contents/Info.plist"))
                     }.result.get().assertNormalExitValue()
-                    // Refresh the preview's ad-hoc signature after updating the plist.
+                    // Updating Info.plist invalidates the outer signature.
                     commands.exec {
-                        commandLine("/usr/bin/codesign", "--force", "--sign", "-",
-                            "--preserve-metadata=entitlements,flags", app)
+                        commandLine(
+                            listOf("/usr/bin/codesign", "--force", "--preserve-metadata=entitlements,flags") +
+                                signArgs + app.absolutePath,
+                        )
                     }.result.get().assertNormalExitValue()
                 }
             }
@@ -86,11 +111,20 @@ if (isMac) {
                 inputs.property("atelierPublicVersion", atelierVersion)
                 doLast {
                     val dmg = outputDirectory.file("$atelierName-$macBuildVersion.dmg").get().asFile
+                    val releaseDmg = dmg.resolveSibling("$atelierName-$atelierVersion.dmg")
                     Files.move(
                         dmg.toPath(),
-                        dmg.resolveSibling("$atelierName-$atelierVersion.dmg").toPath(),
+                        releaseDmg.toPath(),
                         REPLACE_EXISTING,
                     )
+                    if (signMac) {
+                        commands.exec {
+                            commandLine(listOf("/usr/bin/codesign", "--force") + signArgs + releaseDmg.absolutePath)
+                        }.result.get().assertNormalExitValue()
+                        commands.exec {
+                            commandLine("/usr/bin/codesign", "--verify", "--strict", releaseDmg)
+                        }.result.get().assertNormalExitValue()
+                    }
                 }
             }
         }

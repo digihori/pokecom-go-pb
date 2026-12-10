@@ -52,7 +52,31 @@ Build the earlier technical prototype separately in `prototypes/foundation`.
 ./gradlew :desktop-app:packageReleaseDmg
 ```
 
-The DMG is written to `desktop-app/build/compose/binaries/main-release/dmg/Pokecom PB Atelier-0.1.0.dmg`. The app's public version is `0.1.0`, and its macOS bundle build number is `1`. The preview build uses an ad-hoc signature. See the [DMG verification procedure (Japanese)](implementation-i6b.md).
+The DMG is written to `desktop-app/build/compose/binaries/main-release/dmg/Pokecom PB Atelier-0.1.0.dmg`. The app's public version is `0.1.0`, and its macOS bundle build number is `1`. See the [historical DMG verification procedure (Japanese)](implementation-i6b.md).
+
+### Developer ID signing and notarization
+
+Install a Developer ID Application certificate and its private key on the build Mac. Set `PB_MAC_SIGNING_IDENTITY` to the name and team ID after `Developer ID Application: `. For a dedicated keychain, set `PB_MAC_SIGNING_KEYCHAIN` to its path. Without a signing identity the build uses an ad-hoc signature.
+
+Create a notarytool keychain profile once, using an app-specific password when prompted.
+
+```sh
+xcrun notarytool store-credentials pb-notary --apple-id 'APPLE_ACCOUNT_EMAIL' --team-id 'TEAM_ID'
+```
+
+Build and notarize the app first. Then package the already stapled app and notarize the DMG.
+
+```sh
+export PB_MAC_SIGNING_IDENTITY='NAME (TEAM_ID)'
+./gradlew :desktop-app:createReleaseDistributable
+python3 tools/notarize-macos.py \
+  'desktop-app/build/compose/binaries/main-release/app/Pokecom PB Atelier.app'
+./gradlew :desktop-app:packageReleaseDmg -x :desktop-app:createReleaseDistributable
+python3 tools/notarize-macos.py \
+  'desktop-app/build/compose/binaries/main-release/dmg/Pokecom PB Atelier-0.1.0.dmg'
+```
+
+Use `--profile` to select an existing notarytool profile and `--keychain` if the profile is in a dedicated keychain. If a submission is still processing when the wait times out, rerun the same command with `--submission-id` and the printed ID. The script staples the accepted ticket and checks Gatekeeper. Generate the distribution checksum after stapling.
 
 ## Player documentation bundled with the apps
 
