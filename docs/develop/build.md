@@ -52,7 +52,7 @@ Build the earlier technical prototype separately in `prototypes/foundation`.
 ./gradlew :desktop-app:packageReleaseDmg
 ```
 
-The DMG is written to `desktop-app/build/compose/binaries/main-release/dmg/`. See the [DMG verification procedure (Japanese)](implementation-i6b.md).
+The DMG is written to `desktop-app/build/compose/binaries/main-release/dmg/Pokecom PB Atelier-0.1.0.dmg`. The app's public version is `0.1.0`, and its macOS bundle build number is `1`. The preview build uses an ad-hoc signature. See the [DMG verification procedure (Japanese)](implementation-i6b.md).
 
 ## Player documentation bundled with the apps
 

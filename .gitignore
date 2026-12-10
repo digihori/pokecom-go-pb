@@ -7,6 +7,7 @@
 
 # Machine-local Android SDK configuration
 local.properties
+/player-android/release/
 
 # Local IDE output and per-user Xcode state
 /desktop-app/bin/
