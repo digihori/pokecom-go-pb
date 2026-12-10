@@ -24,31 +24,30 @@ internal fun AtelierPreferences(
     onMemory: (PbMemorySize) -> Unit,
     close: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = close,
-        title = { Text("設定") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("実行速度", style = MaterialTheme.typography.titleSmall)
-                for (percent in PbExecutionTiming.speedOptions) {
-                    PreferenceOption("PB-100相当 $percent%", speed == percent) { onSpeed(percent) }
-                }
-                HorizontalDivider()
-                Text("スキン", style = MaterialTheme.typography.titleSmall)
-                PreferenceOption("PB-100", !fxSkin) { onSkin(false) }
-                PreferenceOption("FX-700P", fxSkin) { onSkin(true) }
-                HorizontalDivider()
-                Text("メモリ", style = MaterialTheme.typography.titleSmall)
-                PreferenceOption("標準（544ステップ）", memorySize == PbMemorySize.Standard, canChangeMemory) {
-                    onMemory(PbMemorySize.Standard)
-                }
-                PreferenceOption("拡張（1568ステップ）", memorySize == PbMemorySize.Expanded, canChangeMemory) {
-                    onMemory(PbMemorySize.Expanded)
-                }
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("実行速度", style = MaterialTheme.typography.titleSmall)
+            for (percent in PbExecutionTiming.speedOptions) {
+                PreferenceOption("PB-100相当 $percent%", speed == percent) { onSpeed(percent) }
             }
-        },
-        confirmButton = { TextButton(onClick = close) { Text("閉じる") } },
-    )
+            HorizontalDivider()
+            Text("スキン", style = MaterialTheme.typography.titleSmall)
+            PreferenceOption("PB-100", !fxSkin) { onSkin(false) }
+            PreferenceOption("FX-700P", fxSkin) { onSkin(true) }
+            HorizontalDivider()
+            Text("メモリ", style = MaterialTheme.typography.titleSmall)
+            PreferenceOption("標準（544ステップ）", memorySize == PbMemorySize.Standard, canChangeMemory) {
+                onMemory(PbMemorySize.Standard)
+            }
+            PreferenceOption("拡張（1568ステップ）", memorySize == PbMemorySize.Expanded, canChangeMemory) {
+                onMemory(PbMemorySize.Expanded)
+            }
+        }
+        TextButton(onClick = close, modifier = Modifier.align(Alignment.End)) { Text("閉じる") }
+    }
 }
 
 @Composable

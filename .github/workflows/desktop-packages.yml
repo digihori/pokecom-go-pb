@@ -1,0 +1,180 @@
+name: Build Atelier Desktop Packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - name: Test and build the MSI
+        shell: pwsh
+        run: |
+          ./gradlew.bat -PincludePlayer=false :desktop-app:test :desktop-app:packageReleaseMsi --console=plain
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install and test the packaged app
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem desktop-app/build/compose/binaries/main-release/msi/*.msi)
+          if ($packages.Count -ne 1 -or $packages[0].Name -match '\s') { throw 'Expected one MSI with a space-free name.' }
+          $msi = $packages[0]
+          $version = $msi.BaseName -replace '^Pokecom-PB-Atelier-', ''
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag and package version differ.' }
+          $installer = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart /l*v `"$env:RUNNER_TEMP/atelier-install.log`"" -PassThru -Wait
+          if ($installer.ExitCode -ne 0) {
+            Get-Content "$env:RUNNER_TEMP/atelier-install.log" -Tail 60
+            throw "MSI failed with exit code $($installer.ExitCode)."
+          }
+          $app = Join-Path $env:ProgramFiles 'Pokecom-PB-Atelier'
+          $launcher = Join-Path $app 'Pokecom-PB-Atelier.exe'
+          if (!(Test-Path $launcher) -or !(Test-Path "$app/runtime/lib/modules")) { throw 'Missing installed launcher or runtime.' }
+          if (Get-ChildItem $app -Recurse | Where-Object Name -Match '\s' | Select-Object -First 1) { throw 'Installed path component contains whitespace.' }
+          $appCheck = Start-Process $launcher -ArgumentList '--close-check' -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/atelier-check.txt" -RedirectStandardError "$env:RUNNER_TEMP/atelier-error.txt"
+          try {
+            if (!$appCheck.WaitForExit(60000)) { throw 'Window check timed out.' }
+            if ($appCheck.ExitCode -ne 0 -or !(Select-String -Quiet -SimpleMatch 'PB_CLOSE_CHECK {"passed":true}' "$env:RUNNER_TEMP/atelier-check.txt")) { throw 'Window check failed.' }
+          } finally {
+            if (!$appCheck.HasExited) { $appCheck.Kill() }
+            Get-Content "$env:RUNNER_TEMP/atelier-check.txt", "$env:RUNNER_TEMP/atelier-error.txt"
+          }
+          New-Item -ItemType Directory -Force release-assets | Out-Null
+          Copy-Item $msi.FullName "release-assets/Pokecom-PB-Atelier-$version-Windows-x64.msi"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier-windows-x64
+          path: release-assets/*.msi
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - name: Install packaging and GUI test tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fakeroot xvfb xauth fonts-noto-cjk gnome-menus
+      - name: Test and build the DEB
+        run: ./gradlew -PincludePlayer=false :desktop-app:test :desktop-app:packageReleaseDeb --console=plain
+      - name: Install and test the packaged app
+        run: |
+          packages=(desktop-app/build/compose/binaries/main-release/deb/*.deb)
+          test "${#packages[@]}" -eq 1
+          deb="${packages[0]}"
+          test "$(dpkg-deb -f "$deb" Package)" = pokecom-pb-atelier
+          test "$(dpkg-deb -f "$deb" Architecture)" = amd64
+          version=$(dpkg-deb -f "$deb" Version)
+          version="${version%%-*}"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          sudo apt-get install -y "./$deb"
+          dpkg-query -L pokecom-pb-atelier > installed-paths.txt
+          if grep '[[:space:]]' installed-paths.txt; then exit 1; fi
+          launcher=$(grep '/bin/Pokecom-PB-Atelier$' installed-paths.txt)
+          test -x "$launcher"
+          JAVA_TOOL_OPTIONS=-Dskiko.renderApi=SOFTWARE timeout 60 xvfb-run -a "$launcher" --close-check | tee window-check.log
+          grep -F 'PB_CLOSE_CHECK {"passed":true}' window-check.log
+          mkdir -p release-assets
+          cp "$deb" "release-assets/Pokecom-PB-Atelier-$version-Linux-amd64.deb"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier-linux-amd64
+          path: release-assets/*.deb
+          if-no-files-found: error
+
+  macos-signing:
+    name: Sign and notarize macOS (approval required)
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: macos-signing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - name: Configure a temporary signing keychain
+        env:
+          MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          MACOS_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+          MACOS_NOTARY_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+          MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+        run: |
+          for name in MACOS_CERTIFICATE_P12_BASE64 MACOS_CERTIFICATE_PASSWORD MACOS_SIGNING_IDENTITY MACOS_NOTARY_APPLE_ID MACOS_NOTARY_TEAM_ID MACOS_NOTARY_PASSWORD; do
+            test -n "${!name}" || { echo "::error::Missing macos-signing secret: $name"; exit 1; }
+          done
+          keychain="$RUNNER_TEMP/atelier-signing.keychain-db"
+          keychain_password=$(openssl rand -hex 32)
+          echo "::add-mask::$keychain_password"
+          export PB_CERTIFICATE_FILE="$RUNNER_TEMP/atelier-signing.p12"
+          trap 'rm -f "$PB_CERTIFICATE_FILE"' EXIT
+          umask 077
+          python3 -c 'import base64, os; from pathlib import Path; Path(os.environ["PB_CERTIFICATE_FILE"]).write_bytes(base64.b64decode(os.environ["MACOS_CERTIFICATE_P12_BASE64"], validate=True))'
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$PB_CERTIFICATE_FILE" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain"
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          xcrun notarytool store-credentials pb-notary --apple-id "$MACOS_NOTARY_APPLE_ID" --team-id "$MACOS_NOTARY_TEAM_ID" --password "$MACOS_NOTARY_PASSWORD" --keychain "$keychain"
+          {
+            echo "PB_MAC_SIGNING_IDENTITY=$MACOS_SIGNING_IDENTITY"
+            echo "PB_MAC_SIGNING_KEYCHAIN=$keychain"
+          } >> "$GITHUB_ENV"
+      - name: Test and sign the app
+        run: ./gradlew -PincludePlayer=false :desktop-app:test :desktop-app:createReleaseDistributable --console=plain
+      - name: Notarize the app
+        run: |
+          app=desktop-app/build/compose/binaries/main-release/app/Pokecom-PB-Atelier.app
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          python3 tools/notarize-macos.py "$app" --keychain "$PB_MAC_SIGNING_KEYCHAIN"
+      - name: Package and notarize the DMG
+        run: |
+          ./gradlew -PincludePlayer=false :desktop-app:packageReleaseDmg -x :desktop-app:createReleaseDistributable --console=plain
+          images=(desktop-app/build/compose/binaries/main-release/dmg/*.dmg)
+          test "${#images[@]}" -eq 1
+          dmg="${images[0]}"
+          python3 tools/notarize-macos.py "$dmg" --keychain "$PB_MAC_SIGNING_KEYCHAIN"
+          hdiutil verify "$dmg"
+          mkdir -p release-assets
+          cp "$dmg" "release-assets/$(basename "$dmg" .dmg)-macOS-$(uname -m).dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier-macos
+          path: release-assets/*.dmg
+          if-no-files-found: error
+      - name: Remove the temporary keychain
+        if: always()
+        run: |
+          keychain="$RUNNER_TEMP/atelier-signing.keychain-db"
+          if [[ -f "$keychain" ]]; then security delete-keychain "$keychain"; fi

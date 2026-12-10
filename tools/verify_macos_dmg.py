@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 HDIUTIL = "/usr/bin/hdiutil"
-BUNDLE = "Pokecom PB Atelier.app"
+BUNDLE_NAMES = ("Pokecom-PB-Atelier.app", "Pokecom PB Atelier.app")
 BUNDLE_CHECK = Path(__file__).with_name("verify_macos_foundation.py")
 
 
@@ -39,9 +39,9 @@ def run_checks(dmg, speed_percent, report):
         if not mounted:
             raise RuntimeError(attachment.stderr.strip() or "DMG mount failed")
 
-        app = mount / BUNDLE
-        if not app.is_dir():
-            raise RuntimeError(f"Expected {BUNDLE} at the root of the mounted DMG")
+        app = next((mount / name for name in BUNDLE_NAMES if (mount / name).is_dir()), None)
+        if app is None:
+            raise RuntimeError("Expected the Atelier app at the root of the mounted DMG")
 
         with tempfile.TemporaryDirectory(prefix="PB Atelier DMG reports ") as temporary:
             for check in ("source", "foundation"):

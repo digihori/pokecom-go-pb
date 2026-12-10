@@ -56,7 +56,13 @@ The DMG is written to `desktop-app/build/compose/binaries/main-release/dmg/Pokec
 
 Use hyphens instead of spaces in downloadable release filenames, including ZIP, tar.gz, and DMG files. Include the public version and the target OS and architecture when naming assets on GitHub Releases.
 
-### Developer ID signing and notarization
+The installed app directory, application bundle, and launcher use `Pokecom-PB-Atelier` in their paths. The app window and Dock use the display name Pokecom PB Atelier.
+
+## Windows and Linux installers
+
+Build on the target OS with JDK 21 available for packaging. On Windows, run `gradlew.bat -PincludePlayer=false :desktop-app:packageReleaseMsi`. On Debian or Ubuntu, install `dpkg` and `fakeroot` and run `./gradlew -PincludePlayer=false :desktop-app:packageReleaseDeb`. Installers are written to the `msi` and `deb` directories under `desktop-app/build/compose/binaries/main-release/`.
+
+## Developer ID signing and notarization
 
 Install a Developer ID Application certificate and its private key on the build Mac. Set `PB_MAC_SIGNING_IDENTITY` to the name and team ID after `Developer ID Application: `. For a dedicated keychain, set `PB_MAC_SIGNING_KEYCHAIN` to its path. Without a signing identity the build uses an ad-hoc signature.
 
@@ -72,13 +78,30 @@ Build and notarize the app first. Then package the already stapled app and notar
 export PB_MAC_SIGNING_IDENTITY='NAME (TEAM_ID)'
 ./gradlew :desktop-app:createReleaseDistributable
 python3 tools/notarize-macos.py \
-  'desktop-app/build/compose/binaries/main-release/app/Pokecom PB Atelier.app'
+  'desktop-app/build/compose/binaries/main-release/app/Pokecom-PB-Atelier.app'
 ./gradlew :desktop-app:packageReleaseDmg -x :desktop-app:createReleaseDistributable
 python3 tools/notarize-macos.py \
   desktop-app/build/compose/binaries/main-release/dmg/Pokecom-PB-Atelier-0.1.0.dmg
 ```
 
 Use `--profile` to select an existing notarytool profile and `--keychain` if the profile is in a dedicated keychain. If a submission is still processing when the wait times out, rerun the same command with `--submission-id` and the printed ID. The script staples the accepted ticket and checks Gatekeeper. Generate the distribution checksum after stapling.
+
+### GitHub Actions approval
+
+The [Build Atelier Desktop Packages workflow](../../.github/workflows/desktop-packages.yml) builds Windows and Linux independently. Run it manually from `main` or push an allowed version tag. The macOS job waits for approval through the repository's `macos-signing` environment.
+
+In **Settings → Environments → macos-signing**, set the repository owner as a required reviewer, allow them to approve their own runs, disable administrator bypass, and restrict deployments to the `main` branch and individual release tags that you explicitly allow. Store these secrets in that environment.
+
+| Secret | Value |
+| --- | --- |
+| `MACOS_CERTIFICATE_P12_BASE64` | Base64 of the password-protected Developer ID Application certificate and private key |
+| `MACOS_CERTIFICATE_PASSWORD` | Password for the PKCS#12 file |
+| `MACOS_SIGNING_IDENTITY` | Certificate name after `Developer ID Application: ` |
+| `MACOS_NOTARY_APPLE_ID` | Apple Account email for notarization |
+| `MACOS_NOTARY_TEAM_ID` | Developer team ID |
+| `MACOS_NOTARY_PASSWORD` | Apple Account app-specific password |
+
+Review the source ref and workflow before approving the job. The job creates a temporary keychain, signs and notarizes the app and DMG, and uploads the DMG as a workflow artifact.
 
 ## Player documentation bundled with the apps
 
@@ -88,7 +111,7 @@ Edit the English and Japanese Help, About, and Privacy Policy Markdown files in 
 
 - `./gradlew :desktop-app:run` で Atelier を起動し、ファイルメニューのLOADから `examples/first-edition.bas` を開く。実行状態ウィンドウでは、読み込み時点のソースと実行位置を確認できる。
 - `./gradlew :desktop-app:packageReleaseDmg` で macOS 用の開発用 DMG を生成する。生成物は [既存の DMG 検証手順](implementation-i6b.md) で確認できる。
-- VS Code の開発用ウィンドウを `code --extensionDevelopmentPath="$(pwd)/vscode-extension" "$(pwd)/examples"` で開く。ユーザー設定の `pokecomPb.atelierExecutable` に、DMG からコピーしたアプリまたは `:desktop-app:createDistributable` で生成したアプリの `Contents/MacOS/Pokecom PB Atelier` の絶対パスを設定する。
+- VS Code の開発用ウィンドウを `code --extensionDevelopmentPath="$(pwd)/vscode-extension" "$(pwd)/examples"` で開く。ユーザー設定の `pokecomPb.atelierExecutable` に、DMG からコピーしたアプリまたは `:desktop-app:createDistributable` で生成したアプリの `Contents/MacOS/Pokecom-PB-Atelier` の絶対パスを設定する。
 - 保存済みソースを開き、コマンドパレットで「Pokecom PB: 保存済みソースを実行」を選ぶ。「Pokecom PB LCD」出力に固定字形の LCD と入力待ちが出る。「Pokecom PB: INPUTに応答」「Pokecom PB: 実行終了」で操作する。診断は「問題」にも出る。実行中にエディタで編集すると、現在のバッファに対する実行位置表示は消える。
 
 Apple Silicon上のiOS共通セッションは `./gradlew -PcheckPlayerIos=true :pb-session:iosSimulatorArm64Test` で検証できます。

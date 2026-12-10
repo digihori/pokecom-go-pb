@@ -1,7 +1,9 @@
 package org.digihori.pb.desktop
 
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -13,6 +15,8 @@ import java.awt.event.ComponentEvent
 import javax.swing.Timer
 import java.nio.file.Paths
 import androidx.compose.ui.awt.ComposeWindow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyShortcut
 import androidx.compose.ui.res.painterResource
@@ -24,6 +28,8 @@ import org.digihori.pb.core.*
 import org.digihori.pb.session.*
 
 private const val ATELIER_NAME = "Pokecom PB Atelier"
+private const val ABOUT_TITLE = "$ATELIER_NAME について"
+private const val SETTINGS_TITLE = "$ATELIER_NAME — 設定"
 private class AtelierBuildInfo
 
 private data class AtelierOverwrite(val path: java.nio.file.Path, val confirmation: SourceOverwrite)
@@ -88,6 +94,9 @@ private fun showAtelierWindows(
     var main by remember { mutableStateOf<ComposeWindow?>(null) }
     var inspector by remember { mutableStateOf<ComposeWindow?>(null) }
     val panel by console.state.collectAsState()
+    val snapshot by session.state.collectAsState()
+    val files by workspace.state.collectAsState()
+    val running = snapshot.status == SessionStatus.RUNNING
     var fxSkin by remember { mutableStateOf(settings.loadFxSkin()) }
     var skinSaveError by remember { mutableStateOf(false) }
     fun selectSkin(enabled: Boolean) {
@@ -106,6 +115,17 @@ private fun showAtelierWindows(
     }
     var settingsOpen by remember { mutableStateOf(false) }
     var aboutOpen by remember { mutableStateOf(false) }
+    val preferenceErrors: @Composable () -> Unit = {
+        memoryError?.let { message ->
+            AlertDialog(onDismissRequest = { memoryError = null }, text = { Text(message) },
+                confirmButton = { TextButton(onClick = { memoryError = null }) { Text("閉じる") } })
+        }
+        if (skinSaveError) {
+            AlertDialog(onDismissRequest = { skinSaveError = false },
+                title = { Text("スキン設定を保存できませんでした") },
+                confirmButton = { TextButton(onClick = { skinSaveError = false }) { Text("閉じる") } })
+        }
+    }
     val desktop = remember {
         if (System.getProperty("os.name").startsWith("Mac") && Desktop.isDesktopSupported()) Desktop.getDesktop()
         else null
@@ -182,10 +202,7 @@ private fun showAtelierWindows(
                 } else savePrograms(path)
             } finally { dialog.dispose() }
         }
-        val snapshot by session.state.collectAsState()
-        val files by workspace.state.collectAsState()
         val canRead = !files.busy && snapshot.status != SessionStatus.RUNNING && snapshot.status != SessionStatus.CLOSED
-        val running = snapshot.status == SessionStatus.RUNNING
         MenuBar {
             if (!nativeAbout || !nativeSettings) {
                 Menu("設定") {
@@ -247,36 +264,7 @@ private fun showAtelierWindows(
                 }
             } else null,
         )
-        MaterialTheme {
-            if (settingsOpen) AtelierPreferences(
-                speed = snapshot.pbSpeedPercent ?: PbExecutionTiming.NORMAL_PERCENT,
-                fxSkin = fxSkin,
-                memorySize = panel.memorySize,
-                canChangeMemory = !running && !files.busy,
-                onSpeed = { speed -> scope.launch { settings.applyPbSpeed(session, speed) } },
-                onSkin = ::selectSkin,
-                onMemory = ::selectMemory,
-                close = { settingsOpen = false },
-            )
-            if (aboutOpen) {
-                val version = AtelierBuildInfo::class.java.getPackage().implementationVersion
-                AlertDialog(
-                    onDismissRequest = { aboutOpen = false },
-                    title = { Text(ATELIER_NAME) },
-                    text = { Text(listOfNotNull(version?.let { "バージョン $it" }, "Copyright (c) 2026 Y Horiuchi", "MIT License").joinToString("\n")) },
-                    confirmButton = { TextButton(onClick = { aboutOpen = false }) { Text("閉じる") } },
-                )
-            }
-        }
-        memoryError?.let { message ->
-            AlertDialog(onDismissRequest = { memoryError = null }, text = { Text(message) },
-                confirmButton = { TextButton(onClick = { memoryError = null }) { Text("閉じる") } })
-        }
-        if (skinSaveError) {
-            AlertDialog(onDismissRequest = { skinSaveError = false },
-                title = { Text("スキン設定を保存できませんでした") },
-                confirmButton = { TextButton(onClick = { skinSaveError = false }) { Text("閉じる") } })
-        }
+        if (!settingsOpen) MaterialTheme { preferenceErrors() }
         programFileError?.let { message ->
             MaterialTheme {
                 AlertDialog(
@@ -301,6 +289,48 @@ private fun showAtelierWindows(
                         }) { Text("上書き") }
                     },
                 )
+            }
+        }
+    }
+    if (settingsOpen) Window(
+        title = SETTINGS_TITLE,
+        icon = painterResource("atelier-icon.png"),
+        onCloseRequest = { settingsOpen = false },
+        state = rememberWindowState(position = WindowPosition(Alignment.Center), width = 370.dp, height = 580.dp),
+    ) {
+        MaterialTheme {
+            Surface(Modifier.fillMaxSize()) {
+                AtelierPreferences(
+                    speed = snapshot.pbSpeedPercent ?: PbExecutionTiming.NORMAL_PERCENT,
+                    fxSkin = fxSkin,
+                    memorySize = panel.memorySize,
+                    canChangeMemory = !running && !files.busy,
+                    onSpeed = { speed -> scope.launch { settings.applyPbSpeed(session, speed) } },
+                    onSkin = ::selectSkin,
+                    onMemory = ::selectMemory,
+                    close = { settingsOpen = false },
+                )
+                preferenceErrors()
+            }
+        }
+    }
+    if (aboutOpen) Window(
+        title = ABOUT_TITLE,
+        icon = painterResource("atelier-icon.png"),
+        onCloseRequest = { aboutOpen = false },
+        state = rememberWindowState(position = WindowPosition(Alignment.Center), width = 380.dp, height = 225.dp),
+        resizable = false,
+    ) {
+        MaterialTheme {
+            Surface(Modifier.fillMaxSize()) {
+                Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(ATELIER_NAME, style = MaterialTheme.typography.headlineSmall)
+                    AtelierBuildInfo::class.java.getPackage().implementationVersion?.let { Text("バージョン $it") }
+                    Text("Copyright (c) 2026 Y Horiuchi")
+                    Text("MIT License")
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { aboutOpen = false }, modifier = Modifier.align(Alignment.End)) { Text("閉じる") }
+                }
             }
         }
     }
@@ -359,6 +389,25 @@ private fun showAtelierWindows(
             while (main?.isShowing != true) delay(20)
             checkNotNull(main)
         }
+        suspend fun checkAuxiliaryWindow(title: String) {
+            val auxiliary = withTimeout(5_000) {
+                var visibleWindow: ComposeWindow?
+                do {
+                    visibleWindow = java.awt.Window.getWindows().filterIsInstance<ComposeWindow>()
+                        .firstOrNull { it.isShowing && it.title == title }
+                    if (visibleWindow == null) delay(20)
+                } while (visibleWindow == null)
+                checkNotNull(visibleWindow)
+            }
+            check(auxiliary !== mainWindow && mainWindow.isShowing)
+            auxiliary.dispatchEvent(WindowEvent(auxiliary, WindowEvent.WINDOW_CLOSING))
+            withTimeout(5_000) { while (auxiliary.isShowing) delay(20) }
+            check(mainWindow.isShowing)
+        }
+        aboutOpen = true
+        checkAuxiliaryWindow(ABOUT_TITLE)
+        settingsOpen = true
+        checkAuxiliaryWindow(SETTINGS_TITLE)
         inspectorOpen = true
         val inspectorWindow = withTimeout(5_000) {
             while (inspector?.isShowing != true) delay(20)
