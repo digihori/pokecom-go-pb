@@ -88,7 +88,7 @@ Use `--profile` to select an existing notarytool profile and `--keychain` if the
 
 ### GitHub Actions approval
 
-The [Build Atelier Desktop Packages workflow](../../.github/workflows/desktop-packages.yml) builds Windows and Linux independently. Run it manually from `main` or push an allowed version tag. The macOS job waits for approval through the repository's `macos-signing` environment.
+Run [Build Release Packages](../../.github/workflows/desktop-packages.yml) from GitHub Actions on `main`, or push an allowed version tag. One run starts the Windows MSI and Linux DEB builds and requests approval for macOS signing through the repository's `macos-signing` environment.
 
 In **Settings → Environments → macos-signing**, set the repository owner as a required reviewer, allow them to approve their own runs, disable administrator bypass, and restrict deployments to the `main` branch and individual release tags that you explicitly allow. Store these secrets in that environment.
 
@@ -103,7 +103,7 @@ In **Settings → Environments → macos-signing**, set the repository owner as 
 
 Review the source ref and workflow before approving the job. The job creates a temporary keychain, signs and notarizes the app and DMG, and uploads the DMG as a workflow artifact.
 
-When all three jobs succeed, **Collect macOS, Windows, and Linux packages** uploads one `Pokecom-PB-Atelier-<version>-All-Platforms` artifact containing the DMG, MSI, DEB, and their SHA-256 checksums. Download it from the Actions run for local verification.
+The run lists `atelier-windows-x64`, `atelier-linux-amd64`, and `atelier-macos` as individual artifacts for local verification.
 
 ## Player documentation bundled with the apps
 
