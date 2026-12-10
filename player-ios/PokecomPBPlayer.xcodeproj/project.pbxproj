@@ -7,10 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0000000000000000000000A9 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A8 /* LICENSE */; };
-		0000000000000000000000A7 /* player-content in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A6 /* player-content */; };
-		0000000000000000000000A5 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A4 /* InfoPlist.strings */; };
-		0000000000000000000000A1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A0 /* Assets.xcassets */; };
 		00000000000000000000000C /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* AppDelegate.swift */; };
 		00000000000000000000000D /* PlayerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000004 /* PlayerViewController.swift */; };
 		00000000000000000000000E /* PlayerPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005 /* PlayerPanel.swift */; };
@@ -18,6 +14,10 @@
 		000000000000000000000010 /* fx700p-skin.png in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000007 /* fx700p-skin.png */; };
 		000000000000000000000011 /* fx700p-f-skin.png in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000008 /* fx700p-f-skin.png */; };
 		000000000000000000000065 /* PlayerFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000064 /* PlayerFlowTests.swift */; };
+		0000000000000000000000A1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A0 /* Assets.xcassets */; };
+		0000000000000000000000A5 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A4 /* InfoPlist.strings */; };
+		0000000000000000000000A7 /* player-content in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A6 /* player-content */; };
+		0000000000000000000000A9 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A8 /* LICENSE */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -31,11 +31,6 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		0000000000000000000000A8 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = "../LICENSE"; sourceTree = SOURCE_ROOT; };
-		0000000000000000000000A6 /* player-content */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "player-content"; path = "../docs/player-content"; sourceTree = SOURCE_ROOT; };
-		0000000000000000000000A2 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = Player/en.lproj/InfoPlist.strings; sourceTree = SOURCE_ROOT; };
-		0000000000000000000000A3 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = Player/ja.lproj/InfoPlist.strings; sourceTree = SOURCE_ROOT; };
-		0000000000000000000000A0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		000000000000000000000003 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		000000000000000000000004 /* PlayerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerViewController.swift; sourceTree = "<group>"; };
 		000000000000000000000005 /* PlayerPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerPanel.swift; sourceTree = "<group>"; };
@@ -46,6 +41,11 @@
 		00000000000000000000000B /* Pokecom PB Player.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = "Pokecom PB Player.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000064 /* PlayerFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerFlowTests.swift; sourceTree = "<group>"; };
 		000000000000000000000067 /* PlayerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = PlayerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0000000000000000000000A0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		0000000000000000000000A2 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = Player/en.lproj/InfoPlist.strings; sourceTree = SOURCE_ROOT; };
+		0000000000000000000000A3 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = Player/ja.lproj/InfoPlist.strings; sourceTree = SOURCE_ROOT; };
+		0000000000000000000000A6 /* player-content */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "player-content"; path = "../docs/player-content"; sourceTree = SOURCE_ROOT; };
+		0000000000000000000000A8 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = ../LICENSE; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -193,18 +193,6 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
-/* Begin PBXVariantGroup section */
-		0000000000000000000000A4 /* InfoPlist.strings */ = {
-			isa = PBXVariantGroup;
-			children = (
-				0000000000000000000000A2 /* en */,
-				0000000000000000000000A3 /* ja */,
-			);
-			name = InfoPlist.strings;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
-
 /* Begin PBXShellScriptBuildPhase section */
 		00000000000000000000001A /* Build BASIC engine */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -253,6 +241,18 @@
 		};
 /* End PBXTargetDependency section */
 
+/* Begin PBXVariantGroup section */
+		0000000000000000000000A4 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				0000000000000000000000A2 /* en */,
+				0000000000000000000000A3 /* ja */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
 /* Begin XCBuildConfiguration section */
 		00000000000000000000001D /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -268,16 +268,16 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = MZ6PNL5Y7C;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(BUILT_PRODUCTS_DIR)",
 				);
 				INFOPLIST_FILE = Player/Info.plist;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				MARKETING_VERSION = 0.0.1;
+				MARKETING_VERSION = 0.1.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -289,7 +289,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -307,16 +307,16 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = MZ6PNL5Y7C;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(BUILT_PRODUCTS_DIR)",
 				);
 				INFOPLIST_FILE = Player/Info.plist;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				MARKETING_VERSION = 0.0.1;
+				MARKETING_VERSION = 0.1.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -328,7 +328,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};

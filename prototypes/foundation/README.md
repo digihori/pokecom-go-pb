@@ -29,7 +29,7 @@
 
 初回評価時の通常試験は10メソッド（JVM）、8メソッド（iOS）。以後の候補試験を追加している。60件と1,000件はメソッド内の入力件数なので、テストメソッド数とは異なる。診断だけの実行では対象メソッドが絞られる。
 
-試験HTML／XMLと生成Frameworkは`build/`、今回の記録は`results/`。`results`のログは実行時の作業パスを置換して保存している。詳細な評価と残課題は[評価報告](../../docs/foundation-evaluation-results.md)を参照。
+試験HTML／XMLと生成Frameworkは`build/`、今回の記録は`results/`。`results`のログは実行時の作業パスを置換して保存している。詳細な評価と残課題は[評価報告](../../docs/develop/foundation-evaluation-results.md)を参照。
 
 
 ## 除算補完の候補を評価する
@@ -43,7 +43,7 @@ python3 tools/generate_division_vectors.py
 
 Python decimalによる同じ1,000組×3丸め方式の参照値をJVM／iOSで検査する。生成スクリプトはPython標準ライブラリだけを使う。候補用の試験は成功しているが、生ライブラリ除算を含む全件実行には既知の失敗が残る。
 
-追加精度の診断は[二重丸めの反例](../../docs/decimal-division-evaluation.md)で一般解にならないことを確認した。詳細は同文書を参照。
+追加精度の診断は[二重丸めの反例](../../docs/develop/decimal-division-evaluation.md)で一般解にならないことを確認した。詳細は同文書を参照。
 
 
 ## セッション・LCD・Composeの接続評価
@@ -69,12 +69,12 @@ LCDの115字形は旧Pokecom GOの固定テーブルをそのまま利用する�
 python3 tools/import_legacy_glyphs.py /path/to/pokecom2/app/src/main/java/tk/horiuchi/pokecom2/Lcd.java
 ```
 
-詳細・未確認項目は[セッション・LCD評価報告](../../docs/session-lcd-evaluation.md)を参照。デバッグ画面を閉じた後の再表示は、操作ツールの再接続がタイムアウトしているため確認待ち。
+詳細・未確認項目は[セッション・LCD評価報告](../../docs/develop/session-lcd-evaluation.md)を参照。デバッグ画面を閉じた後の再表示は、操作ツールの再接続がタイムアウトしているため確認待ち。
 
 
 ## 原文位置付きBASIC・Android・性能の追加評価
 
-UIは代表的なPBソースを限定解析して動かす構成へ進めた。完全なBASICではなく、未対応の関数・特殊記号等の範囲は[検証続報](../../docs/language-platform-evaluation.md)を参照。
+UIは代表的なPBソースを限定解析して動かす構成へ進めた。完全なBASICではなく、未対応の関数・特殊記号等の範囲は[検証続報](../../docs/develop/language-platform-evaluation.md)を参照。
 
 ```sh
 ./gradlew :jvmTest --tests '*Basic*Probe*' --tests '*SessionProbe*' --tests '*ProbeGlyphs*' --tests '*CandidateArithmetic*' --tests '*ExactDivision*' :iosSimulatorArm64Test --tests '*Basic*Probe*' --tests '*SessionProbe*' --tests '*ProbeGlyphs*' --tests '*CandidateArithmetic*' --tests '*ExactDivision*'
@@ -93,16 +93,16 @@ iPhone用のホスト作成は`python3 ui/iosHost/build-device.py --device <devi
 
 ## 特殊記号の境界試作（2026-11-29）
 
-25記号の定義草案と固定したpbsavea原本から対応を生成し、原文位置・意味・実機バイト・旧グリフを分離する試作を追加。JVM34件／iOS Simulatorターゲット33件の選択試験が成功。[結果と再現手順](../../docs/symbol-boundary-evaluation.md)。完全なBASIC→WAV変換器ではなく、BASIC実行系・UIへは未接続。
+25記号の定義草案と固定したpbsavea原本から対応を生成し、原文位置・意味・実機バイト・旧グリフを分離する試作を追加。JVM34件／iOS Simulatorターゲット33件の選択試験が成功。[結果と再現手順](../../docs/develop/symbol-boundary-evaluation.md)。完全なBASIC→WAV変換器ではなく、BASIC実行系・UIへは未接続。
 
 ## 段取り1〜4の追加試作（2026-11-29）
 
-比較エスケープとPRINTの論理LCDセル接続、十進数学関数、数値範囲分類、公開予約語表を使う容量計数を追加した。[結果・制約・参照データ](../../docs/phase14-evaluation.md)。数値関数はBASICパーサー未接続、容量は実機照合前の推定。
+比較エスケープとPRINTの論理LCDセル接続、十進数学関数、数値範囲分類、公開予約語表を使う容量計数を追加した。[結果・制約・参照データ](../../docs/develop/phase14-evaluation.md)。数値関数はBASICパーサー未接続、容量は実機照合前の推定。
 
 ## 入力の技術試作（段取り5、2026-11-29）
 
-旧版53キー×5面を取り込み、owner別押下・確定文字・モード状態、Logical/Physical、コントローラ変換、KEY・INPUT・STOPの限定接続を試作した。共通38件×2環境＋PC2件が成功。入力ウィンドウは`--input-probe`で開ける。[結果と残作業](../../docs/key-input-evaluation.md)。実キー・実コントローラの操作と環境別ライブ接続は未確認。
+旧版53キー×5面を取り込み、owner別押下・確定文字・モード状態、Logical/Physical、コントローラ変換、KEY・INPUT・STOPの限定接続を試作した。共通38件×2環境＋PC2件が成功。入力ウィンドウは`--input-probe`で開ける。[結果と残作業](../../docs/develop/key-input-evaluation.md)。実キー・実コントローラの操作と環境別ライブ接続は未確認。
 
 ## macOS配布物の評価（段取り6、2026-11-29）
 
-対象をmacOSに絞り、通常／ReleaseアプリとDMGの4経路で起動・同梱JBR・BASIC・窓再表示を確認。共通56件＋PC2件が成功。最低OS表示を13.0へ合わせ、ProGuard後にJBR APIが消える問題を保持ルールで修正した。[結果・再現方法・署名の残課題](../../docs/macos-distribution-evaluation.md)。Developer ID署名・公証、最低OSそのもの・Intelの実行は未確認。
+対象をmacOSに絞り、通常／ReleaseアプリとDMGの4経路で起動・同梱JBR・BASIC・窓再表示を確認。共通56件＋PC2件が成功。最低OS表示を13.0へ合わせ、ProGuard後にJBR APIが消える問題を保持ルールで修正した。[結果・再現方法・署名の残課題](../../docs/develop/macos-distribution-evaluation.md)。Developer ID署名・公証、最低OSそのもの・Intelの実行は未確認。

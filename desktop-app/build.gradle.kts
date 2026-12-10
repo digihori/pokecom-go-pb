@@ -21,7 +21,7 @@ tasks.processResources {
     }
 }
 
-val atelierVersion = "1.0.0"
+val atelierVersion = "0.1.0"
 tasks.jar { manifest.attributes("Implementation-Version" to atelierVersion) }
 
 compose.desktop {
@@ -37,7 +37,6 @@ compose.desktop {
             targetFormats(org.jetbrains.compose.desktop.application.dsl.TargetFormat.Dmg)
             modules("jdk.charsets")
             packageName = "Pokecom PB Atelier"
-            // Packaging metadata for an internal foundation build, not a public release.
             packageVersion = atelierVersion
             macOS {
                 iconFile.set(project.file("packaging/atelier-icon.icns"))

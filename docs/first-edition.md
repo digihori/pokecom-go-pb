@@ -1,4 +1,4 @@
-# Atelier・Player 初版の確認手順
+# Atelier・Playerの使い方
 
 ## PB-100の基本操作
 
@@ -24,14 +24,9 @@ Atelierの「設定」画面と、Playerの右上メニューでPB-100相当の8
 3. もう一度 RUN し、INPUT 待ちで STOP → MODE → 0 を押す。続けて RUN すると最初から実行できる。
 4. [first-edition-invalid.bas](../examples/first-edition-invalid.bas) を開く。1 行目の不完全な式に対する構文診断が表示される。
 
-## Atelier と VS Code
+## Atelierのキー操作と設定
 
 Atelierのメイン画面はPlayerと同じPB-100のソフトキー配置を使う。ウィンドウをリサイズしてもパネルの縦横比を維持する。マウスでもPCキーボードでも入力できる。PCでは F2 が MODE、F4 が SHIFT、Enter が EXE、Esc が STOP、矢印キーがカーソル移動、Delete が DEL、Backspace はカーソル左の文字を削除する。F6 は ANS、F7 は指数キー、F8 は AC。たとえば F2 → 1 で WRT、F4 → 0 で P0 を選ぶ。ファイル操作は「ファイル」から行う。「ウィンドウ」→「デバッグウィンドウ」でデバッグ情報の表示を切り替えられる。キー操作のガイドはメイン画面の下端に表示される。
-
-- `./gradlew :desktop-app:run` で Atelier を起動し、ファイルメニューのLOADから `examples/first-edition.bas` を開く。実行状態ウィンドウでは、読み込み時点のソースと実行位置を確認できる。
-- `./gradlew :desktop-app:packageReleaseDmg` で macOS 用の開発用 DMG を生成する。生成物は [既存の DMG 検証手順](implementation-i6b.md) で確認できる。
-- VS Code の開発用ウィンドウを `code --extensionDevelopmentPath="$(pwd)/vscode-extension" "$(pwd)/examples"` で開く。ユーザー設定の `pokecomPb.atelierExecutable` に、DMG からコピーしたアプリまたは `:desktop-app:createDistributable` で生成したアプリの `Contents/MacOS/Pokecom PB Atelier` の絶対パスを設定する。
-- 保存済みソースを開き、コマンドパレットで「Pokecom PB: 保存済みソースを実行」を選ぶ。「Pokecom PB LCD」出力に固定字形の LCD と入力待ちが出る。「Pokecom PB: INPUTに応答」「Pokecom PB: 実行終了」で操作する。診断は「問題」にも出る。実行中にエディタで編集すると、現在のバッファに対する実行位置表示は消える。
 
 macOSでは先頭のアプリメニューから「Pokecom PB Atelierについて」と「設定…」を開ける。設定画面には実行速度、スキン、メモリをまとめている。
 
@@ -39,7 +34,7 @@ macOSでは先頭のアプリメニューから「Pokecom PB Atelierについて
 
 「ファイル」メニューのLOAD／SAVEは全バンク用。この操作はPC上のファイルを対象にする。BASICの `SAVE`／`LOAD` 文によるカセットI/F操作は別途対応する。
 
-保存先はUTF-8のテキスト（拡張子 `.bas`）。旧版と同じ `[P0]`〜`[P9]` の見出しの下に行番号付きのソースを置く。PB特殊記号は既存のエスケープ表現を使う。詳細は [旧版のテキスト形式](basic-specification.md#33-テキスト形式) と [エスケープ表](references/escape-codes.md)。
+保存先はUTF-8のテキスト（拡張子 `.bas`）。旧版と同じ `[P0]`〜`[P9]` の見出しの下に行番号付きのソースを置く。PB特殊記号は既存のエスケープ表現を使う。詳細は [旧版のテキスト形式](develop/basic-specification.md#33-テキスト形式) と [エスケープ表](references/escape-codes.md)。
 
 ```text
 [P0]
@@ -62,7 +57,7 @@ macOSでは先頭のアプリメニューから「Pokecom PB Atelierについて
 
 ## Player
 
-- [Android StudioとXcodeでの起動手順](../README.ja.md#起動)。右上の「プログラム」にセーブ・ロード・QR読込がある。セーブは全10バンクをUTF-8の `.bas` ファイルに書き出す。ロードとQR読込は全バンクを置き換える。バンク見出しがないファイルはP0に読み込む。
-- 両OSとも横画面でパネルの縦横比を維持し、カメラや画面の切り欠きを避ける。Apple Siliconでは `./gradlew -PcheckPlayerIos=true :pb-session:iosSimulatorArm64Test` でiOSシミュレーター上の共通セッションを検証できる。
+- 右上の「プログラム」にセーブ・ロード・QR読込がある。セーブは全10バンクをUTF-8の `.bas` ファイルに書き出す。ロードとQR読込は全バンクを置き換える。バンク見出しがないファイルはP0に読み込む。
+- 両OSとも横画面でパネルの縦横比を維持し、カメラや画面の切り欠きを避ける。
 - 初期スキンはPB-100。Playerの右上メニューとAtelierの「設定」画面から、上下キーのあるFX-700Pスキンに切り替えられる。FX-700PのFキーでF用の刻印を切り替え、EXTでSHIFTと下2段のキーを組み合わせると刻印の関数を入力できる。たとえば SHIFT → A は SIN。
 - 「設定」からCPU速度・スキン・メモリを変更できる。右上メニューの「ヘルプ」では「Playerとは」「Atelierについて」を読める。「バージョン情報」にはアプリのバージョン、MITおよび第三者ライセンス、[プライバシーポリシー](player-content/ja/privacy.md)を掲載する。Playerのメニューと案内は、端末の言語に合わせて日本語または英語で表示する。

@@ -1,0 +1,68 @@
+# Building and testing
+
+Run terminal commands from the repository root unless noted.
+
+### Atelier on macOS
+
+Double-click `run.command` or run it from the repository root:
+
+```sh
+./run.command
+```
+
+The script finds JBR or JDK 21, builds the current source, and launches Atelier. The first build requires an internet connection. If `JAVA_HOME` points to JDK 21, the script uses it. You can also invoke the script from another working directory.
+
+### Player on Android
+
+Open the repository in Android Studio and configure Android SDK 36 and JDK 21 for Gradle. After syncing, select the `player-android` run configuration, choose an emulator or device, and click Run. To build an APK from a terminal, run:
+
+```sh
+./gradlew -PincludePlayer=true :player-android:assembleDebug
+```
+
+### Player on iOS
+
+Open `player-ios/PokecomPBPlayer.xcodeproj` in Xcode, select the **Pokecom PB Player** scheme and an iPhone simulator, then click Run. Xcode builds the Kotlin/Native framework. If Xcode cannot find a JDK for Gradle, set `JAVA_HOME` in a terminal and start the build with `xcodebuild`.
+
+To build for the iOS simulator on an Apple Silicon Mac, run this from the repository root:
+
+```sh
+xcodebuild -project player-ios/PokecomPBPlayer.xcodeproj \
+  -scheme 'Pokecom PB Player' -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath player-ios/build/xcode CODE_SIGNING_ALLOWED=NO build
+```
+
+To run on a device, select a team under **Signing & Capabilities** in Xcode.
+
+## Development
+
+Set `JAVA_HOME` to JBR or JDK 21 and run:
+
+```sh
+./gradlew verify
+./gradlew :desktop-app:run
+```
+
+Build the earlier technical prototype separately in `prototypes/foundation`.
+
+## macOS distribution build
+
+```sh
+./gradlew :desktop-app:packageReleaseDmg
+```
+
+The DMG is written to `desktop-app/build/compose/binaries/main-release/dmg/`. See the [DMG verification procedure (Japanese)](implementation-i6b.md).
+
+## Player documentation bundled with the apps
+
+Edit the English and Japanese Help, About, and Privacy Policy Markdown files in [player-content](../player-content). The Android and iOS builds bundle those files and the root MIT license.
+
+## VS Code連携の開発時確認
+
+- `./gradlew :desktop-app:run` で Atelier を起動し、ファイルメニューのLOADから `examples/first-edition.bas` を開く。実行状態ウィンドウでは、読み込み時点のソースと実行位置を確認できる。
+- `./gradlew :desktop-app:packageReleaseDmg` で macOS 用の開発用 DMG を生成する。生成物は [既存の DMG 検証手順](implementation-i6b.md) で確認できる。
+- VS Code の開発用ウィンドウを `code --extensionDevelopmentPath="$(pwd)/vscode-extension" "$(pwd)/examples"` で開く。ユーザー設定の `pokecomPb.atelierExecutable` に、DMG からコピーしたアプリまたは `:desktop-app:createDistributable` で生成したアプリの `Contents/MacOS/Pokecom PB Atelier` の絶対パスを設定する。
+- 保存済みソースを開き、コマンドパレットで「Pokecom PB: 保存済みソースを実行」を選ぶ。「Pokecom PB LCD」出力に固定字形の LCD と入力待ちが出る。「Pokecom PB: INPUTに応答」「Pokecom PB: 実行終了」で操作する。診断は「問題」にも出る。実行中にエディタで編集すると、現在のバッファに対する実行位置表示は消える。
+
+Apple Silicon上のiOS共通セッションは `./gradlew -PcheckPlayerIos=true :pb-session:iosSimulatorArm64Test` で検証できます。
