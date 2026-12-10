@@ -178,3 +178,40 @@ jobs:
         run: |
           keychain="$RUNNER_TEMP/atelier-signing.keychain-db"
           if [[ -f "$keychain" ]]; then security delete-keychain "$keychain"; fi
+
+  collect-packages:
+    name: Collect macOS, Windows, and Linux packages
+    needs: [macos-signing, windows, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: atelier-*
+          merge-multiple: true
+          path: release-assets
+      - name: Verify the platform packages and write checksums
+        id: packages
+        working-directory: release-assets
+        run: |
+          shopt -s nullglob
+          msi=(Pokecom-PB-Atelier-*-Windows-x64.msi)
+          test "${#msi[@]}" -eq 1
+          version="${msi[0]#Pokecom-PB-Atelier-}"
+          version="${version%-Windows-x64.msi}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          deb="Pokecom-PB-Atelier-$version-Linux-amd64.deb"
+          dmg="Pokecom-PB-Atelier-$version-macOS-arm64.dmg"
+          sha256sum "$dmg" "${msi[0]}" "$deb" > SHA256SUMS.txt
+          echo "name=Pokecom-PB-Atelier-$version-All-Platforms" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.packages.outputs.name }}
+          path: |
+            release-assets/*.dmg
+            release-assets/*.msi
+            release-assets/*.deb
+            release-assets/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true

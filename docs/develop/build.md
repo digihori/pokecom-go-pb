@@ -103,6 +103,8 @@ In **Settings → Environments → macos-signing**, set the repository owner as 
 
 Review the source ref and workflow before approving the job. The job creates a temporary keychain, signs and notarizes the app and DMG, and uploads the DMG as a workflow artifact.
 
+When all three jobs succeed, **Collect macOS, Windows, and Linux packages** uploads one `Pokecom-PB-Atelier-<version>-All-Platforms` artifact containing the DMG, MSI, DEB, and their SHA-256 checksums. Download it from the Actions run for local verification.
+
 ## Player documentation bundled with the apps
 
 Edit the English and Japanese Help, About, and Privacy Policy Markdown files in [player-content](../player-content). The Android and iOS builds bundle those files and the root MIT license.
