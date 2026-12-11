@@ -7,6 +7,10 @@ on:
         description: Build and test only the Windows package
         type: boolean
         default: false
+      msi_fixture:
+        description: Test MSI localization with a minimal app
+        type: boolean
+        default: false
   push:
     tags: ['v*']
 
@@ -30,7 +34,15 @@ jobs:
           java-version: |
             21
             25
+      - name: Verify MSI localization independently of the app build
+        if: inputs.msi_fixture
+        shell: pwsh
+        run: |
+          ./gradlew.bat -PincludePlayer=false :unzipWix --console=plain
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./desktop-app/packaging/test-msi-localization.ps1 -JavaHome $env:JAVA_HOME_21_X64 -WixDirectory (Resolve-Path build/wix311)
       - name: Test and build the MSI
+        if: ${{ !inputs.msi_fixture }}
         shell: pwsh
         env:
           PB_MSI_POWERSHELL: pwsh.exe
@@ -38,6 +50,7 @@ jobs:
           ./gradlew.bat -PincludePlayer=false :desktop-app:test :desktop-app:packageReleaseMsi --console=plain
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install and test the packaged app
+        if: ${{ !inputs.msi_fixture }}
         shell: pwsh
         run: |
           $packages = @(Get-ChildItem desktop-app/build/compose/binaries/main-release/msi/*.msi)
@@ -97,6 +110,7 @@ jobs:
           New-Item -ItemType Directory -Force release-assets | Out-Null
           Copy-Item $msi.FullName "release-assets/Pokecom-PB-Atelier-$version-Windows-x64.msi"
       - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.msi_fixture }}
         with:
           name: atelier-windows-x64
           path: release-assets/*.msi
@@ -131,7 +145,7 @@ jobs:
 
   linux:
     name: Build Linux DEB
-    if: ${{ !inputs.windows_only }}
+    if: ${{ !inputs.windows_only && !inputs.msi_fixture }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -191,7 +205,7 @@ jobs:
 
   macos-signing:
     name: Sign and notarize macOS (approval required)
-    if: ${{ !inputs.windows_only && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+    if: ${{ !inputs.windows_only && !inputs.msi_fixture && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
     runs-on: macos-15
     timeout-minutes: 60
     environment: macos-signing
