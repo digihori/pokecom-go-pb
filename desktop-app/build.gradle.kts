@@ -3,6 +3,9 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 
+val isMac = System.getProperty("os.name").startsWith("Mac")
+val isWindows = System.getProperty("os.name").startsWith("Windows")
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.compose.multiplatform)
@@ -21,16 +24,17 @@ dependencies {
 }
 tasks.processResources {
     from(rootProject.file("LICENSE"))
-    from("packaging/atelier-icon.png")
+    from(if (isMac) "packaging/atelier-icon.png" else "packaging/atelier-icon-native.png") {
+        rename { "atelier-icon.png" }
+    }
     from(rootProject.layout.projectDirectory.dir("player-android/src/main/assets/skins/pb100")) {
         include("pb100-skin.png", "fx700p-skin.png", "fx700p-f-skin.png")
     }
 }
 
-val atelierVersion = "0.1.3"
-val macBuildVersion = "4"
-val atelierName = "Pokecom-PB-Atelier"
-val isMac = System.getProperty("os.name").startsWith("Mac")
+val atelierVersion = "0.1.4"
+val macBuildVersion = "5"
+val atelierName = if (isMac) "Pokecom-PB-Atelier" else "PokecomPBAtelier"
 tasks.jar { manifest.attributes("Implementation-Version" to atelierVersion) }
 
 compose.desktop {
@@ -59,7 +63,7 @@ compose.desktop {
                 shortcut = true
             }
             linux {
-                iconFile.set(project.file("packaging/atelier-icon.png"))
+                iconFile.set(project.file("packaging/atelier-icon-native.png"))
                 packageName = "pokecom-pb-atelier"
                 debMaintainer = "digihori@users.noreply.github.com"
                 menuGroup = "Development"
@@ -86,6 +90,30 @@ compose.desktop {
                         keychain.set(it)
                     }
                 }
+            }
+        }
+    }
+}
+
+if (isWindows) {
+    val localizeMsi = layout.projectDirectory.file("packaging/localize-msi.ps1")
+    tasks.withType<AbstractJPackageTask>().configureEach {
+        if (targetFormat == TargetFormat.Msi) {
+            val argumentsFile = layout.buildDirectory.file("compose/tmp/$name.args.txt")
+            val outputDirectory = destinationDir
+            val jdk = javaHome
+            val wix = wixToolsetDir
+            val commands = providers
+            inputs.file(localizeMsi)
+            doLast {
+                commands.exec {
+                    commandLine(
+                        "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                        "-File", localizeMsi.asFile, "-ArgumentsFile", argumentsFile.get().asFile,
+                        "-OutputDirectory", outputDirectory.get().asFile, "-JavaHome", jdk.get(),
+                        "-WixDirectory", wix.get().asFile,
+                    )
+                }.result.get().assertNormalExitValue()
             }
         }
     }

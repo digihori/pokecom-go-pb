@@ -36,16 +36,37 @@ jobs:
           $packages = @(Get-ChildItem desktop-app/build/compose/binaries/main-release/msi/*.msi)
           if ($packages.Count -ne 1 -or $packages[0].Name -match '\s') { throw 'Expected one MSI with a space-free name.' }
           $msi = $packages[0]
-          $version = $msi.BaseName -replace '^Pokecom-PB-Atelier-', ''
+          $version = $msi.BaseName -replace '^PokecomPBAtelier-', ''
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag and package version differ.' }
           $installer = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart /l*v `"$env:RUNNER_TEMP/atelier-install.log`"" -PassThru -Wait
           if ($installer.ExitCode -ne 0) {
             Get-Content "$env:RUNNER_TEMP/atelier-install.log" -Tail 60
             throw "MSI failed with exit code $($installer.ExitCode)."
           }
-          $app = Join-Path $env:ProgramFiles 'Pokecom-PB-Atelier'
-          $launcher = Join-Path $app 'Pokecom-PB-Atelier.exe'
+          if (!(Select-String -LiteralPath "$env:RUNNER_TEMP/atelier-install.log" -Quiet -Pattern 'ProductLanguage\s*=\s*1033\b')) {
+            throw 'Expected the default English installer on the English Windows runner.'
+          }
+          $app = Join-Path $env:ProgramFiles 'PokecomPBAtelier'
+          $launcher = Join-Path $app 'PokecomPBAtelier.exe'
           if (!(Test-Path $launcher) -or !(Test-Path "$app/runtime/lib/modules")) { throw 'Missing installed launcher or runtime.' }
+          $entry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' |
+            Where-Object { $_.DisplayName -eq 'PokecomPBAtelier' -and $_.DisplayVersion -eq $version }
+          if (!$entry) { throw 'Missing PokecomPBAtelier in the installed apps list.' }
+          Add-Type -AssemblyName System.Drawing
+          $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($launcher)
+          if (!$icon) { throw 'Missing launcher icon.' }
+          $bitmap = $icon.ToBitmap()
+          try {
+            $paintedColumns = @(for ($x = 0; $x -lt $bitmap.Width; $x++) {
+              for ($y = 0; $y -lt $bitmap.Height; $y++) {
+                if ($bitmap.GetPixel($x, $y).A -ge 128) { $x; break }
+              }
+            })
+            if ($paintedColumns.Count -lt $bitmap.Width * 0.85) { throw 'The launcher icon has too much transparent padding.' }
+          } finally {
+            $bitmap.Dispose()
+            $icon.Dispose()
+          }
           if (Get-ChildItem $app -Recurse | Where-Object Name -Match '\s' | Select-Object -First 1) { throw 'Installed path component contains whitespace.' }
           $env:JAVA_TOOL_OPTIONS = '-Dskiko.renderApi=SOFTWARE'
           $env:PB_CLOSE_CHECK_LOG = Join-Path $env:RUNNER_TEMP 'atelier-close-check.log'
@@ -57,6 +78,14 @@ jobs:
             if (!$appCheck.HasExited) { $appCheck.Kill() }
             if (Test-Path $env:PB_CLOSE_CHECK_LOG) { Get-Content $env:PB_CLOSE_CHECK_LOG }
             Get-Content "$env:RUNNER_TEMP/atelier-check.txt", "$env:RUNNER_TEMP/atelier-error.txt"
+          }
+          $uninstall = Start-Process msiexec.exe -ArgumentList "/x `"$($msi.FullName)`" /qn /norestart" -PassThru -Wait
+          if ($uninstall.ExitCode -ne 0) { throw "MSI uninstall failed with exit code $($uninstall.ExitCode)." }
+          $japaneseLog = Join-Path $env:RUNNER_TEMP 'atelier-install-ja.log'
+          $japanese = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" TRANSFORMS=:1041 /qn /norestart /l*v `"$japaneseLog`"" -PassThru -Wait
+          if ($japanese.ExitCode -ne 0 -or !(Select-String -LiteralPath $japaneseLog -Quiet -Pattern 'ProductLanguage\s*=\s*1041\b') -or !(Test-Path $launcher)) {
+            Get-Content $japaneseLog -Tail 60
+            throw "Japanese MSI install verification failed (exit code $($japanese.ExitCode))."
           }
           New-Item -ItemType Directory -Force release-assets | Out-Null
           Copy-Item $msi.FullName "release-assets/Pokecom-PB-Atelier-$version-Windows-x64.msi"
@@ -134,8 +163,12 @@ jobs:
           sudo apt-get install -y "./$deb"
           dpkg-query -L pokecom-pb-atelier > installed-paths.txt
           if grep '[[:space:]]' installed-paths.txt; then exit 1; fi
-          launcher=$(grep '/bin/Pokecom-PB-Atelier$' installed-paths.txt)
+          launcher=$(grep '/bin/PokecomPBAtelier$' installed-paths.txt)
           test -x "$launcher"
+          desktop_file=$(grep '/pokecom-pb-atelier-PokecomPBAtelier\.desktop$' installed-paths.txt)
+          grep -Fx 'Name=PokecomPBAtelier' "$desktop_file"
+          icon_path=$(sed -n 's/^Icon=//p' "$desktop_file")
+          cmp "$icon_path" desktop-app/packaging/atelier-icon-native.png
           JAVA_TOOL_OPTIONS=-Dskiko.renderApi=SOFTWARE timeout 60 xvfb-run -a "$launcher" --close-check | tee window-check.log
           grep -F 'PB_CLOSE_CHECK {"passed":true}' window-check.log
           mkdir -p release-assets

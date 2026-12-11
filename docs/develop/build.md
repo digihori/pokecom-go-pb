@@ -52,7 +52,7 @@ Build the earlier technical prototype separately in `prototypes/foundation`.
 ./gradlew :desktop-app:packageReleaseDmg
 ```
 
-The DMG is written to `desktop-app/build/compose/binaries/main-release/dmg/Pokecom-PB-Atelier-0.1.3.dmg`. The app's public version is `0.1.3`, and its macOS bundle build number is `4`. See the [historical DMG verification procedure (Japanese)](implementation-i6b.md).
+The DMG is written to `desktop-app/build/compose/binaries/main-release/dmg/Pokecom-PB-Atelier-0.1.4.dmg`. The app's public version is `0.1.4`, and its macOS bundle build number is `5`. See the [historical DMG verification procedure (Japanese)](implementation-i6b.md).
 
 Use hyphens instead of spaces in downloadable release filenames, including ZIP, tar.gz, and DMG files. Include the public version and the target OS and architecture when naming assets on GitHub Releases.
 
@@ -61,6 +61,8 @@ The installed app directory, application bundle, and launcher use `Pokecom-PB-At
 ## Windows and Linux installers
 
 Build on the target OS with JDK 21 available for packaging. On Windows, run `gradlew.bat -PincludePlayer=false :desktop-app:packageReleaseMsi`. On Debian or Ubuntu, install `dpkg` and `fakeroot` and run `./gradlew -PincludePlayer=false :desktop-app:packageReleaseDeb`. Installers are written to the `msi` and `deb` directories under `desktop-app/build/compose/binaries/main-release/`.
+
+Windows and Linux install the application as `PokecomPBAtelier`. The Linux package identifier remains `pokecom-pb-atelier`. The Windows MSI contains an embedded Japanese language transform (1041), with English as the default. To verify automatic selection, open the same MSI normally on Windows with Japanese and English display languages. CI additionally runs a silent installation with the Japanese transform selected explicitly.
 
 ## Developer ID signing and notarization
 
@@ -81,7 +83,7 @@ python3 tools/notarize-macos.py \
   'desktop-app/build/compose/binaries/main-release/app/Pokecom-PB-Atelier.app'
 ./gradlew :desktop-app:packageReleaseDmg -x :desktop-app:createReleaseDistributable
 python3 tools/notarize-macos.py \
-  desktop-app/build/compose/binaries/main-release/dmg/Pokecom-PB-Atelier-0.1.3.dmg
+  desktop-app/build/compose/binaries/main-release/dmg/Pokecom-PB-Atelier-0.1.4.dmg
 ```
 
 Use `--profile` to select an existing notarytool profile and `--keychain` if the profile is in a dedicated keychain. If a submission is still processing when the wait times out, rerun the same command with `--submission-id` and the printed ID. The script staples the accepted ticket and checks Gatekeeper. Generate the distribution checksum after stapling.
