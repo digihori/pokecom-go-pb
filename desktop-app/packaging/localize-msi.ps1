@@ -84,7 +84,9 @@ try {
     Copy-Item -LiteralPath $base -Destination $checkMsi
     $database = $installer.OpenDatabase($checkMsi, 1)
     try {
-        $database.ApplyTransform($transform, 0)
+        # ApplyTransform overrides the transform's error flags. Allow the
+        # intentional change from the English to the Japanese MSI code page.
+        $database.ApplyTransform($transform, 0x0020)
         if (!(Test-MsiLanguage $database '1041')) { throw 'The Japanese transform did not localize the installer.' }
     } finally {
         [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($database)

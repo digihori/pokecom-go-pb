@@ -4,7 +4,7 @@
 
 Pokecom GO PB は、CASIO PB-100系のBASIC環境を再現するプロジェクトです。
 
-## Pokecom PB Atelier — テクニカルプレビュー 0.1.5
+## Pokecom PB Atelier — テクニカルプレビュー 0.1.6
 
 AtelierはPB BASICのプログラムを作成・実行・デバッグできるデスクトップアプリです。
 
