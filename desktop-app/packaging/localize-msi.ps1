@@ -11,22 +11,22 @@ $installer = New-Object -ComObject WindowsInstaller.Installer
 function Read-MsiColumn($database, [string]$query) {
     $view = $database.OpenView($query)
     try {
-        $view.Execute()
+        [void]$view.Execute()
         while ($null -ne ($record = $view.Fetch())) {
             try { $record.StringData(1) }
             finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($record) }
         }
     } finally {
-        $view.Close()
+        [void]$view.Close()
         [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($view)
     }
 }
 
 function Test-MsiLanguage($database, [string]$language) {
-    $productLanguage = Read-MsiColumn $database 'SELECT `Value` FROM `Property` WHERE `Property` = ''ProductLanguage'''
-    $controls = Read-MsiColumn $database 'SELECT `Text` FROM `Control`'
-    Write-Host "MSI ProductLanguage=$productLanguage; expected $language; control text rows: $(@($controls).Count)"
-    if ($productLanguage -ne $language) { return $false }
+    $productLanguages = @(Read-MsiColumn $database 'SELECT `Value` FROM `Property` WHERE `Property` = ''ProductLanguage''')
+    $controls = @(Read-MsiColumn $database 'SELECT `Text` FROM `Control`')
+    Write-Host "MSI ProductLanguage=$($productLanguages -join ','); expected $language; control text rows: $($controls.Count)"
+    if ($productLanguages.Count -ne 1 -or $productLanguages[0] -ne $language) { return $false }
     if ($language -eq '1041') { return [bool]($controls -match '[\u3041-\u30FE]') }
     return [bool]($controls -match '^[&]?Cancel$')
 }
