@@ -110,7 +110,7 @@ if (isWindows) {
             val wix = wixToolsetDir
             val commands = providers
             val shell = providers.environmentVariable("PB_MSI_POWERSHELL").orElse("powershell.exe")
-            inputs.file(localizeMsi)
+            inputs.files(localizeMsi, layout.projectDirectory.file("packaging/AtelierMsiStorage.cs"))
             doLast {
                 val localization = commands.exec {
                     isIgnoreExitValue = true

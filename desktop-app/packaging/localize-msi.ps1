@@ -7,6 +7,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $installer = New-Object -ComObject WindowsInstaller.Installer
+Add-Type -Path (Join-Path $PSScriptRoot 'AtelierMsiStorage.cs')
 
 function Read-MsiColumn($database, [string]$query) {
     $view = $database.OpenView($query)
@@ -107,35 +108,7 @@ try {
         [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($database)
     }
 
-    $database = $installer.OpenDatabase($base, 1)
-    try {
-        # Windows Installer looks up the embedded storage by decimal language ID.
-        $view = $database.OpenView('SELECT `Name`, `Data` FROM `_Storages`')
-        $record = $installer.CreateRecord(2)
-        try {
-            $view.Execute()
-            $record.GetType().InvokeMember('StringData', 'SetProperty', $null, $record, @(1, '1041'))
-            $record.SetStream(2, $transform)
-            $view.Modify(3, $record)
-            $database.Commit()
-        } finally {
-            $view.Close()
-            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($record)
-            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($view)
-        }
-    } finally {
-        [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($database)
-    }
-
-    $summary = $installer.GetType().InvokeMember('SummaryInformation', 'GetProperty', $null, $installer, @($base, 1))
-    try {
-        $template = $summary.GetType().InvokeMember('Property', 'GetProperty', $null, $summary, @(7))
-        $platform = ($template -split ';', 2)[0]
-        $summary.GetType().InvokeMember('Property', 'SetProperty', $null, $summary, @(7, "$platform;1033,1041"))
-        $summary.Persist()
-    } finally {
-        [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($summary)
-    }
+    [AtelierMsiStorage]::EmbedJapaneseTransform($base, $transform)
     Move-Item -LiteralPath $base -Destination $msi[0].FullName -Force
 } finally {
     $env:PATH = $previousPath
