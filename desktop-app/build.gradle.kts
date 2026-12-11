@@ -104,16 +104,23 @@ if (isWindows) {
             val jdk = javaHome
             val wix = wixToolsetDir
             val commands = providers
+            val shell = providers.environmentVariable("PB_MSI_POWERSHELL").orElse("powershell.exe")
             inputs.file(localizeMsi)
             doLast {
-                commands.exec {
+                val localization = commands.exec {
+                    isIgnoreExitValue = true
                     commandLine(
-                        "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                        shell.get(), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                         "-File", localizeMsi.asFile, "-ArgumentsFile", argumentsFile.get().asFile,
                         "-OutputDirectory", outputDirectory.get().asFile, "-JavaHome", jdk.get(),
                         "-WixDirectory", wix.get().asFile,
                     )
-                }.result.get().assertNormalExitValue()
+                }
+                val output = localization.standardOutput.asText.get().trim()
+                if (output.isNotEmpty()) logger.lifecycle(output)
+                val errors = localization.standardError.asText.get().trim()
+                if (errors.isNotEmpty()) logger.warn(errors)
+                localization.result.get().assertNormalExitValue()
             }
         }
     }
