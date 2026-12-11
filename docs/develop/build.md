@@ -107,7 +107,9 @@ Review the source ref and workflow before approving the job. The job creates a t
 
 The run lists `atelier-windows-x64`, `atelier-linux-amd64`, and `atelier-macos` as individual artifacts for local verification.
 
-For `v*` tag builds, the workflow also attaches the tested Windows MSI directly to the matching GitHub Release. If the release does not exist, the workflow creates a draft with the MSI attached. Publish the draft when it is ready so users can download the `.msi` from **Releases → Assets**. Reruns keep an existing MSI with the same filename.
+For release builds, all three jobs build the same version-tag commit. After the Windows MSI, Linux DEB, and signed and notarized macOS DMG jobs pass, the workflow attaches the three installers directly to the matching GitHub Release. It creates a draft when the release does not exist. Publish the draft when it is ready. Reruns add missing installers and keep existing assets with the same filename.
+
+To complete or rebuild a release for an existing version, run the workflow from `main` and enter the version in **release_tag** (for example, `v0.1.8`). Leave **windows_only** and **msi_fixture** off. The workflow checks out the tagged application source and requests approval for the macOS signing job through the usual environment. A manual run with **release_tag** empty builds artifacts without attaching them to a release.
 
 ## Player documentation bundled with the apps
 

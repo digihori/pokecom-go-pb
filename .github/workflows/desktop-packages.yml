@@ -11,6 +11,10 @@ on:
         description: Test MSI localization with a minimal app
         type: boolean
         default: false
+      release_tag:
+        description: Existing version tag to build and attach all three packages to (run from main)
+        type: string
+        default: ''
   push:
     tags: ['v*']
 
@@ -22,12 +26,53 @@ defaults:
     shell: bash
 
 jobs:
+  source:
+    name: Resolve package source
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.ref.outputs.tag }}
+      commit: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Select the release tag
+        id: ref
+        env:
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+          WINDOWS_ONLY: ${{ inputs.windows_only }}
+          MSI_FIXTURE: ${{ inputs.msi_fixture }}
+        run: |
+          tag="$REQUESTED_TAG"
+          if [[ -n "$tag" && "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Run the existing-tag release workflow from main."
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then tag="$GITHUB_REF_NAME"; fi
+          if [[ -n "$tag" ]]; then
+            if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ || "$WINDOWS_ONLY" == true || "$MSI_FIXTURE" == true ]]; then
+              echo "::error::A release requires a vMAJOR.MINOR.PATCH tag and all three platform builds."
+              exit 1
+            fi
+            echo "ref=refs/tags/$tag" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.ref.outputs.ref }}
+          persist-credentials: false
+      - name: Pin the source commit for all packages
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   windows:
     name: Build Windows MSI
+    needs: source
     runs-on: windows-2025
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.source.outputs.commit }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -52,12 +97,14 @@ jobs:
       - name: Install and test the packaged app
         if: ${{ !inputs.msi_fixture }}
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ needs.source.outputs.tag }}
         run: |
           $packages = @(Get-ChildItem desktop-app/build/compose/binaries/main-release/msi/*.msi)
           if ($packages.Count -ne 1 -or $packages[0].Name -match '\s') { throw 'Expected one MSI with a space-free name.' }
           $msi = $packages[0]
           $version = $msi.BaseName -replace '^PokecomPBAtelier-', ''
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag and package version differ.' }
+          if ($env:RELEASE_TAG -and $env:RELEASE_TAG -ne "v$version") { throw 'Tag and package version differ.' }
           $installer = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart /l*v `"$env:RUNNER_TEMP/atelier-install.log`"" -PassThru -Wait
           if ($installer.ExitCode -ne 0) {
             Get-Content "$env:RUNNER_TEMP/atelier-install.log" -Tail 60
@@ -116,40 +163,16 @@ jobs:
           path: release-assets/*.msi
           if-no-files-found: error
 
-  release-windows:
-    name: Attach MSI to GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: windows
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    concurrency:
-      group: atelier-release-msi-${{ github.ref }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: atelier-windows-x64
-          path: release-assets
-      - name: Upload standalone MSI
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          msi="release-assets/Pokecom-PB-Atelier-${GITHUB_REF_NAME#v}-Windows-x64.msi"
-          test -f "$msi"
-          if ! assets=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name'); then
-            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "$GITHUB_REF_NAME" "$msi"
-          elif ! grep -Fxq -- "${msi##*/}" <<< "$assets"; then
-            gh release upload "$GITHUB_REF_NAME" "$msi"
-          fi
-
   linux:
     name: Build Linux DEB
     if: ${{ !inputs.windows_only && !inputs.msi_fixture }}
+    needs: source
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.source.outputs.commit }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -175,6 +198,8 @@ jobs:
             sleep "$((attempt * 30))"
           done
       - name: Install and test the packaged app
+        env:
+          RELEASE_TAG: ${{ needs.source.outputs.tag }}
         run: |
           packages=(desktop-app/build/compose/binaries/main-release/deb/*.deb)
           test "${#packages[@]}" -eq 1
@@ -183,7 +208,7 @@ jobs:
           test "$(dpkg-deb -f "$deb" Architecture)" = amd64
           version=$(dpkg-deb -f "$deb" Version)
           version="${version%%-*}"
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          if [[ -n "$RELEASE_TAG" ]]; then test "$RELEASE_TAG" = "v$version"; fi
           sudo apt-get install -y "./$deb"
           dpkg-query -L pokecom-pb-atelier > installed-paths.txt
           if grep '[[:space:]]' installed-paths.txt; then exit 1; fi
@@ -206,12 +231,14 @@ jobs:
   macos-signing:
     name: Sign and notarize macOS (approval required)
     if: ${{ !inputs.windows_only && !inputs.msi_fixture && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+    needs: source
     runs-on: macos-15
     timeout-minutes: 60
     environment: macos-signing
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.source.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -252,10 +279,12 @@ jobs:
       - name: Test and sign the app
         run: ./gradlew -PincludePlayer=false :desktop-app:test :desktop-app:createReleaseDistributable --console=plain
       - name: Notarize the app
+        env:
+          RELEASE_TAG: ${{ needs.source.outputs.tag }}
         run: |
           app=desktop-app/build/compose/binaries/main-release/app/Pokecom-PB-Atelier.app
           version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          if [[ -n "$RELEASE_TAG" ]]; then test "$RELEASE_TAG" = "v$version"; fi
           python3 tools/notarize-macos.py "$app" --keychain "$PB_MAC_SIGNING_KEYCHAIN" --timeout 20m
       - name: Package and notarize the DMG
         run: |
@@ -277,3 +306,43 @@ jobs:
         run: |
           keychain="$RUNNER_TEMP/atelier-signing.keychain-db"
           if [[ -f "$keychain" ]]; then security delete-keychain "$keychain"; fi
+
+  release:
+    name: Attach Windows, Linux, and macOS packages to GitHub Release
+    if: needs.source.outputs.tag != ''
+    needs: [source, windows, linux, macos-signing]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: atelier-release-${{ needs.source.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: atelier-*
+          merge-multiple: true
+          path: release-assets
+      - name: Attach all three standalone installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.source.outputs.tag }}
+        run: |
+          prefix="release-assets/Pokecom-PB-Atelier-${RELEASE_TAG#v}"
+          shopt -s nullglob
+          dmg=("$prefix"-macOS-*.dmg)
+          test "${#dmg[@]}" -eq 1
+          packages=("$prefix-Windows-x64.msi" "$prefix-Linux-amd64.deb" "${dmg[0]}")
+          for package in "${packages[@]}"; do test -s "$package"; done
+
+          if ! assets=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name'); then
+            gh release create "$RELEASE_TAG" --verify-tag --draft --title "$RELEASE_TAG" "${packages[@]}"
+          else
+            missing=()
+            for package in "${packages[@]}"; do
+              if ! grep -Fxq -- "${package##*/}" <<< "$assets"; then missing+=("$package"); fi
+            done
+            if (( ${#missing[@]} )); then gh release upload "$RELEASE_TAG" "${missing[@]}"; fi
+          fi
+          assets=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')
+          for package in "${packages[@]}"; do grep -Fxq -- "${package##*/}" <<< "$assets"; done
