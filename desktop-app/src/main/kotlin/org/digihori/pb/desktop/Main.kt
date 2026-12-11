@@ -265,20 +265,20 @@ private fun showAtelierWindows(
         var programFileError by remember { mutableStateOf<String?>(null) }
         var lastProgramPath by remember { mutableStateOf<java.nio.file.Path?>(null) }
         var confirmReload by remember { mutableStateOf(false) }
-        var showRepositoryAddress by remember { mutableStateOf(false) }
+        var unopenedHelpAddress by remember { mutableStateOf<String?>(null) }
 
-        fun openRepository() {
+        fun openHelpAddress(address: String) {
             scope.launch {
                 try {
                     withContext(Dispatchers.IO) {
                         val desktop = Desktop.getDesktop()
                         check(desktop.isSupported(Desktop.Action.BROWSE))
-                        desktop.browse(java.net.URI.create(ATELIER_REPOSITORY))
+                        desktop.browse(java.net.URI.create(address))
                     }
                 } catch (failure: CancellationException) {
                     throw failure
                 } catch (_: Exception) {
-                    showRepositoryAddress = true
+                    unopenedHelpAddress = address
                 }
             }
         }
@@ -453,8 +453,11 @@ private fun showAtelierWindows(
                 )
             }
             Menu(t("ヘルプ", "Help")) {
+                Item(t("はじめに", "Getting Started"), onClick = {
+                    openHelpAddress("$ATELIER_REPOSITORY/blob/main/" + t("README.ja.md#はじめに", "README.md#getting-started"))
+                })
                 Item(helpTitle, onClick = { helpOpen = true })
-                Item(t("GitHub リポジトリを開く", "Open GitHub Repository"), onClick = ::openRepository)
+                Item(t("GitHub リポジトリを開く", "Open GitHub Repository"), onClick = { openHelpAddress(ATELIER_REPOSITORY) })
             }
         }
         CompositionLocalProvider(LocalAtelierText provides t) {
@@ -542,15 +545,15 @@ private fun showAtelierWindows(
                 )
             }
         }
-        if (showRepositoryAddress) {
+        unopenedHelpAddress?.let { address ->
             MaterialTheme {
                 AlertDialog(
-                    onDismissRequest = { showRepositoryAddress = false },
+                    onDismissRequest = { unopenedHelpAddress = null },
                     title = { Text(t("GitHub リポジトリ", "GitHub Repository")) },
                     text = {
-                        SelectionContainer { Text(ATELIER_REPOSITORY) }
+                        SelectionContainer { Text(address) }
                     },
-                    confirmButton = { TextButton(onClick = { showRepositoryAddress = false }) { Text(t("閉じる", "Close")) } },
+                    confirmButton = { TextButton(onClick = { unopenedHelpAddress = null }) { Text(t("閉じる", "Close")) } },
                 )
             }
         }

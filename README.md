@@ -4,6 +4,16 @@ English · [日本語](README.ja.md)
 
 Pokecom GO PB recreates the BASIC environment of the CASIO PB-100 series.
 
+## Getting Started
+
+When pocket computers caught on in the 1980s, Casio and Sharp each had their fans. Casio's PB-100 was programmed in BASIC, with no facility for entering machine-language programs. Its BASIC interpreter was fast enough for action games.
+
+The original Pokecom GO series offered separate Sharp and Casio apps for Android. **Pokecom PB Atelier** brings PB BASIC development to the desktop, where you can write, run, and debug programs. The mobile companion, **Pokecom PB Player**, adds iPhone support alongside Android. Transfer your work from Atelier to Player, and you can take your own games with you and enjoy playing them anywhere.
+
+You can SAVE and LOAD programs on a physical pocket computer using WAV audio over its cassette interface. A compatible USB serial interface provides faster transfers. That makes it easier to try programs written in Atelier on the original hardware and bring programs from the pocket computer back into Atelier for editing.
+
+Support for the original Pokecom GO series has ended. Future support will focus on Pokecom PB Atelier and Pokecom PB Player.
+
 ## Pokecom PB Atelier — Technical Preview 0.1.8
 
 Atelier is a desktop app for writing, running, and debugging PB BASIC programs.
@@ -17,7 +27,7 @@ Atelier is a desktop app for writing, running, and debugging PB BASIC programs.
 
 The desktop packaging workflow builds a macOS DMG for Apple Silicon (macOS 13 or later), a Windows x64 MSI, and a Linux amd64 DEB. Release assets depend on the release. Some BASIC behavior may differ from the original hardware.
 
-In Atelier, choose **Help → Atelier Help** for the offline guide or **Help → Open GitHub Repository** to open the project in your browser.
+In Atelier, choose **Help → Getting Started** to open this introduction or **Help → Atelier Help** for the offline guide.
 
 - [User guide (Japanese)](docs/first-edition.md)
 - [Build and packaging instructions](docs/develop/build.md)
