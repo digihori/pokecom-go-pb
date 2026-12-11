@@ -757,10 +757,17 @@ private fun showAtelierWindows(
             inspectorOpen = true
             withTimeout(5_000) { while (!inspectorWindow.isShowing) delay(20) }
             logCloseCheck("Embed the debugger in Development Mode")
+            // Leave room for both panes on runners with a small desktop.
+            val testBounds = java.awt.Rectangle(260, 40, 760, 350)
+            mainWindow.bounds = testBounds
+            withTimeout(5_000) {
+                while (mainWindow.bounds != testBounds || mainState.size.height != testBounds.height.dp) delay(20)
+            }
             val beforeDebug = mainWindow.bounds
             mode = AtelierMode.Development
+            val expectedDebugHeight = beforeDebug.height + ATELIER_DEBUG_HEIGHT
             withTimeout(5_000) {
-                while (inspectorWindow.isShowing || mainWindow.height != beforeDebug.height + ATELIER_DEBUG_HEIGHT) delay(20)
+                while (inspectorWindow.isShowing || mainWindow.height != expectedDebugHeight) delay(20)
             }
             val expandedWidth = beforeDebug.width + ATELIER_SIDEBAR_WIDTH + ATELIER_SIDEBAR_DIVIDER
             val expandedX = beforeDebug.x + beforeDebug.width - expandedWidth
@@ -792,6 +799,7 @@ private fun showAtelierWindows(
             withTimeout(5_000) { session.state.first { it.input != null } }
             mainWindow.dispatchEvent(WindowEvent(mainWindow, WindowEvent.WINDOW_CLOSING))
         } catch (failure: Exception) {
+            logCloseCheck("main=${main?.bounds}, debuggerVisible=${inspector?.isShowing}, windowSize=${mainState.size}")
             logCloseCheck(failure.stackTraceToString())
             failure.printStackTrace()
             kotlin.system.exitProcess(1)

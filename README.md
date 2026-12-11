@@ -4,7 +4,7 @@ English · [日本語](README.ja.md)
 
 Pokecom GO PB recreates the BASIC environment of the CASIO PB-100 series.
 
-## Pokecom PB Atelier — Technical Preview 0.1.2
+## Pokecom PB Atelier — Technical Preview 0.1.3
 
 Atelier is a desktop app for writing, running, and debugging PB BASIC programs.
 
