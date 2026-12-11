@@ -32,8 +32,8 @@ tasks.processResources {
     }
 }
 
-val atelierVersion = "0.1.6"
-val macBuildVersion = "7"
+val atelierVersion = "0.1.7"
+val macBuildVersion = "8"
 val atelierName = if (isMac) "Pokecom-PB-Atelier" else "PokecomPBAtelier"
 tasks.jar { manifest.attributes("Implementation-Version" to atelierVersion) }
 

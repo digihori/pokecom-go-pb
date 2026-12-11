@@ -52,7 +52,7 @@ Build the earlier technical prototype separately in `prototypes/foundation`.
 ./gradlew :desktop-app:packageReleaseDmg
 ```
 
-The DMG is written to `desktop-app/build/compose/binaries/main-release/dmg/Pokecom-PB-Atelier-0.1.6.dmg`. The app's public version is `0.1.6`, and its macOS bundle build number is `7`. See the [historical DMG verification procedure (Japanese)](implementation-i6b.md).
+The DMG is written to `desktop-app/build/compose/binaries/main-release/dmg/Pokecom-PB-Atelier-0.1.7.dmg`. The app's public version is `0.1.7`, and its macOS bundle build number is `8`. See the [historical DMG verification procedure (Japanese)](implementation-i6b.md).
 
 Use hyphens instead of spaces in downloadable release filenames, including ZIP, tar.gz, and DMG files. Include the public version and the target OS and architecture when naming assets on GitHub Releases.
 
@@ -83,7 +83,7 @@ python3 tools/notarize-macos.py \
   'desktop-app/build/compose/binaries/main-release/app/Pokecom-PB-Atelier.app'
 ./gradlew :desktop-app:packageReleaseDmg -x :desktop-app:createReleaseDistributable
 python3 tools/notarize-macos.py \
-  desktop-app/build/compose/binaries/main-release/dmg/Pokecom-PB-Atelier-0.1.6.dmg
+  desktop-app/build/compose/binaries/main-release/dmg/Pokecom-PB-Atelier-0.1.7.dmg
 ```
 
 Use `--profile` to select an existing notarytool profile and `--keychain` if the profile is in a dedicated keychain. If a submission is still processing when the wait times out, rerun the same command with `--submission-id` and the printed ID. The script staples the accepted ticket and checks Gatekeeper. Generate the distribution checksum after stapling.

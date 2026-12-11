@@ -25,6 +25,7 @@ function Read-MsiColumn($database, [string]$query) {
 function Test-MsiLanguage($database, [string]$language) {
     $productLanguage = Read-MsiColumn $database 'SELECT `Value` FROM `Property` WHERE `Property` = ''ProductLanguage'''
     $controls = Read-MsiColumn $database 'SELECT `Text` FROM `Control`'
+    Write-Host "MSI ProductLanguage=$productLanguage; expected $language; control text rows: $(@($controls).Count)"
     if ($productLanguage -ne $language) { return $false }
     if ($language -eq '1041') { return [bool]($controls -match '[\u3041-\u30FE]') }
     return [bool]($controls -match '^[&]?Cancel$')
@@ -75,6 +76,22 @@ try {
     $japaneseDir = (New-Item -ItemType Directory -Path (Join-Path $work 'ja')).FullName
     Build-LanguageMsi 'ja' 'JP' $resources $japaneseDir
     $japaneseMsi = Join-Path $japaneseDir $msi[0].Name
+    $database = $installer.OpenDatabase($japaneseMsi, 0)
+    try {
+        if (!(Test-MsiLanguage $database '1041')) { throw 'jpackage did not generate Japanese installer text.' }
+        $database.Export('_ForceCodepage', $work, 'codepage.idt')
+    } finally {
+        [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($database)
+    }
+    $database = $installer.OpenDatabase($base, 1)
+    try {
+        # Use the Japanese database encoding in the English base as well, so
+        # applying the transform can preserve the Japanese dialog strings.
+        $database.Import($work, 'codepage.idt')
+        $database.Commit()
+    } finally {
+        [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($database)
+    }
     $transform = Join-Path $work '1041.mst'
     & (Join-Path $WixDirectory 'torch.exe') -t language $base $japaneseMsi -out $transform
     if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $transform)) { throw 'Failed to create the Japanese MSI transform.' }
@@ -84,9 +101,7 @@ try {
     Copy-Item -LiteralPath $base -Destination $checkMsi
     $database = $installer.OpenDatabase($checkMsi, 1)
     try {
-        # ApplyTransform overrides the transform's error flags. Allow the
-        # intentional change from the English to the Japanese MSI code page.
-        $database.ApplyTransform($transform, 0x0020)
+        $database.ApplyTransform($transform, 0)
         if (!(Test-MsiLanguage $database '1041')) { throw 'The Japanese transform did not localize the installer.' }
     } finally {
         [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($database)
