@@ -148,14 +148,16 @@ jobs:
           sudo apt-get install -y --no-install-recommends fakeroot xvfb xauth fonts-noto-cjk gnome-menus
       - name: Test and build the DEB
         run: |
+          gradle_args=(-PincludePlayer=false :desktop-app:test :desktop-app:packageReleaseDeb --console=plain)
           for attempt in 1 2 3; do
-            if ./gradlew -PincludePlayer=false :desktop-app:test :desktop-app:packageReleaseDeb --console=plain 2>&1 | tee "$RUNNER_TEMP/atelier-gradle.log"; then
+            if ./gradlew "${gradle_args[@]}" 2>&1 | tee "$RUNNER_TEMP/atelier-gradle.log"; then
               break
             fi
             if [[ "$attempt" == 3 ]] || ! grep -Fq 'Received status code 429' "$RUNNER_TEMP/atelier-gradle.log"; then
               exit 1
             fi
-            echo "Dependency download was rate-limited. Retrying in $((attempt * 30)) seconds."
+            if [[ "$attempt" == 1 ]]; then gradle_args+=(-PciMavenCentralMirror=true); fi
+            echo "Dependency download was rate-limited. Retrying with the Maven Central mirror in $((attempt * 30)) seconds."
             sleep "$((attempt * 30))"
           done
       - name: Install and test the packaged app

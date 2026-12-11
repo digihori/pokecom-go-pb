@@ -32,8 +32,8 @@ tasks.processResources {
     }
 }
 
-val atelierVersion = "0.1.4"
-val macBuildVersion = "5"
+val atelierVersion = "0.1.5"
+val macBuildVersion = "6"
 val atelierName = if (isMac) "Pokecom-PB-Atelier" else "PokecomPBAtelier"
 tasks.jar { manifest.attributes("Implementation-Version" to atelierVersion) }
 
@@ -99,6 +99,11 @@ if (isWindows) {
     val localizeMsi = layout.projectDirectory.file("packaging/localize-msi.ps1")
     tasks.withType<AbstractJPackageTask>().configureEach {
         if (targetFormat == TargetFormat.Msi) {
+            val imageTask = if (name == "packageReleaseMsi") "createReleaseDistributable" else "createDistributable"
+            val image = tasks.named<AbstractJPackageTask>(imageTask)
+            dependsOn(image)
+            // Keep the input available when jpackage runs again for the second language.
+            appImage.set(image.flatMap { it.destinationDir }.map { it.dir(atelierName) })
             val argumentsFile = layout.buildDirectory.file("compose/tmp/$name.args.txt")
             val outputDirectory = destinationDir
             val jdk = javaHome
