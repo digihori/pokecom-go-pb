@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ApplicationScope
@@ -38,6 +39,7 @@ internal fun ApplicationScope.ProgramQrWindow(display: ProgramQrDisplay, text: A
     }
     Window(
         title = text("PlayerへQRで送る", "Send to Player via QR"),
+        icon = painterResource("atelier-icon.png"),
         onCloseRequest = close,
         state = rememberWindowState(position = WindowPosition(Alignment.Center), width = 520.dp, height = 560.dp),
     ) {
