@@ -47,12 +47,15 @@ jobs:
           $launcher = Join-Path $app 'Pokecom-PB-Atelier.exe'
           if (!(Test-Path $launcher) -or !(Test-Path "$app/runtime/lib/modules")) { throw 'Missing installed launcher or runtime.' }
           if (Get-ChildItem $app -Recurse | Where-Object Name -Match '\s' | Select-Object -First 1) { throw 'Installed path component contains whitespace.' }
+          $env:JAVA_TOOL_OPTIONS = '-Dskiko.renderApi=SOFTWARE'
+          $env:PB_CLOSE_CHECK_LOG = Join-Path $env:RUNNER_TEMP 'atelier-close-check.log'
           $appCheck = Start-Process $launcher -ArgumentList '--close-check' -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/atelier-check.txt" -RedirectStandardError "$env:RUNNER_TEMP/atelier-error.txt"
           try {
             if (!$appCheck.WaitForExit(60000)) { throw 'Window check timed out.' }
             if ($appCheck.ExitCode -ne 0 -or !(Select-String -Quiet -SimpleMatch 'PB_CLOSE_CHECK {"passed":true}' "$env:RUNNER_TEMP/atelier-check.txt")) { throw 'Window check failed.' }
           } finally {
             if (!$appCheck.HasExited) { $appCheck.Kill() }
+            if (Test-Path $env:PB_CLOSE_CHECK_LOG) { Get-Content $env:PB_CLOSE_CHECK_LOG }
             Get-Content "$env:RUNNER_TEMP/atelier-check.txt", "$env:RUNNER_TEMP/atelier-error.txt"
           }
           New-Item -ItemType Directory -Force release-assets | Out-Null

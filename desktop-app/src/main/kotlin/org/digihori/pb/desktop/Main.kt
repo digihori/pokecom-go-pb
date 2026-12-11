@@ -708,74 +708,94 @@ private fun showAtelierWindows(
         }
     }
     if ("--close-check" in args) LaunchedEffect(Unit) {
-        val mainWindow = withTimeout(10_000) {
-            while (main?.isShowing != true) delay(20)
-            checkNotNull(main)
+        val logFile = System.getenv("PB_CLOSE_CHECK_LOG")?.let { java.io.File(it) }
+        fun logCloseCheck(message: String) {
+            logFile?.appendText(message + "\n")
         }
-        suspend fun checkAuxiliaryWindow(title: String) {
-            val auxiliary = withTimeout(5_000) {
-                var visibleWindow: ComposeWindow?
-                do {
-                    visibleWindow = java.awt.Window.getWindows().filterIsInstance<ComposeWindow>()
-                        .firstOrNull { it.isShowing && it.title == title }
-                    if (visibleWindow == null) delay(20)
-                } while (visibleWindow == null)
-                checkNotNull(visibleWindow)
+        try {
+            logCloseCheck("Wait for the main window")
+            val mainWindow = withTimeout(10_000) {
+                while (main?.isShowing != true) delay(20)
+                checkNotNull(main)
             }
-            check(auxiliary !== mainWindow && mainWindow.isShowing)
-            auxiliary.dispatchEvent(WindowEvent(auxiliary, WindowEvent.WINDOW_CLOSING))
-            withTimeout(5_000) { while (auxiliary.isShowing) delay(20) }
+            suspend fun checkAuxiliaryWindow(title: String) {
+                val auxiliary = withTimeout(5_000) {
+                    var visibleWindow: ComposeWindow?
+                    do {
+                        visibleWindow = java.awt.Window.getWindows().filterIsInstance<ComposeWindow>()
+                            .firstOrNull { it.isShowing && it.title == title }
+                        if (visibleWindow == null) delay(20)
+                    } while (visibleWindow == null)
+                    checkNotNull(visibleWindow)
+                }
+                check(auxiliary !== mainWindow && mainWindow.isShowing)
+                auxiliary.dispatchEvent(WindowEvent(auxiliary, WindowEvent.WINDOW_CLOSING))
+                withTimeout(5_000) { while (auxiliary.isShowing) delay(20) }
+                check(mainWindow.isShowing)
+            }
+            logCloseCheck("Open and close About")
+            aboutOpen = true
+            checkAuxiliaryWindow(aboutTitle)
+            logCloseCheck("Open and close Settings")
+            settingsOpen = true
+            checkAuxiliaryWindow(settingsTitle)
+            logCloseCheck("Open and close Help")
+            helpOpen = true
+            checkAuxiliaryWindow(helpTitle)
+            logCloseCheck("Open and close Serial Transfer")
+            serialOpen = true
+            checkAuxiliaryWindow(t("シリアル転送", "Serial Transfer"))
+            logCloseCheck("Open and close the debugger window")
+            inspectorOpen = true
+            val inspectorWindow = withTimeout(5_000) {
+                while (inspector?.isShowing != true) delay(20)
+                checkNotNull(inspector)
+            }
+            inspectorWindow.dispatchEvent(WindowEvent(inspectorWindow, WindowEvent.WINDOW_CLOSING))
+            withTimeout(5_000) { while (inspectorWindow.isShowing) delay(20) }
             check(mainWindow.isShowing)
+            inspectorOpen = true
+            withTimeout(5_000) { while (!inspectorWindow.isShowing) delay(20) }
+            logCloseCheck("Embed the debugger in Development Mode")
+            val beforeDebug = mainWindow.bounds
+            mode = AtelierMode.Development
+            withTimeout(5_000) {
+                while (inspectorWindow.isShowing || mainWindow.height != beforeDebug.height + ATELIER_DEBUG_HEIGHT) delay(20)
+            }
+            val expandedWidth = beforeDebug.width + ATELIER_SIDEBAR_WIDTH + ATELIER_SIDEBAR_DIVIDER
+            val expandedX = beforeDebug.x + beforeDebug.width - expandedWidth
+            withTimeout(5_000) { while (mainWindow.width != expandedWidth) delay(20) }
+            check(mainWindow.isShowing && mainWindow.x == expandedX && mainWindow.y == beforeDebug.y)
+            logCloseCheck("Resize the embedded debugger")
+            val resizedDebugHeight = ATELIER_DEBUG_HEIGHT - 60
+            mainWindow.setSize(expandedWidth, beforeDebug.height + resizedDebugHeight)
+            withTimeout(5_000) { while (mainState.size.height != (beforeDebug.height + resizedDebugHeight).dp) delay(20) }
+            check(upperWindowHeight == beforeDebug.height)
+            inspectorOpen = false
+            withTimeout(5_000) { while (mainWindow.height != beforeDebug.height) delay(20) }
+            inspectorOpen = true
+            withTimeout(5_000) { while (mainWindow.height != beforeDebug.height + resizedDebugHeight) delay(20) }
+            val reducedUpperHeight = beforeDebug.height - 40
+            val reducedTotalHeight = reducedUpperHeight + ATELIER_MIN_DEBUG_HEIGHT
+            mainWindow.setSize(expandedWidth, reducedTotalHeight)
+            withTimeout(5_000) { while (mainState.size.height != reducedTotalHeight.dp) delay(20) }
+            check(upperHeightWithDebug(mainWindow.height, checkNotNull(upperWindowHeight)) == reducedUpperHeight)
+            logCloseCheck("Return to Compact Mode")
+            mode = AtelierMode.Compact
+            withTimeout(5_000) { while (mainWindow.height != reducedUpperHeight || mainWindow.width != beforeDebug.width) delay(20) }
+            check(mainWindow.x == beforeDebug.x && mainWindow.y == beforeDebug.y)
+            withTimeout(5_000) { while (!inspectorWindow.isShowing) delay(20) }
+            logCloseCheck("Close Atelier while BASIC is waiting for input")
+            val sample = BasicCompiler.compile(SourceDocument(SourceId("pb:close-check"), SourceRevision(0), "10 INPUT A\n20 END")).program
+            check(session.submit(SessionCommand.SetInstructionDelay(1)).accepted)
+            check(session.submit(SessionCommand.StartProgram(checkNotNull(sample))).accepted)
+            withTimeout(5_000) { session.state.first { it.input != null } }
+            mainWindow.dispatchEvent(WindowEvent(mainWindow, WindowEvent.WINDOW_CLOSING))
+        } catch (failure: Exception) {
+            logCloseCheck(failure.stackTraceToString())
+            failure.printStackTrace()
+            kotlin.system.exitProcess(1)
         }
-        aboutOpen = true
-        checkAuxiliaryWindow(aboutTitle)
-        settingsOpen = true
-        checkAuxiliaryWindow(settingsTitle)
-        helpOpen = true
-        checkAuxiliaryWindow(helpTitle)
-        serialOpen = true
-        checkAuxiliaryWindow(t("シリアル転送", "Serial Transfer"))
-        inspectorOpen = true
-        val inspectorWindow = withTimeout(5_000) {
-            while (inspector?.isShowing != true) delay(20)
-            checkNotNull(inspector)
-        }
-        inspectorWindow.dispatchEvent(WindowEvent(inspectorWindow, WindowEvent.WINDOW_CLOSING))
-        withTimeout(5_000) { while (inspectorWindow.isShowing) delay(20) }
-        check(mainWindow.isShowing)
-        inspectorOpen = true
-        withTimeout(5_000) { while (!inspectorWindow.isShowing) delay(20) }
-        val beforeDebug = mainWindow.bounds
-        mode = AtelierMode.Development
-        withTimeout(5_000) {
-            while (inspectorWindow.isShowing || mainWindow.height != beforeDebug.height + ATELIER_DEBUG_HEIGHT) delay(20)
-        }
-        val expandedWidth = beforeDebug.width + ATELIER_SIDEBAR_WIDTH + ATELIER_SIDEBAR_DIVIDER
-        val expandedX = beforeDebug.x + beforeDebug.width - expandedWidth
-        withTimeout(5_000) { while (mainWindow.width != expandedWidth) delay(20) }
-        check(mainWindow.isShowing && mainWindow.x == expandedX && mainWindow.y == beforeDebug.y)
-        val resizedDebugHeight = ATELIER_DEBUG_HEIGHT - 60
-        mainWindow.setSize(expandedWidth, beforeDebug.height + resizedDebugHeight)
-        withTimeout(5_000) { while (mainState.size.height != (beforeDebug.height + resizedDebugHeight).dp) delay(20) }
-        check(upperWindowHeight == beforeDebug.height)
-        inspectorOpen = false
-        withTimeout(5_000) { while (mainWindow.height != beforeDebug.height) delay(20) }
-        inspectorOpen = true
-        withTimeout(5_000) { while (mainWindow.height != beforeDebug.height + resizedDebugHeight) delay(20) }
-        val reducedUpperHeight = beforeDebug.height - 40
-        val reducedTotalHeight = reducedUpperHeight + ATELIER_MIN_DEBUG_HEIGHT
-        mainWindow.setSize(expandedWidth, reducedTotalHeight)
-        withTimeout(5_000) { while (mainState.size.height != reducedTotalHeight.dp) delay(20) }
-        check(upperHeightWithDebug(mainWindow.height, checkNotNull(upperWindowHeight)) == reducedUpperHeight)
-        mode = AtelierMode.Compact
-        withTimeout(5_000) { while (mainWindow.height != reducedUpperHeight || mainWindow.width != beforeDebug.width) delay(20) }
-        check(mainWindow.x == beforeDebug.x && mainWindow.y == beforeDebug.y)
-        withTimeout(5_000) { while (!inspectorWindow.isShowing) delay(20) }
-        val sample = BasicCompiler.compile(SourceDocument(SourceId("pb:close-check"), SourceRevision(0), "10 INPUT A\n20 END")).program
-        check(session.submit(SessionCommand.SetInstructionDelay(1)).accepted)
-        check(session.submit(SessionCommand.StartProgram(checkNotNull(sample))).accepted)
-        withTimeout(5_000) { session.state.first { it.input != null } }
-        mainWindow.dispatchEvent(WindowEvent(mainWindow, WindowEvent.WINDOW_CLOSING))
     }
     if ("--source-check" in args) LaunchedEffect(Unit) {
         var success = false
