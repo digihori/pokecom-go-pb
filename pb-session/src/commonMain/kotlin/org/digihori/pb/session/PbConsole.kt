@@ -127,21 +127,45 @@ class PbConsole(
 
     suspend fun programBanks(): List<String> = lock.withLock { areas.map(::sourceFor) }
 
-    suspend fun loadProgramBanks(replacements: Map<Int, String>, expected: List<String>): Boolean = lock.withLock {
+    suspend fun loadProgramBanks(replacements: Map<Int, String>, expected: List<String>): Boolean {
+        if (replacements.keys.any { it !in 0..9 }) return false
+        return replaceProgramBanks((0..9).associateWith { replacements[it].orEmpty() }, expected) != null
+    }
+
+    suspend fun hasProgramDraft(banks: Set<Int>): Boolean = lock.withLock { hasProgramDraftLocked(banks) }
+
+    private fun hasProgramDraftLocked(banks: Set<Int>): Boolean {
+        val current = state.value
+        if (current.mode != PbMode.WRT) return false
+        val listed = wrtListing.getOrNull(wrtIndex)
+        if ((listed?.bank ?: current.area) !in banks) return false
+        return if (listed == null) current.draft.isNotBlank() else current.draft.trim() != lineText(listed)
+    }
+
+    suspend fun replaceProgramBanks(
+        replacements: Map<Int, String>,
+        expected: List<String>,
+        protectDraft: Boolean = false,
+    ): List<String>? = lock.withLock {
         val status = session.state.value.status
+        val refreshDisplay = state.value.area in replacements || wrtListing.any { it.bank in replacements }
         if (status == SessionStatus.RUNNING || status == SessionStatus.CLOSED ||
-            replacements.keys.any { it !in areas.indices } || areas.map(::sourceFor) != expected
-        ) return@withLock false
-        val loaded = areas.indices.map { bank -> parseArea(replacements[bank].orEmpty()) }
-        if (!saveAreas(loaded.map(::sourceFor))) return@withLock false
+            replacements.keys.any { it !in areas.indices } || areas.map(::sourceFor) != expected ||
+            (protectDraft && refreshDisplay && hasProgramDraftLocked(areas.indices.toSet()))
+        ) return@withLock null
+        val updates = replacements.mapValues { (_, text) -> parseArea(text) }
+        val loaded = areas.mapIndexed { bank, lines -> sourceFor(updates[bank] ?: lines) }
+        if (!saveAreas(loaded)) return@withLock null
         mutableState.value = state.value.copy(compileFailure = null)
-        areas.forEachIndexed { bank, lines ->
-            lines.clear()
-            lines.putAll(loaded[bank])
+        updates.forEach { (bank, lines) ->
+            areas[bank].clear()
+            areas[bank].putAll(lines)
         }
         refreshMemory()
-        if (state.value.mode == PbMode.WRT) areaOverview() else displayReady()
-        true
+        if (refreshDisplay) {
+            if (state.value.mode == PbMode.WRT) areaOverview() else displayReady()
+        }
+        loaded
     }
 
     private fun parseArea(text: String): Map<Int, String> =

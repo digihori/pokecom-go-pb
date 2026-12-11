@@ -105,6 +105,8 @@ Review the source ref and workflow before approving the job. The job creates a t
 
 The run lists `atelier-windows-x64`, `atelier-linux-amd64`, and `atelier-macos` as individual artifacts for local verification.
 
+For `v*` tag builds, the workflow also attaches the tested Windows MSI directly to the matching GitHub Release. If the release does not exist, the workflow creates a draft with the MSI attached. Publish the draft when it is ready so users can download the `.msi` from **Releases → Assets**. Reruns keep an existing MSI with the same filename.
+
 ## Player documentation bundled with the apps
 
 Edit the English and Japanese Help, About, and Privacy Policy Markdown files in [player-content](../player-content). The Android and iOS builds bundle those files and the root MIT license.

@@ -24,6 +24,15 @@ object ProgramCapacity {
         "CLEAR" to 0xC6,
     )
     private val keywords = tokens.keys.sortedByDescending { it.length }
+    private val cassetteTokens = (tokens - "VAR") + ("VER" to 0xC3)
+    private val cassetteKeywords = cassetteTokens.keys.sortedByDescending { it.length }
+    private val cassetteTokenNames = cassetteTokens.entries.associate { (name, code) -> code to name }
+    private val cassetteSymbols = PbSymbol.entries.associateBy { Pb100CharacterOrder.encodedCell(PbCharacter.Special(it)) }
+    private val cassetteCharacters = (32..126).map(Int::toChar).mapNotNull { char ->
+        Pb100CharacterOrder.encodedCharacter(char)?.let { it to char }
+    }.toMap()
+    private val cassetteAliases = mapOf('×' to 3, '÷' to 4, '↑' to 5, 'π' to 0x1B, '≥' to 0x0B, '≤' to 0x0D, '≠' to 0x0F)
+
     private val unmapped = listOf("MID$", "STR$", "KEY$", "PI")
     private val sourceKeywords = (keywords.map { it.removeSuffix("(") } + unmapped + "NEW")
         .sortedByDescending { it.length }
@@ -73,7 +82,32 @@ object ProgramCapacity {
     }
 
     /** Two little-endian BCD bytes, tokenized body, then the PB line separator. */
-    fun encodeLine(number: Int, body: String): ByteArray? {
+    fun encodeLine(number: Int, body: String): ByteArray? = encodeLine(number, body, cassette = false)
+
+    fun encodeCassetteLine(number: Int, body: String): ByteArray? = encodeLine(number, body, cassette = true)
+
+    fun cassetteCharacter(code: Int): String? = when (code) {
+        0x71 -> "\\\\"
+        else -> cassetteSymbols[code]?.escape ?: cassetteCharacters[code]?.toString()
+    }
+
+    fun cassetteCharacterCode(char: Char): Int? = cassetteAliases[char] ?: Pb100CharacterOrder.encodedCharacter(char)
+
+    fun decodeCassetteBody(bytes: ByteArray): String? {
+        val compact = buildString {
+            var quoted = false
+            for (byte in bytes) {
+                val code = byte.toInt() and 0xFF
+                val token = if (!quoted) cassetteTokenNames[code] else null
+                append(token ?: (if (!quoted && code == 0xFE) ":" else cassetteCharacter(code)) ?: return null)
+                if (code == 0x07) quoted = !quoted
+            }
+            if (quoted) return null
+        }
+        return formatSourceBody(compact)
+    }
+
+    private fun encodeLine(number: Int, body: String, cassette: Boolean): ByteArray? {
         if (number !in 1..9999) return null
         fun bcd(part: Int) = ((part / 10 shl 4) or (part % 10)).toByte()
         val encoded = mutableListOf(bcd(number % 100), bcd(number / 100))
@@ -85,16 +119,22 @@ object ProgramCapacity {
                 offset++
                 continue
             }
-            if (!quoted && unmapped.any { body.startsWith(it, offset) }) return null
-            val escape = PbTextCodec.escapeAt(body, offset)
+            if (!cassette && !quoted && unmapped.any { body.startsWith(it, offset) }) return null
+            val escape = PbTextCodec.escapeAt(body, offset) ?: if (cassette && char == '\\') {
+                PbSymbol.entries.firstOrNull { body.regionMatches(offset, it.escape, 0, it.escape.length, ignoreCase = true) }
+                    ?.let { PbTextCodec.Escape(PbCharacter.Special(it), it.escape.length) }
+            } else null
             val comparison = if (quoted) null else comparisons.firstOrNull { body.startsWith(it, offset) }
-            val keyword = if (quoted) null else keywords.firstOrNull { body.startsWith(it, offset) }
+            val keyword = if (quoted) null else (if (cassette) cassetteKeywords else keywords).firstOrNull {
+                body.regionMatches(offset, it, 0, it.length, ignoreCase = cassette)
+            }
             val code = when {
                 escape != null -> Pb100CharacterOrder.encodedCell(escape.cell)
                 comparison != null -> when (comparison) { ">=" -> 0x0B; "<=" -> 0x0D; else -> 0x0F }
-                keyword != null -> tokens.getValue(keyword)
+                keyword != null -> (if (cassette) cassetteTokens else tokens).getValue(keyword)
                 char == ':' && !quoted -> 0xFE
-                else -> Pb100CharacterOrder.encodedCharacter(char)
+                else -> if (cassette && (char != '\\' || quoted)) cassetteCharacterCode(char)
+                    else if (!cassette) Pb100CharacterOrder.encodedCharacter(char) else null
             } ?: return null
             if (char == '"') quoted = !quoted
             offset += escape?.length ?: comparison?.length ?: keyword?.length ?: 1

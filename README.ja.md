@@ -6,13 +6,21 @@ Pokecom GO PB は、CASIO PB-100系のBASIC環境を再現するプロジェク�
 
 ## Pokecom PB Atelier — テクニカルプレビュー 0.1.0
 
-AtelierはPB BASICのプログラムを作成・実行・デバッグできるデスクトップアプリです。ポケコン風のキーやPCキーボードで入力し、UTF-8の `.bas` ファイルを保存・読み込みできます。「ウィンドウ」メニューからデバッグ画面を開くと、実行位置や変数を確認できます。
+AtelierはPB BASICのプログラムを作成・実行・デバッグできるデスクトップアプリです。
+
+- **コンパクトモード**ではポケコン本体を表示します。**開発モード**ではファイルツリーと、サイズを調整できる下部のデバッグパネルが使えます。
+- ツリーからUTF-8の `.bas` を開き、システムのエディタで保存した変更をAtelierへ反映できます。QRコード表示、WAV変換、シリアル送信の準備もツリーから行えます。
+- PBカセット用WAVを保存・読み込みできます。解析画面には波形、Rawデータ、BASIC、診断が表示されます。
+- 対応するシリアル変換インターフェースを使って、実機とBASICを送受信できます。送信プレビューに、実機を `LOAD` と `LOAD A` のどちらで待機させるかが表示されます。
 
 **[GitHub Releasesからダウンロード](https://github.com/digihori/pokecom-go-pb/releases)**
 
-配布対象はmacOS 13以降のApple Silicon Macです。DMGを開き、**Pokecom PB Atelier** を「アプリケーション」フォルダへコピーしてください。テクニカルプレビューではBASICの動作が実機と異なる場合があります。カセット転送用WAVの読み書きは開発中です。
+配布用ワークフローは、Apple Silicon Mac向けDMG（macOS 13以降）、Windows x64向けMSI、Linux amd64向けDEBを生成します。入手可能なファイルはリリースごとに確認してください。テクニカルプレビューではBASICの動作が実機と異なる場合があります。
+
+アプリ内では **「ヘルプ → Atelier の使い方」**でオフラインガイドを読めます。**「ヘルプ → GitHub リポジトリを開く」**でプロジェクトをブラウザに表示できます。
 
 - [使い方](docs/first-edition.md)
+- [ビルドとパッケージ作成](docs/develop/build.md)
 - [BASICサンプル](examples/)
 
 ## Pokecom PB Player

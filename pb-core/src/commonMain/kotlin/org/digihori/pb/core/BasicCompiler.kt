@@ -91,7 +91,9 @@ object BasicCompiler {
         if (!text.startsWith("IF")) { output += span to statement(document, span); return }
         val separator = controlSeparator(text, 2, listOf("THEN", ";"))
             ?: fail(span, "MISSING_IF_SEPARATOR", "IF requires THEN or semicolon")
-        val condition = ExpressionParser(document, trimmed(document, span.start + 2, span.start + separator.first), allowOmittedClose = separator.second == ";").parse()
+        val semicolon = separator.second == ";"
+        val condition = ExpressionParser(document, trimmed(document, span.start + 2, span.start + separator.first),
+            allowOmittedClose = semicolon, closeAtComparison = semicolon).parse()
         val header = document.span(span.start, span.start + separator.first + separator.second.length)
         output += header to Instruction.IfCondition(condition)
         val body = trimmed(document, header.endExclusive, span.endExclusive)
@@ -314,7 +316,13 @@ object BasicExpressions {
 private fun fail(span: SourceSpan, code: String, message: String): Nothing =
     throw SyntaxFailure(Diagnostic(code, message, DiagnosticKind.SYNTAX, span))
 
-private class ExpressionParser(val document: SourceDocument, val range: SourceSpan, private val allowOmittedClose: Boolean = true, private val stringRoot: Boolean = false) {
+private class ExpressionParser(
+    val document: SourceDocument,
+    val range: SourceSpan,
+    private val allowOmittedClose: Boolean = true,
+    private val stringRoot: Boolean = false,
+    private val closeAtComparison: Boolean = false,
+) {
     private val text = document.slice(range)
     private val resourceCode = if (stringRoot) "STRING_RESOURCE_LIMIT" else "EXPRESSION_RESOURCE_LIMIT"
     private data class Token(val text: String, val start: Int, val end: Int)
@@ -552,6 +560,17 @@ private class ExpressionParser(val document: SourceDocument, val range: SourceSp
         }
         return Expression.Round(value, position, span(token), document.span(range.start + token.start, end), omitted)
     }
+    private fun hasExplicitClose(): Boolean {
+        var nesting = 0
+        for (index in at until tokens.size) {
+            when (tokens[index].text) {
+                "(" -> nesting++
+                ")" -> if (nesting-- == 0) return true
+            }
+        }
+        return false
+    }
+
     private fun atom(allowSign: Boolean = true): Expression {
         if (++atomVisits > 4096) fail(range, resourceCode, "Expression parsing exceeds the current host work limit")
         if (++depth > 32) fail(range, resourceCode, "Expression nesting exceeds the current host limit")
@@ -564,11 +583,14 @@ private class ExpressionParser(val document: SourceDocument, val range: SourceSp
                     Expression.Unary(token.text == "-", operand, document.span(range.start + token.start, operand.span.endExclusive))
                 }
                 token.text == "(" -> {
-                    val value = comparison()
+                    // A legacy semicolon IF can omit a close before the relational operator.
+                    val implicitBoundary = closeAtComparison && !hasExplicitClose()
+                    val value = if (implicitBoundary) sum() else comparison()
                     if (peek() == ")") {
                         val closing = tokens[at++]
                         Expression.Parenthesized(value, document.span(range.start + token.start, range.start + closing.end))
-                    } else if (allowOmittedClose && (at == tokens.size || (closeAtMidSeparator && peek() == ","))) {
+                    } else if (allowOmittedClose && (at == tokens.size || (closeAtMidSeparator && peek() == ",") ||
+                            (implicitBoundary && comparisons.containsKey(peek())))) {
                         val end = tokens.getOrNull(at)?.let { range.start + it.start } ?: range.endExclusive
                         Expression.Parenthesized(value, document.span(range.start + token.start, end), closingOmitted = true)
                     } else fail(span(token), "MISSING_CLOSE_PAREN", "Closing parenthesis is required at this boundary")

@@ -42,7 +42,12 @@ class SourceFiles {
         catch (_: java.nio.charset.CharacterCodingException) { throw SourceFileFailure("${encoding.label}として読み込めません。ファイルの文字コードを確認してください。") }
         return SourceFileRead(resolved, text, digest(bytes), encoding, bytes)
     }
-    fun saveCopy(document: SourceDocument, path: Path, opened: SourceFileRead?, overwrite: SourceOverwrite? = null) {
+    fun saveCopy(
+        document: SourceDocument,
+        path: Path,
+        opened: SourceFileRead?,
+        overwrite: SourceOverwrite? = null,
+    ): SourceFileRead {
         val destination = if (Files.exists(path)) path.toRealPath() else path.toAbsolutePath().normalize()
         val existing = Files.exists(destination)
         if (overwrite != null && (overwrite.destination != destination || overwrite.source != document)) {
@@ -61,8 +66,13 @@ class SourceFiles {
             }
         }
         checkExternalChange()
-        val data = opened?.takeIf { it.text == document.text }?.bytesForCopy()
-            ?: document.text.toByteArray(StandardCharsets.UTF_8)
+        val encoding = opened?.encoding?.takeIf { opened.path == destination || opened.text == document.text } ?: SourceEncoding.Utf8
+        val data = opened?.takeIf { it.text == document.text }?.bytesForCopy() ?: try {
+            val encoded = encoding.charset.newEncoder().encode(java.nio.CharBuffer.wrap(document.text))
+            ByteArray(encoded.remaining()).also { encoded.get(it) }
+        } catch (_: java.nio.charset.CharacterCodingException) {
+            throw SourceFileFailure("${encoding.label}で保存できない文字が含まれています。")
+        }
         if (data.size > MAX_BYTES) throw SourceFileFailure("ソースが現在の保存上限を超えています。")
         val parent = destination.parent ?: throw SourceFileFailure("保存先フォルダが見つかりません。")
         val temporary = Files.createTempFile(parent, ".pb-source-", ".tmp")
@@ -81,5 +91,6 @@ class SourceFiles {
                 catch (_: AtomicMoveNotSupportedException) { Files.move(temporary, destination, *replace) }
             }
         } finally { Files.deleteIfExists(temporary) }
+        return SourceFileRead(destination, document.text, digest(data), encoding, data)
     }
 }

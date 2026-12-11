@@ -2,6 +2,7 @@ package org.digihori.pb.desktop
 
 import java.awt.Rectangle
 import java.nio.file.Files
+import java.util.Locale
 import org.digihori.pb.session.PbExecutionTiming
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,6 +10,25 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AtelierSettingsTest {
+    @Test fun dividerSizesSurviveReopeningIndependentlyOfWindowBounds() {
+        val directory = Files.createTempDirectory("pb-split-sizes")
+        try {
+            val path = directory.resolve("settings.properties")
+            val settings = AtelierSettings(path)
+            val store = AtelierSplitSizesStore(settings)
+            assertEquals(AtelierSplitSizes(), store.initial)
+            val bounds = AtelierWindowBounds(100, 50, 1050, 600)
+            assertTrue(settings.saveWindowBounds(bounds))
+            store.latest = AtelierSplitSizes(sidebarWidth = 263, debugHeight = 341)
+            store.flush()
+            val reopened = AtelierSettings(path)
+            assertEquals(AtelierSplitSizes(263, 341), AtelierSplitSizesStore(reopened).initial)
+            assertEquals(bounds, reopened.loadWindowBounds())
+            Files.writeString(path.resolveSibling("split-sizes.properties"), "sidebarWidth=-1\ndebugHeight=190\n")
+            assertEquals(AtelierSplitSizes(debugHeight = 190), reopened.loadSplitSizes())
+        } finally { directory.toFile().deleteRecursively() }
+    }
+
     @Test fun savedSpeedSurvivesReopeningAndLegacyFixedDelayUsesTheDefault() {
         val directory = Files.createTempDirectory("pb-settings")
         try {
@@ -60,6 +80,35 @@ class AtelierSettingsTest {
             assertEquals(false, AtelierSettings(path).loadFxSkin())
             assertEquals(120, AtelierSettings(path).loadPbSpeed())
         } finally { directory.toFile().deleteRecursively() }
+    }
+
+    @Test fun displayPreferencesDefaultAndPersistIndependently() {
+        val directory = Files.createTempDirectory("pb-display")
+        try {
+            val path = directory.resolve("settings.properties")
+            val settings = AtelierSettings(path)
+            assertEquals(AtelierMode.Compact, settings.loadMode())
+            assertEquals(AtelierLanguage.System, settings.loadLanguage())
+            assertTrue(settings.saveMode(AtelierMode.Development))
+            assertTrue(settings.saveLanguage(AtelierLanguage.Japanese))
+            val reopened = AtelierSettings(path)
+            assertEquals(AtelierMode.Development, reopened.loadMode())
+            assertEquals(AtelierLanguage.Japanese, reopened.loadLanguage())
+            Files.writeString(path.resolveSibling("display-mode"), "unknown")
+            Files.writeString(path.resolveSibling("display-language"), "unknown")
+            assertEquals(AtelierMode.Compact, reopened.loadMode())
+            assertEquals(AtelierLanguage.System, reopened.loadLanguage())
+        } finally { directory.toFile().deleteRecursively() }
+    }
+
+    @Test fun systemDisplayLanguageUsesJapaneseOnlyForJapaneseLocales() {
+        val japanese = AtelierLanguage.Japanese.text()
+        val english = AtelierLanguage.English.text()
+        assertEquals(japanese, AtelierLanguage.System.text(Locale.JAPAN))
+        assertEquals(english, AtelierLanguage.System.text(Locale.FRANCE))
+        assertEquals(english, AtelierLanguage.System.text(Locale.US))
+        assertEquals(japanese, AtelierLanguage.Japanese.text(Locale.US))
+        assertEquals(english, AtelierLanguage.English.text(Locale.JAPAN))
     }
 
     @Test fun restoredBoundsFitTheAvailableDisplays() {

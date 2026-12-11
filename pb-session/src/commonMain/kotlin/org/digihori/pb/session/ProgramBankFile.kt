@@ -5,6 +5,9 @@ object ProgramBankFile {
     private val header = Regex("\\[P([0-9])\\]") // Canonical form is uppercase.
     private val row = Regex("([0-9]+)[ \\t]*(.*)")
 
+    fun hasBankHeadings(text: String): Boolean = text.removePrefix("\uFEFF").lineSequence()
+        .any { header.matches(it.trim()) }
+
     /** Numbered source without bank headers belongs to P0. */
     fun decode(text: String): Map<Int, String> {
         val banks = linkedMapOf<Int, MutableMap<Int, String>>()

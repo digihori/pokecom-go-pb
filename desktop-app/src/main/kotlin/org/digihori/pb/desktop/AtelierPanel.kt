@@ -126,8 +126,9 @@ private fun PanelLcd(lcd: PbLcdInput, angle: AngleUnit, panel: PbConsoleState, s
     }.trim()
     val remaining = panel.remainingSteps.takeIf { panel.mode == PbMode.WRT }
     val memorySegments = remember(remaining) { remaining?.let(::pbMemorySegments).orEmpty() }
+    val t = LocalAtelierText.current
     BoxWithConstraints(modifier.background(Color(0xffebfdfe)).semantics {
-        contentDescription = "LCD $description" + (remaining?.let { " 残り$it ステップ" } ?: "")
+        contentDescription = "LCD $description" + (remaining?.let { t(" 残り$it ステップ", " $it steps remaining") } ?: "")
     }) {
         val lcdWidth = maxWidth
         val lcdHeight = maxHeight

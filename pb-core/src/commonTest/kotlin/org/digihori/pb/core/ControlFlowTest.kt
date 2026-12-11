@@ -53,6 +53,18 @@ class ControlFlowTest {
         val m = execute("10 IF1THENIF0;A=1:A=2\n20 B=3:END")
         number("0", value(m, "A")); number("3", value(m, "B"))
     }
+    @Test fun semicolonIfOmitsCloseBeforeComparisonWithoutChangingExplicitGroups() {
+        for (condition in listOf("FRAC(B/2\\NE0", "FRAC(B/2)\\NE0")) {
+            for ((input, expected) in listOf(3 to "1", 4 to "0")) {
+                val m = execute("10 B=$input:A=0\n20 IF $condition;A=1\n30 END")
+                assertNull(m.snapshot().diagnostic)
+                number(expected, value(m, "A"))
+            }
+        }
+        val explicit = execute("10 B=3:A=0\n20 IF FRAC(B/2\\NE0);A=1\n30 END")
+        number("0", value(explicit, "A"))
+    }
+
     @Test fun computedTargetsTruncateTowardZeroWithoutIntOverflow() {
         val arithmetic = EvaluationArithmetic()
         assertEquals(30, arithmetic.truncateToInt(DecimalValue.parse("30.9")!!))

@@ -57,6 +57,23 @@ internal class AtelierSettings(
     fun saveMemorySize(size: PbMemorySize): Boolean =
         write(path.resolveSibling("memory.properties")) { Files.writeString(it, size.name + "\n") }
 
+    fun loadMode(): AtelierMode = readChoice("display-mode", AtelierMode.Compact)
+
+    fun saveMode(mode: AtelierMode): Boolean =
+        write(path.resolveSibling("display-mode")) { Files.writeString(it, mode.name + "\n") }
+
+    fun loadLanguage(): AtelierLanguage = readChoice("display-language", AtelierLanguage.System)
+
+    fun saveLanguage(language: AtelierLanguage): Boolean =
+        write(path.resolveSibling("display-language")) { Files.writeString(it, language.name + "\n") }
+
+    private inline fun <reified T : Enum<T>> readChoice(file: String, fallback: T): T = try {
+        val value = Files.readString(path.resolveSibling(file)).trim()
+        enumValues<T>().firstOrNull { it.name == value } ?: fallback
+    } catch (_: IOException) {
+        fallback
+    }
+
     fun loadProgramAreas(): List<String> = try {
         val properties = Properties()
         Files.newBufferedReader(path.resolveSibling("programs.properties")).use { properties.load(it) }
@@ -73,6 +90,24 @@ internal class AtelierSettings(
         return write(path.resolveSibling("programs.properties")) { temporary ->
             Files.newBufferedWriter(temporary).use { properties.store(it, null) }
         }
+    }
+
+    fun loadSplitSizes(): AtelierSplitSizes = try {
+        val values = Properties()
+        Files.newBufferedReader(path.resolveSibling("split-sizes.properties")).use { values.load(it) }
+        AtelierSplitSizes(
+            values.getProperty("sidebarWidth")?.toIntOrNull()?.takeIf { it in 1..8192 } ?: ATELIER_SIDEBAR_WIDTH,
+            values.getProperty("debugHeight")?.toIntOrNull()?.takeIf { it in ATELIER_MIN_DEBUG_HEIGHT..8192 }
+                ?: ATELIER_DEBUG_HEIGHT,
+        )
+    } catch (_: IOException) {
+        AtelierSplitSizes()
+    } catch (_: IllegalArgumentException) {
+        AtelierSplitSizes()
+    }
+
+    fun saveSplitSizes(sizes: AtelierSplitSizes): Boolean = write(path.resolveSibling("split-sizes.properties")) {
+        Files.writeString(it, "sidebarWidth=${sizes.sidebarWidth}\ndebugHeight=${sizes.debugHeight}\n")
     }
 
     fun loadWindowBounds(inspector: Boolean = false): AtelierWindowBounds? = try {

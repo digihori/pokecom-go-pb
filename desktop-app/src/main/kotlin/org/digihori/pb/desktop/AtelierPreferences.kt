@@ -1,9 +1,7 @@
 package org.digihori.pb.desktop
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -15,6 +13,8 @@ import org.digihori.pb.session.PbExecutionTiming
 
 @Composable
 internal fun AtelierPreferences(
+    language: AtelierLanguage,
+    onLanguage: (AtelierLanguage) -> Unit,
     speed: Int,
     fxSkin: Boolean,
     memorySize: PbMemorySize,
@@ -24,29 +24,35 @@ internal fun AtelierPreferences(
     onMemory: (PbMemorySize) -> Unit,
     close: () -> Unit,
 ) {
+    val t = LocalAtelierText.current
     Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+        AtelierVerticalScroll(
+            Modifier.weight(1f).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("実行速度", style = MaterialTheme.typography.titleSmall)
-            for (percent in PbExecutionTiming.speedOptions) {
-                PreferenceOption("PB-100相当 $percent%", speed == percent) { onSpeed(percent) }
+            Text(t("表示言語", "Display Language"), style = MaterialTheme.typography.titleSmall)
+            for (option in AtelierLanguage.entries) {
+                PreferenceOption(option.label(t), language == option) { onLanguage(option) }
             }
             HorizontalDivider()
-            Text("スキン", style = MaterialTheme.typography.titleSmall)
+            Text(t("実行速度", "Execution Speed"), style = MaterialTheme.typography.titleSmall)
+            for (percent in PbExecutionTiming.speedOptions) {
+                PreferenceOption(t("PB-100相当 $percent%", "PB-100 speed $percent%"), speed == percent) { onSpeed(percent) }
+            }
+            HorizontalDivider()
+            Text(t("スキン", "Skin"), style = MaterialTheme.typography.titleSmall)
             PreferenceOption("PB-100", !fxSkin) { onSkin(false) }
             PreferenceOption("FX-700P", fxSkin) { onSkin(true) }
             HorizontalDivider()
-            Text("メモリ", style = MaterialTheme.typography.titleSmall)
-            PreferenceOption("標準（544ステップ）", memorySize == PbMemorySize.Standard, canChangeMemory) {
+            Text(t("メモリ", "Memory"), style = MaterialTheme.typography.titleSmall)
+            PreferenceOption(t("標準（544ステップ）", "Standard (544 steps)"), memorySize == PbMemorySize.Standard, canChangeMemory) {
                 onMemory(PbMemorySize.Standard)
             }
-            PreferenceOption("拡張（1568ステップ）", memorySize == PbMemorySize.Expanded, canChangeMemory) {
+            PreferenceOption(t("拡張（1568ステップ）", "Expanded (1568 steps)"), memorySize == PbMemorySize.Expanded, canChangeMemory) {
                 onMemory(PbMemorySize.Expanded)
             }
         }
-        TextButton(onClick = close, modifier = Modifier.align(Alignment.End)) { Text("閉じる") }
+        TextButton(onClick = close, modifier = Modifier.align(Alignment.End)) { Text(t("閉じる", "Close")) }
     }
 }
 

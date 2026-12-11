@@ -6,3 +6,8 @@
 
 # ZXing resolves the QR correction hint through Enum.valueOf, which needs values().
 -keep enum com.google.zxing.qrcode.decoder.ErrorCorrectionLevel { *; }
+
+# The serial port driver resolves Java classes and fields by name through JNI.
+-keep class com.fazecast.jSerialComm.** { *; }
+# The bundled Android backend is only used on Android, where these classes exist.
+-dontwarn android.**

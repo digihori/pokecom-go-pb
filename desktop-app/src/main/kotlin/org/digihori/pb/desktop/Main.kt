@@ -1,6 +1,7 @@
 package org.digihori.pb.desktop
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -12,6 +13,7 @@ import java.awt.FileDialog
 import java.awt.event.WindowEvent
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
+import javax.swing.JFileChooser
 import javax.swing.Timer
 import java.nio.file.Paths
 import androidx.compose.ui.awt.ComposeWindow
@@ -22,14 +24,14 @@ import androidx.compose.ui.input.key.KeyShortcut
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.*
+import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.digihori.pb.core.*
 import org.digihori.pb.session.*
 
 private const val ATELIER_NAME = "Pokecom PB Atelier"
-private const val ABOUT_TITLE = "$ATELIER_NAME について"
-private const val SETTINGS_TITLE = "$ATELIER_NAME — 設定"
+private const val ATELIER_REPOSITORY = "https://github.com/digihori/pokecom-go-pb"
 private class AtelierBuildInfo
 
 private data class AtelierOverwrite(val path: java.nio.file.Path, val confirmation: SourceOverwrite)
@@ -50,15 +52,21 @@ private fun launchAtelier(args: Array<String>) {
     val windowCheck = "--window-check" in args
     val windowBounds = if (args.isEmpty() || windowCheck) AtelierWindowBoundsStore(settings) else null
     val inspectorBounds = windowBounds?.let { AtelierWindowBoundsStore(settings, inspector = true) }
+    val splitSizes = if (args.isEmpty()) AtelierSplitSizesStore(settings) else null
     val shutdownHook = windowBounds?.let {
-        Thread({ windowBounds.flush(); inspectorBounds?.flush() }, "atelier-window-settings")
+        Thread({
+            windowBounds.flush()
+            inspectorBounds?.flush()
+            splitSizes?.flush()
+        }, "atelier-window-settings")
             .also(Runtime.getRuntime()::addShutdownHook)
     }
     try {
-        showAtelierWindows(args, session, settings, windowBounds, inspectorBounds)
+        showAtelierWindows(args, session, settings, windowBounds, inspectorBounds, splitSizes)
     } finally {
         windowBounds?.flush()
         inspectorBounds?.flush()
+        splitSizes?.flush()
         shutdownHook?.let(Runtime.getRuntime()::removeShutdownHook)
         runBlocking {
             withTimeoutOrNull(2_000) { session.close() }
@@ -79,6 +87,7 @@ private fun showAtelierWindows(
     settings: AtelierSettings,
     windowBounds: AtelierWindowBoundsStore?,
     inspectorBounds: AtelierWindowBoundsStore?,
+    splitSizes: AtelierSplitSizesStore?,
 ) = application(exitProcessOnExit = false) {
     val scope = rememberCoroutineScope()
     val panelCheck = "--panel-check" in args
@@ -89,13 +98,35 @@ private fun showAtelierWindows(
         }
     }
     val workspace = remember { SourceWorkspace(session, console = console.takeUnless { checking }) }
+    var mode by remember { mutableStateOf(if (args.isEmpty()) settings.loadMode() else AtelierMode.Compact) }
+    var language by remember { mutableStateOf(settings.loadLanguage()) }
+    val t = language.text()
+    val development = mode == AtelierMode.Development
+    val helpTitle = t("Atelier の使い方", "Atelier Help")
+    val aboutTitle = t("$ATELIER_NAME について", "About $ATELIER_NAME")
+    val settingsTitle = "$ATELIER_NAME — " + t("設定", "Settings")
+    var appearanceSaveError by remember { mutableStateOf(false) }
+    var inspectorTextFocused by remember { mutableStateOf(false) }
     var inspectorOpen by remember { mutableStateOf(false) }
-    var programQrPayload by remember { mutableStateOf<String?>(null) }
+    var serialOpen by remember { mutableStateOf(false) }
+    var serialFileRequest by remember { mutableStateOf<SerialFileRequest?>(null) }
+    var wavPath by remember { mutableStateOf<java.nio.file.Path?>(null) }
+    var wavExportBusy by remember { mutableStateOf(false) }
+    var programQrDisplay by remember { mutableStateOf<ProgramQrDisplay?>(null) }
     var main by remember { mutableStateOf<ComposeWindow?>(null) }
     var inspector by remember { mutableStateOf<ComposeWindow?>(null) }
     val panel by console.state.collectAsState()
     val snapshot by session.state.collectAsState()
     val files by workspace.state.collectAsState()
+    var treeRoot by remember { mutableStateOf<java.nio.file.Path?>(null) }
+    LaunchedEffect(files.sync != null) {
+        if (files.sync != null) {
+            while (true) {
+                workspace.syncLinked()
+                delay(750)
+            }
+        }
+    }
     val running = snapshot.status == SessionStatus.RUNNING
     var fxSkin by remember { mutableStateOf(settings.loadFxSkin()) }
     var skinSaveError by remember { mutableStateOf(false) }
@@ -107,23 +138,29 @@ private fun showAtelierWindows(
     fun selectMemory(size: PbMemorySize) {
         scope.launch {
             if (!console.changeMemorySize(size)) {
-                memoryError = "使用中のメモリが${size.steps}ステップに収まりません。"
+                memoryError = t("使用中のメモリが${size.steps}ステップに収まりません。", "The programs in memory exceed ${size.steps} steps.")
             } else if (!settings.saveMemorySize(size)) {
-                memoryError = "メモリ設定を保存できませんでした。"
+                memoryError = t("メモリ設定を保存できませんでした。", "Could not save the memory setting.")
             }
         }
     }
     var settingsOpen by remember { mutableStateOf(false) }
     var aboutOpen by remember { mutableStateOf(false) }
+    var helpOpen by remember { mutableStateOf(false) }
     val preferenceErrors: @Composable () -> Unit = {
         memoryError?.let { message ->
             AlertDialog(onDismissRequest = { memoryError = null }, text = { Text(message) },
-                confirmButton = { TextButton(onClick = { memoryError = null }) { Text("閉じる") } })
+                confirmButton = { TextButton(onClick = { memoryError = null }) { Text(t("閉じる", "Close")) } })
+        }
+        if (appearanceSaveError) {
+            AlertDialog(onDismissRequest = { appearanceSaveError = false },
+                title = { Text(t("表示設定を保存できませんでした", "Could not save display settings")) },
+                confirmButton = { TextButton(onClick = { appearanceSaveError = false }) { Text(t("閉じる", "Close")) } })
         }
         if (skinSaveError) {
             AlertDialog(onDismissRequest = { skinSaveError = false },
-                title = { Text("スキン設定を保存できませんでした") },
-                confirmButton = { TextButton(onClick = { skinSaveError = false }) { Text("閉じる") } })
+                title = { Text(t("スキン設定を保存できませんでした", "Could not save the skin setting")) },
+                confirmButton = { TextButton(onClick = { skinSaveError = false }) { Text(t("閉じる", "Close")) } })
         }
     }
     val desktop = remember {
@@ -152,16 +189,70 @@ private fun showAtelierWindows(
         width = initialBounds?.width?.dp ?: 1020.dp,
         height = initialBounds?.height?.dp ?: 510.dp,
     )
+    val embeddedDebug = development && inspectorOpen
+    var preferredDebugHeight by remember { mutableStateOf((splitSizes?.initial?.debugHeight ?: ATELIER_DEBUG_HEIGHT).dp) }
+    var upperWindowHeight by remember { mutableStateOf<Int?>(null) }
+    val floating = mainState.placement == WindowPlacement.Floating
+    var sidebarWidth by remember { mutableStateOf((splitSizes?.initial?.sidebarWidth ?: ATELIER_SIDEBAR_WIDTH).dp) }
+    var sidebarInWindow by remember { mutableStateOf(development) }
+    LaunchedEffect(main, development, floating, mainState.isMinimized) {
+        val window = main ?: return@LaunchedEffect
+        if (!floating || mainState.isMinimized || sidebarInWindow == development) return@LaunchedEffect
+        val divider = ATELIER_SIDEBAR_DIVIDER
+        val available = if (development) window.width.dp + sidebarWidth else (window.width - divider).coerceAtLeast(0).dp
+        val paneWidth = sidebarWidth.coerceIn(sidebarWidths(available)).value.roundToInt() + divider
+        val delta = if (development) paneWidth else -paneWidth
+        window.setBounds(window.x - delta, window.y, window.width + delta, window.height)
+        sidebarInWindow = development
+    }
+    val floatingDebugHeight = upperWindowHeight?.takeIf { floating }
+        ?.let { (mainState.size.height - it.dp).coerceAtLeast(0.dp) }
+    LaunchedEffect(main, embeddedDebug, floating, mainState.isMinimized) {
+        val window = main ?: return@LaunchedEffect
+        if (!floating || mainState.isMinimized) return@LaunchedEffect
+        val upper = upperWindowHeight
+        if (embeddedDebug && upper == null) {
+            upperWindowHeight = window.height
+            window.setSize(window.width, window.height + preferredDebugHeight.value.roundToInt())
+        } else if (!embeddedDebug && upper != null) {
+            val resizedUpper = upperHeightWithDebug(window.height, upper)
+            preferredDebugHeight = (window.height - resizedUpper).coerceAtLeast(ATELIER_MIN_DEBUG_HEIGHT).dp
+            upperWindowHeight = null
+            window.setSize(window.width, resizedUpper)
+        }
+    }
+    fun currentSplitSizes(windowHeight: Int): AtelierSplitSizes {
+        val upper = upperWindowHeight
+        val height = if (embeddedDebug && floating && upper != null) {
+            (windowHeight - upper).coerceAtLeast(ATELIER_MIN_DEBUG_HEIGHT)
+        } else preferredDebugHeight.value.roundToInt()
+        return AtelierSplitSizes(sidebarWidth.value.roundToInt(), height)
+    }
+
+    if (splitSizes != null) {
+        val sizes = currentSplitSizes(mainState.size.height.value.roundToInt())
+        SideEffect { splitSizes.latest = sizes }
+        LaunchedEffect(sizes) {
+            delay(350)
+            withContext(Dispatchers.IO) { splitSizes.flush() }
+        }
+    }
     fun captureBounds(window: ComposeWindow, store: AtelierWindowBoundsStore?): Boolean {
         if (store == null || !window.isShowing || window.isMinimized ||
             window.placement != WindowPlacement.Floating) return false
         val bounds = window.bounds
         if (bounds.width <= 0 || bounds.height <= 0) return false
-        store.latest = AtelierWindowBounds.from(bounds)
+        val storedHeight = if (window === main) {
+            upperWindowHeight?.let { upperHeightWithDebug(bounds.height, it) } ?: bounds.height
+        } else bounds.height
+        store.latest = AtelierWindowBounds(bounds.x, bounds.y, bounds.width, storedHeight)
         return true
     }
     Window(title = ATELIER_NAME, icon = painterResource("atelier-icon.png"), state = mainState, onCloseRequest = {
-        main?.let { captureBounds(it, windowBounds) }
+        main?.let {
+            splitSizes?.latest = currentSplitSizes(it.height)
+            captureBounds(it, windowBounds)
+        }
         inspector?.let { captureBounds(it, inspectorBounds) }
         exitApplication()
     }) {
@@ -173,6 +264,114 @@ private fun showAtelierWindows(
         var pendingOverwrite by remember { mutableStateOf<AtelierOverwrite?>(null) }
         var programFileError by remember { mutableStateOf<String?>(null) }
         var lastProgramPath by remember { mutableStateOf<java.nio.file.Path?>(null) }
+        var confirmReload by remember { mutableStateOf(false) }
+        var showRepositoryAddress by remember { mutableStateOf(false) }
+
+        fun openRepository() {
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        val desktop = Desktop.getDesktop()
+                        check(desktop.isSupported(Desktop.Action.BROWSE))
+                        desktop.browse(java.net.URI.create(ATELIER_REPOSITORY))
+                    }
+                } catch (failure: CancellationException) {
+                    throw failure
+                } catch (_: Exception) {
+                    showRepositoryAddress = true
+                }
+            }
+        }
+
+        fun chooseTreeRoot() {
+            val chooser = JFileChooser(treeRoot?.toFile())
+            chooser.fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
+            chooser.dialogTitle = t("BASIC フォルダを開く", "Open BASIC Folder")
+            if (chooser.showOpenDialog(window) == JFileChooser.APPROVE_OPTION) {
+                treeRoot = chooser.selectedFile.toPath()
+            }
+        }
+
+        fun openExternalEditor(path: java.nio.file.Path) {
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        val system = Desktop.getDesktop()
+                        val file = path.toFile()
+                        if (system.isSupported(Desktop.Action.EDIT)) {
+                            try {
+                                system.edit(file)
+                                return@withContext
+                            } catch (failure: java.io.IOException) {
+                                if (!system.isSupported(Desktop.Action.OPEN)) throw failure
+                            }
+                        }
+                        system.open(file)
+                    }
+                } catch (failure: CancellationException) {
+                    throw failure
+                } catch (failure: Exception) {
+                    programFileError = t("エディタを開けませんでした。", "Could not open the editor.") + " " + failure.message.orEmpty()
+                }
+            }
+        }
+
+        fun showFileQr(path: java.nio.file.Path) {
+            scope.launch {
+                try {
+                    programQrDisplay = withContext(Dispatchers.IO) {
+                        val banks = ProgramBankFile.decode(SourceFiles().read(path).text)
+                        ProgramQrDisplay(ProgramQrTransfer.encode(ProgramBankFile.encode(banks), ProgramQrCompression::compress),
+                            path.fileName.toString())
+                    }
+                } catch (failure: CancellationException) {
+                    throw failure
+                } catch (failure: Exception) {
+                    programFileError = t("QRコードを作成できませんでした。", "Could not create the QR code.") + " " + failure.message.orEmpty()
+                }
+            }
+        }
+
+        fun chooseWav() {
+            val dialog = FileDialog(window, t("WAV を開く", "Open WAV"), FileDialog.LOAD)
+            dialog.setFilenameFilter { _, name -> name.endsWith(".wav", ignoreCase = true) }
+            try {
+                dialog.isVisible = true
+                dialog.file?.let { wavPath = Paths.get(dialog.directory, it) }
+            } finally { dialog.dispose() }
+        }
+
+        fun exportWav(treeFile: java.nio.file.Path? = null) {
+            if (wavExportBusy) return
+            val sourcePath = treeFile ?: files.loadedPath ?: return
+            val name = sourcePath.fileName.toString()
+            wavExportBusy = true
+            scope.launch {
+                try {
+                    val source = if (treeFile != null) withContext(Dispatchers.IO) { SourceFiles().read(treeFile).text }
+                    else workspace.sourceForTransfer() ?: return@launch
+                    val data = withContext(Dispatchers.Default) { PbWav.encode(source, name) }
+                    val dialog = FileDialog(window, t("WAV を保存", "Save WAV"), FileDialog.SAVE)
+                    dialog.file = name.substringBeforeLast('.') + ".wav"
+                    val target = try {
+                        dialog.isVisible = true
+                        dialog.file?.let { Paths.get(dialog.directory, it) }
+                    } finally { dialog.dispose() } ?: return@launch
+                    withContext(Dispatchers.IO) { java.nio.file.Files.write(target, data) }
+                } catch (failure: CancellationException) {
+                    throw failure
+                } catch (failure: Exception) {
+                    programFileError = t("WAV を保存できませんでした。", "Could not save WAV.") + " " + failure.message.orEmpty()
+                } finally { wavExportBusy = false }
+            }
+        }
+
+        fun saveLinkedFile() {
+            scope.launch {
+                val result = workspace.saveLinked()
+                if (!result.accepted) programFileError = result.message
+            }
+        }
 
         fun savePrograms(path: java.nio.file.Path, confirmation: SourceOverwrite? = null) {
             scope.launch {
@@ -187,7 +386,7 @@ private fun showAtelierWindows(
         fun chooseProgramFile(mode: Int) {
             if (workspace.state.value.busy) return
             val loading = mode == FileDialog.LOAD
-            val dialog = FileDialog(window, if (loading) "全バンクを読み込む" else "全バンクを保存", mode)
+            val dialog = FileDialog(window, if (loading) t("全バンクを読み込む", "Load All Banks") else t("全バンクを保存", "Save All Banks"), mode)
             lastProgramPath?.let { dialog.directory = it.parent.toString() }
             dialog.file = lastProgramPath?.fileName?.toString() ?: if (loading) null else "programs.bas"
             try {
@@ -205,73 +404,172 @@ private fun showAtelierWindows(
         val canRead = !files.busy && snapshot.status != SessionStatus.RUNNING && snapshot.status != SessionStatus.CLOSED
         MenuBar {
             if (!nativeAbout || !nativeSettings) {
-                Menu("設定") {
-                    if (!nativeSettings) Item("設定…", onClick = { settingsOpen = true })
-                    if (!nativeAbout) Item("${ATELIER_NAME}について", onClick = { aboutOpen = true })
+                Menu(t("設定", "Settings")) {
+                    if (!nativeSettings) Item(t("設定…", "Settings…"), onClick = { settingsOpen = true })
+                    if (!nativeAbout) Item(aboutTitle, onClick = { aboutOpen = true })
                 }
             }
-            Menu("ファイル") {
-                Item("全バンクを読み込む（LOAD）…", shortcut = KeyShortcut(Key.O, meta = true), enabled = canRead,
+            Menu(t("ファイル", "File")) {
+                Item(t("全バンクを読み込む（LOAD）…", "Load All Banks…"), shortcut = KeyShortcut(Key.O, meta = true), enabled = canRead,
                     onClick = { chooseProgramFile(FileDialog.LOAD) })
-                Item("全バンクを保存（SAVE）…", shortcut = KeyShortcut(Key.S, meta = true), enabled = !files.busy,
+                if (files.sync != null) Item(t("開いているファイルに保存", "Save Open File"),
+                    enabled = canRead, onClick = ::saveLinkedFile)
+                Item(t("全バンクを保存（SAVE）…", "Save All Banks…"), shortcut = KeyShortcut(Key.S, meta = true), enabled = !files.busy,
                     onClick = { chooseProgramFile(FileDialog.SAVE) })
-                Item("PlayerへQRで送る…", enabled = !files.busy, onClick = {
+                Separator()
+                Item(t("WAV を開く（LOAD・解析）…", "Open WAV (Load and Analyze)…"), onClick = ::chooseWav)
+                Item(t("開いているソースを WAV に保存…", "Save Open Source as WAV…"),
+                    enabled = !wavExportBusy && !files.busy && files.loadedPath != null, onClick = { exportWav() })
+                Item(t("シリアル転送…", "Serial Transfer…"), onClick = { serialOpen = true })
+                Separator()
+                Item(t("PlayerへQRで送る…", "Send to Player via QR…"), enabled = !files.busy, onClick = {
                     scope.launch {
                         val banks = console.programBanks()
                         if (banks.all(String::isBlank)) {
-                            programFileError = "送信するプログラムがありません。"
+                            programFileError = t("送信するプログラムがありません。", "There are no programs to send.")
                         } else {
                             val text = ProgramBankFile.encode(banks.withIndex().associate { it.index to it.value })
                             try {
-                                programQrPayload = ProgramQrTransfer.encode(text, ProgramQrCompression::compress)
+                                programQrDisplay = ProgramQrDisplay(ProgramQrTransfer.encode(text, ProgramQrCompression::compress))
                             } catch (failure: IllegalArgumentException) {
-                                programFileError = failure.message ?: "QRコードを作成できません。"
+                                programFileError = failure.message ?: t("QRコードを作成できません。", "Could not create the QR code.")
                             }
                         }
                     }
                 })
             }
-            Menu("ウィンドウ") {
-                CheckboxItem("デバッグウィンドウ", checked = inspectorOpen, onCheckedChange = { inspectorOpen = it })
+            Menu(t("ウィンドウ", "Window")) {
+                for (option in AtelierMode.entries) {
+                    RadioButtonItem(option.label(t), selected = mode == option, onClick = {
+                        mode = option
+                        appearanceSaveError = !settings.saveMode(option)
+                    })
+                }
+                Separator()
+                CheckboxItem(
+                    if (development) t("デバッグパネル", "Debug Panel") else t("デバッグウィンドウ", "Debug Window"),
+                    checked = inspectorOpen,
+                    onCheckedChange = { inspectorOpen = it },
+                )
+            }
+            Menu(t("ヘルプ", "Help")) {
+                Item(helpTitle, onClick = { helpOpen = true })
+                Item(t("GitHub リポジトリを開く", "Open GitHub Repository"), onClick = ::openRepository)
             }
         }
-        AtelierView(window, session, workspace, console, fxSkin,
-            panelAcceptance = if (panelCheck) { bridge, press ->
-                scope.launch {
-                    val success = runCatching {
-                        checkAtelierPanel(window, session, console, bridge, press)
-                        check(!inspectorOpen && inspector?.isShowing != true)
-                        inspectorOpen = true
-                        withTimeout(5_000) { while (inspector?.isShowing != true) delay(20) }
-                        console.importSource("100 A=1/0")
-                        console.press("SHIFT")
-                        console.press("0")
-                        val failed = withTimeout(5_000) { session.state.first { it.status == SessionStatus.FAILED } }
-                        check(programDiagnosticLabel(checkNotNull(failed.source), checkNotNull(failed.diagnostic), 0)
-                            .startsWith("P0  BASIC行 100"))
-                        console.importSource("200 INVALID")
-                        console.press("SHIFT")
-                        console.press("0")
-                        val compileFailure = checkNotNull(console.state.value.compileFailure)
-                        check(programDiagnosticLabel(compileFailure.source, compileFailure.diagnostics.first(), compileFailure.bank)
-                            .startsWith("P0  BASIC行 200"))
-                    }
-                        .onFailure(Throwable::printStackTrace).isSuccess
-                    println("""PB_ATELIER_PANEL_CHECK {"passed":$success}""")
-                    session.close()
-                    exitApplication()
-                    kotlin.system.exitProcess(if (success) 0 else 1)
-                }
-            } else null,
-        )
+        CompositionLocalProvider(LocalAtelierText provides t) {
+            AtelierLayout(
+                development,
+                inspectorOpen,
+                sidebarWidth = sidebarWidth,
+                onSidebarWidthChange = { sidebarWidth = it },
+                debugHeight = floatingDebugHeight ?: preferredDebugHeight,
+                onDebugHeightChange = { height ->
+                    preferredDebugHeight = height
+                    if (floating) upperWindowHeight = window.height - height.value.roundToInt()
+                },
+                sidebar = {
+                    DevelopmentSidebar(
+                        files = files,
+                        root = treeRoot,
+                        canLoad = canRead,
+                        debugOpen = inspectorOpen,
+                        onChooseRoot = ::chooseTreeRoot,
+                        onLoad = { path ->
+                            scope.launch {
+                                val result = workspace.openLinked(path)
+                                if (!result.accepted) programFileError = result.message
+                            }
+                        },
+                        onEdit = ::openExternalEditor,
+                        onQr = ::showFileQr,
+                        onWav = { exportWav(it) },
+                        onSerial = {
+                            serialFileRequest = SerialFileRequest(it)
+                            serialOpen = true
+                        },
+                        onSave = ::saveLinkedFile,
+                        onReload = { confirmReload = true },
+                        onStopAndApply = { scope.launch { workspace.syncLinked(endRun = true) } },
+                        onDebugToggle = { inspectorOpen = !inspectorOpen },
+                    )
+                },
+                debug = {
+                    InspectorView(session, workspace, panel, onEditorFocus = { inspectorTextFocused = it })
+                },
+            ) {
+                AtelierView(window, session, workspace, console, fxSkin,
+                    keyboardEnabled = !confirmReload && !(embeddedDebug && inspectorTextFocused),
+                    alignPanelToTop = true,
+                    panelAcceptance = if (panelCheck) { bridge, press ->
+                        scope.launch {
+                            val success = runCatching {
+                                checkAtelierPanel(window, session, console, bridge, press)
+                                check(!inspectorOpen && inspector?.isShowing != true)
+                                inspectorOpen = true
+                                withTimeout(5_000) { while (inspector?.isShowing != true) delay(20) }
+                                console.importSource("100 A=1/0")
+                                console.press("SHIFT")
+                                console.press("0")
+                                val failed = withTimeout(5_000) { session.state.first { it.status == SessionStatus.FAILED } }
+                                check(programDiagnosticLabel(checkNotNull(failed.source), checkNotNull(failed.diagnostic), 0)
+                                    .startsWith("P0  BASIC行 100"))
+                                console.importSource("200 INVALID")
+                                console.press("SHIFT")
+                                console.press("0")
+                                val compileFailure = checkNotNull(console.state.value.compileFailure)
+                                check(programDiagnosticLabel(compileFailure.source, compileFailure.diagnostics.first(), compileFailure.bank)
+                                    .startsWith("P0  BASIC行 200"))
+                            }
+                                .onFailure(Throwable::printStackTrace).isSuccess
+                            println("""PB_ATELIER_PANEL_CHECK {"passed":$success}""")
+                            session.close()
+                            exitApplication()
+                            kotlin.system.exitProcess(if (success) 0 else 1)
+                        }
+                    } else null,
+                )
+            }
+        }
         if (!settingsOpen) MaterialTheme { preferenceErrors() }
         programFileError?.let { message ->
             MaterialTheme {
                 AlertDialog(
                     onDismissRequest = { programFileError = null },
-                    title = { Text("ファイル操作") },
+                    title = { Text(t("ファイル操作", "File Operation")) },
                     text = { Text(message) },
-                    confirmButton = { TextButton(onClick = { programFileError = null }) { Text("閉じる") } },
+                    confirmButton = { TextButton(onClick = { programFileError = null }) { Text(t("閉じる", "Close")) } },
+                )
+            }
+        }
+        if (showRepositoryAddress) {
+            MaterialTheme {
+                AlertDialog(
+                    onDismissRequest = { showRepositoryAddress = false },
+                    title = { Text(t("GitHub リポジトリ", "GitHub Repository")) },
+                    text = {
+                        SelectionContainer { Text(ATELIER_REPOSITORY) }
+                    },
+                    confirmButton = { TextButton(onClick = { showRepositoryAddress = false }) { Text(t("閉じる", "Close")) } },
+                )
+            }
+        }
+        if (confirmReload) {
+            MaterialTheme {
+                AlertDialog(
+                    onDismissRequest = { confirmReload = false },
+                    title = { Text(t("ディスクから読み直しますか？", "Reload from disk?")) },
+                    text = { Text(t("Atelier の未保存の変更は破棄されます。", "Unsaved changes in Atelier will be discarded.")) },
+                    dismissButton = { TextButton(onClick = { confirmReload = false }) { Text(t("キャンセル", "Cancel")) } },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            confirmReload = false
+                            scope.launch {
+                                val result = workspace.syncLinked(discardLocal = true)
+                                if (result?.accepted == false) programFileError = result.message
+                            }
+                        }) { Text(t("再読み込み", "Reload")) }
+                    },
                 )
             }
         }
@@ -279,43 +577,51 @@ private fun showAtelierWindows(
             MaterialTheme {
                 AlertDialog(
                     onDismissRequest = { pendingOverwrite = null },
-                    title = { Text("保存先を上書きしますか？") },
+                    title = { Text(t("保存先を上書きしますか？", "Overwrite the destination file?")) },
                     text = { Text(overwrite.confirmation.destination.toString()) },
-                    dismissButton = { TextButton(onClick = { pendingOverwrite = null }) { Text("キャンセル") } },
+                    dismissButton = { TextButton(onClick = { pendingOverwrite = null }) { Text(t("キャンセル", "Cancel")) } },
                     confirmButton = {
                         TextButton(onClick = {
                             pendingOverwrite = null
                             savePrograms(overwrite.path, overwrite.confirmation)
-                        }) { Text("上書き") }
+                        }) { Text(t("上書き", "Overwrite")) }
                     },
                 )
             }
         }
     }
     if (settingsOpen) Window(
-        title = SETTINGS_TITLE,
+        title = settingsTitle,
         icon = painterResource("atelier-icon.png"),
         onCloseRequest = { settingsOpen = false },
         state = rememberWindowState(position = WindowPosition(Alignment.Center), width = 370.dp, height = 580.dp),
     ) {
         MaterialTheme {
             Surface(Modifier.fillMaxSize()) {
-                AtelierPreferences(
-                    speed = snapshot.pbSpeedPercent ?: PbExecutionTiming.NORMAL_PERCENT,
-                    fxSkin = fxSkin,
-                    memorySize = panel.memorySize,
-                    canChangeMemory = !running && !files.busy,
-                    onSpeed = { speed -> scope.launch { settings.applyPbSpeed(session, speed) } },
-                    onSkin = ::selectSkin,
-                    onMemory = ::selectMemory,
-                    close = { settingsOpen = false },
-                )
+                CompositionLocalProvider(LocalAtelierText provides t) {
+                    AtelierPreferences(
+                        language = language,
+                        onLanguage = {
+                            language = it
+                            appearanceSaveError = !settings.saveLanguage(it)
+                        },
+                        speed = snapshot.pbSpeedPercent ?: PbExecutionTiming.NORMAL_PERCENT,
+                        fxSkin = fxSkin,
+                        memorySize = panel.memorySize,
+                        canChangeMemory = !running && !files.busy,
+                        onSpeed = { speed -> scope.launch { settings.applyPbSpeed(session, speed) } },
+                        onSkin = ::selectSkin,
+                        onMemory = ::selectMemory,
+                        close = { settingsOpen = false },
+                    )
+                }
                 preferenceErrors()
             }
         }
     }
+    if (helpOpen) AtelierHelpWindow(helpTitle, t) { helpOpen = false }
     if (aboutOpen) Window(
-        title = ABOUT_TITLE,
+        title = aboutTitle,
         icon = painterResource("atelier-icon.png"),
         onCloseRequest = { aboutOpen = false },
         state = rememberWindowState(position = WindowPosition(Alignment.Center), width = 380.dp, height = 225.dp),
@@ -325,16 +631,31 @@ private fun showAtelierWindows(
             Surface(Modifier.fillMaxSize()) {
                 Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(ATELIER_NAME, style = MaterialTheme.typography.headlineSmall)
-                    AtelierBuildInfo::class.java.getPackage().implementationVersion?.let { Text("バージョン $it") }
+                    AtelierBuildInfo::class.java.getPackage().implementationVersion?.let { Text(t("バージョン $it", "Version $it")) }
                     Text("Copyright (c) 2026 Y Horiuchi")
                     Text("MIT License")
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { aboutOpen = false }, modifier = Modifier.align(Alignment.End)) { Text("閉じる") }
+                    TextButton(onClick = { aboutOpen = false }, modifier = Modifier.align(Alignment.End)) { Text(t("閉じる", "Close")) }
                 }
             }
         }
     }
-    programQrPayload?.let { payload -> ProgramQrWindow(payload) { programQrPayload = null } }
+    if (serialOpen) PbSerialWindow(t, canImport = !running && !files.busy,
+        atelierSource = workspace::sourceForTransfer,
+        importProgram = { workspace.loadCassettePrograms(null, it) },
+        fileRequest = serialFileRequest,
+        onFileRequestHandled = { serialFileRequest = null },
+        close = {
+            serialOpen = false
+            serialFileRequest = null
+        })
+    wavPath?.let { path ->
+        key(path) {
+            PbWavWindow(path, t, canImport = !running && !files.busy,
+                importProgram = { workspace.loadCassettePrograms(path, it) }, close = { wavPath = null })
+        }
+    }
+    programQrDisplay?.let { display -> ProgramQrWindow(display, t) { programQrDisplay = null } }
 
     val initialInspectorBounds = remember(inspectorBounds) { inspectorBounds?.initial?.fitTo(atelierUsableScreens()) }
     val inspectorState = rememberWindowState(
@@ -342,7 +663,7 @@ private fun showAtelierWindows(
         width = initialInspectorBounds?.width?.dp ?: 920.dp,
         height = initialInspectorBounds?.height?.dp ?: 560.dp,
     )
-    Window(visible = inspectorOpen, title = "Pokecom PB Atelier — デバッグ",
+    Window(visible = inspectorOpen && !development, title = "$ATELIER_NAME — " + t("デバッグ", "Debug"),
         state = inspectorState, onCloseRequest = {
             if (inspector?.let { captureBounds(it, inspectorBounds) } == true) {
                 scope.launch(Dispatchers.IO) { inspectorBounds?.flush() }
@@ -357,7 +678,9 @@ private fun showAtelierWindows(
             onDispose { inspector = null }
         }
         TrackAtelierBounds(window, inspectorBounds, ::captureBounds)
-        if (inspectorOpen) InspectorView(session, workspace, panel)
+        if (inspectorOpen && !development) CompositionLocalProvider(LocalAtelierText provides t) {
+            InspectorView(session, workspace, panel)
+        }
     }
     if ("--window-check" in args) LaunchedEffect(Unit) {
         val store = checkNotNull(windowBounds)
@@ -405,9 +728,13 @@ private fun showAtelierWindows(
             check(mainWindow.isShowing)
         }
         aboutOpen = true
-        checkAuxiliaryWindow(ABOUT_TITLE)
+        checkAuxiliaryWindow(aboutTitle)
         settingsOpen = true
-        checkAuxiliaryWindow(SETTINGS_TITLE)
+        checkAuxiliaryWindow(settingsTitle)
+        helpOpen = true
+        checkAuxiliaryWindow(helpTitle)
+        serialOpen = true
+        checkAuxiliaryWindow(t("シリアル転送", "Serial Transfer"))
         inspectorOpen = true
         val inspectorWindow = withTimeout(5_000) {
             while (inspector?.isShowing != true) delay(20)
@@ -417,6 +744,32 @@ private fun showAtelierWindows(
         withTimeout(5_000) { while (inspectorWindow.isShowing) delay(20) }
         check(mainWindow.isShowing)
         inspectorOpen = true
+        withTimeout(5_000) { while (!inspectorWindow.isShowing) delay(20) }
+        val beforeDebug = mainWindow.bounds
+        mode = AtelierMode.Development
+        withTimeout(5_000) {
+            while (inspectorWindow.isShowing || mainWindow.height != beforeDebug.height + ATELIER_DEBUG_HEIGHT) delay(20)
+        }
+        val expandedWidth = beforeDebug.width + ATELIER_SIDEBAR_WIDTH + ATELIER_SIDEBAR_DIVIDER
+        val expandedX = beforeDebug.x + beforeDebug.width - expandedWidth
+        withTimeout(5_000) { while (mainWindow.width != expandedWidth) delay(20) }
+        check(mainWindow.isShowing && mainWindow.x == expandedX && mainWindow.y == beforeDebug.y)
+        val resizedDebugHeight = ATELIER_DEBUG_HEIGHT - 60
+        mainWindow.setSize(expandedWidth, beforeDebug.height + resizedDebugHeight)
+        withTimeout(5_000) { while (mainState.size.height != (beforeDebug.height + resizedDebugHeight).dp) delay(20) }
+        check(upperWindowHeight == beforeDebug.height)
+        inspectorOpen = false
+        withTimeout(5_000) { while (mainWindow.height != beforeDebug.height) delay(20) }
+        inspectorOpen = true
+        withTimeout(5_000) { while (mainWindow.height != beforeDebug.height + resizedDebugHeight) delay(20) }
+        val reducedUpperHeight = beforeDebug.height - 40
+        val reducedTotalHeight = reducedUpperHeight + ATELIER_MIN_DEBUG_HEIGHT
+        mainWindow.setSize(expandedWidth, reducedTotalHeight)
+        withTimeout(5_000) { while (mainState.size.height != reducedTotalHeight.dp) delay(20) }
+        check(upperHeightWithDebug(mainWindow.height, checkNotNull(upperWindowHeight)) == reducedUpperHeight)
+        mode = AtelierMode.Compact
+        withTimeout(5_000) { while (mainWindow.height != reducedUpperHeight || mainWindow.width != beforeDebug.width) delay(20) }
+        check(mainWindow.x == beforeDebug.x && mainWindow.y == beforeDebug.y)
         withTimeout(5_000) { while (!inspectorWindow.isShowing) delay(20) }
         val sample = BasicCompiler.compile(SourceDocument(SourceId("pb:close-check"), SourceRevision(0), "10 INPUT A\n20 END")).program
         check(session.submit(SessionCommand.SetInstructionDelay(1)).accepted)

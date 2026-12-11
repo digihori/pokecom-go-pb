@@ -63,6 +63,33 @@ jobs:
           path: release-assets/*.msi
           if-no-files-found: error
 
+  release-windows:
+    name: Attach MSI to GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: atelier-release-msi-${{ github.ref }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: atelier-windows-x64
+          path: release-assets
+      - name: Upload standalone MSI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          msi="release-assets/Pokecom-PB-Atelier-${GITHUB_REF_NAME#v}-Windows-x64.msi"
+          test -f "$msi"
+          if ! assets=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name'); then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "$GITHUB_REF_NAME" "$msi"
+          elif ! grep -Fxq -- "${msi##*/}" <<< "$assets"; then
+            gh release upload "$GITHUB_REF_NAME" "$msi"
+          fi
+
   linux:
     name: Build Linux DEB
     runs-on: ubuntu-24.04
@@ -80,7 +107,17 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends fakeroot xvfb xauth fonts-noto-cjk gnome-menus
       - name: Test and build the DEB
-        run: ./gradlew -PincludePlayer=false :desktop-app:test :desktop-app:packageReleaseDeb --console=plain
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew -PincludePlayer=false :desktop-app:test :desktop-app:packageReleaseDeb --console=plain 2>&1 | tee "$RUNNER_TEMP/atelier-gradle.log"; then
+              break
+            fi
+            if [[ "$attempt" == 3 ]] || ! grep -Fq 'Received status code 429' "$RUNNER_TEMP/atelier-gradle.log"; then
+              exit 1
+            fi
+            echo "Dependency download was rate-limited. Retrying in $((attempt * 30)) seconds."
+            sleep "$((attempt * 30))"
+          done
       - name: Install and test the packaged app
         run: |
           packages=(desktop-app/build/compose/binaries/main-release/deb/*.deb)

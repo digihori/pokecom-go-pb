@@ -1,6 +1,7 @@
 package org.digihori.pb.desktop
 
 import java.nio.file.Path
+import java.io.IOException
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
@@ -9,6 +10,8 @@ import org.digihori.pb.core.*
 import org.digihori.pb.session.*
 
 data class FailedSource(val path: Path, val encoding: SourceEncoding, val document: SourceDocument, val diagnostics: List<Diagnostic>)
+enum class SourceSync { Current, LocalChanges, Pending, Conflict, Error }
+
 data class WorkspaceSnapshot(
     val loadedPath: Path? = null,
     val loadedRevision: SourceRevision? = null,
@@ -18,6 +21,8 @@ data class WorkspaceSnapshot(
     val loadedEncoding: SourceEncoding? = null,
     val estimatedProgramSteps: Int? = null,
     val bankLoadRunId: Long? = null,
+    val sync: SourceSync? = null,
+    val syncDetail: String? = null,
 )
 data class SourceActionResult(val accepted: Boolean, val message: String, val overwrite: SourceOverwrite? = null)
 
@@ -29,7 +34,12 @@ class SourceWorkspace(private val session: ExecutionSession, private val files: 
     val state: StateFlow<WorkspaceSnapshot> = mutableState.asStateFlow()
     private val operation = Mutex()
     private var revision = 0L
+    private var singleProgramLoaded = false
     private var opened: SourceFileRead? = null
+    private data class LinkedFile(val source: SourceFileRead, val banks: Map<Int, String>, val bankFile: Boolean)
+    private var linked: LinkedFile? = null
+    private var failedFingerprint: String? = null
+    private var observedFingerprint: String? = null
 
     suspend fun open(path: Path, encoding: SourceEncoding = SourceEncoding.Utf8): SourceActionResult = operation.withLock {
         openLocked(path, encoding)
@@ -54,6 +64,7 @@ class SourceWorkspace(private val session: ExecutionSession, private val files: 
             val applied = session.submit(SessionCommand.Load(program, SourceLoadGuard(before.source)), expectedRunId = before.runId)
             if (!applied.accepted) return result(false, "読込中に実行が開始されたか、ソースが変わったため適用しませんでした。もう一度読み込んでください。")
             console?.importSource(program.source.text)
+            linked = null
             opened = read
             mutableState.value = WorkspaceSnapshot(read.path, document.revision, message = "読み込みました。", loadedEncoding = read.encoding, estimatedProgramSteps = estimatedSteps)
             SourceActionResult(true, state.value.message)
@@ -65,28 +76,198 @@ class SourceWorkspace(private val session: ExecutionSession, private val files: 
         val source = opened ?: return@withLock result(false, "再読込するファイルがありません。")
         openLocked(source.path, source.encoding)
     }
-    internal suspend fun loadPrograms(path: Path): SourceActionResult = operation.withLock {
+    internal suspend fun loadPrograms(path: Path): SourceActionResult = loadBanks(path) {
+        withContext(Dispatchers.IO) {
+            val text = files.read(path).text
+            ProgramBankFile.decode(text) to !ProgramBankFile.hasBankHeadings(text)
+        }
+    }
+
+    internal suspend fun loadCassettePrograms(path: Path?, program: CassetteProgram): SourceActionResult =
+        loadBanks(path) { program.banks to (program.format == "SAVE") }
+
+    internal suspend fun sourceForTransfer(): String? = operation.withLock {
+        val panel = console ?: return@withLock null
+        val current = linked
+        val banks = panel.programBanks()
+        if (current != null) {
+            require(!panel.hasProgramDraft(current.banks.keys)) { "Confirm the edited line with EXE before exporting." }
+            if (!current.bankFile) return@withLock banks[current.banks.keys.single()]
+            return@withLock ProgramBankFile.encode(current.banks.keys.associateWith { banks[it] })
+        }
+        require(!panel.hasProgramDraft(banks.indices.toSet())) { "Confirm the edited line with EXE before exporting." }
+        if (banks.all(String::isBlank)) null
+        else if (singleProgramLoaded && banks.drop(1).all(String::isBlank)) banks[0]
+        else ProgramBankFile.encode(banks.withIndex().associate { it.index to it.value })
+    }
+
+    private suspend fun loadBanks(
+        path: Path?,
+        read: suspend () -> Pair<Map<Int, String>, Boolean>,
+    ): SourceActionResult = operation.withLock {
         val panel = console ?: return@withLock result(false, "プログラムメモリを利用できません。")
+        val expected = panel.programBanks()
+        if (linked?.let { locallyChanged(panel, it, expected) } == true) {
+            return@withLock result(false, "開いているファイルに未保存の変更があります。")
+        }
         val status = session.state.value.status
         if (status == SessionStatus.RUNNING || status == SessionStatus.CLOSED) {
             return@withLock result(false, "実行を終えてからLOADしてください。")
         }
         mutableState.value = state.value.copy(busy = true, message = "プログラムを読み込み中…")
         try {
-            val expected = panel.programBanks()
-            val replacements = withContext(Dispatchers.IO) {
-                ProgramBankFile.decode(files.read(path).text)
-            }
-            if (!panel.loadProgramBanks(replacements, expected)) {
+            val (replacements, singleProgram) = read()
+            if (panel.replaceProgramBanks(expected.indices.associateWith { replacements[it].orEmpty() },
+                    expected, protectDraft = true) == null) {
                 return@withLock result(false, "実行状態やバンクが変わったか、プログラムメモリを保存できませんでした。")
             }
             opened = null
+            linked = null
+            singleProgramLoaded = singleProgram
             mutableState.value = WorkspaceSnapshot(loadedPath = path, loadedRevision = SourceRevision(++revision),
                 bankLoadRunId = session.state.value.runId)
             result(true, "プログラムを読み込みました。")
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { result(false, "LOADできませんでした: ${failure.message}") }
         finally { mutableState.value = state.value.copy(busy = false) }
+    }
+
+    internal suspend fun openLinked(path: Path): SourceActionResult = operation.withLock {
+        val panel = checkNotNull(console)
+        val current = linked
+        val expected = panel.programBanks()
+        if (current != null && locallyChanged(panel, current, expected)) {
+            return@withLock result(false, "開いているファイルに未保存の変更があります。")
+        }
+        try {
+            val read = withContext(Dispatchers.IO) { files.read(path) }
+            applyLinked(panel, read, expected)
+        } catch (failure: IOException) {
+            result(false, failure.message.orEmpty())
+        }
+    }
+
+    internal suspend fun syncLinked(discardLocal: Boolean = false, endRun: Boolean = false): SourceActionResult? = operation.withLock {
+        val current = linked ?: return@withLock null
+        val panel = checkNotNull(console)
+        val banks = panel.programBanks()
+        val dirty = locallyChanged(panel, current, banks)
+        val read = try {
+            withContext(Dispatchers.IO) { files.read(current.source.path, current.source.encoding) }
+        } catch (failure: IOException) {
+            observedFingerprint = null
+            setSync(if (dirty) SourceSync.Conflict else SourceSync.Error, failure.message)
+            return@withLock null
+        }
+        if (read.fingerprint == current.source.fingerprint && !discardLocal) {
+            observedFingerprint = null
+            setSync(if (dirty) SourceSync.LocalChanges else SourceSync.Current)
+            return@withLock null
+        }
+        if (dirty && !discardLocal) {
+            setSync(SourceSync.Conflict)
+            return@withLock null
+        }
+        val stable = observedFingerprint == read.fingerprint
+        observedFingerprint = read.fingerprint
+        if (!stable && !discardLocal && !endRun) {
+            setSync(SourceSync.Pending)
+            return@withLock null
+        }
+        val run = session.state.value
+        if (run.status == SessionStatus.RUNNING) {
+            if (!endRun || !session.submit(SessionCommand.EndRun, run.runId).accepted) {
+                setSync(SourceSync.Pending)
+                return@withLock null
+            }
+        }
+        if (failedFingerprint == read.fingerprint && state.value.sync == SourceSync.Error && !discardLocal && !endRun)
+            return@withLock null
+        val outcome = applyLinked(panel, read, banks, current, protectDraft = !discardLocal)
+        if (!outcome.accepted && session.state.value.status == SessionStatus.RUNNING) setSync(SourceSync.Pending)
+        return@withLock outcome
+    }
+
+    private suspend fun applyLinked(
+        panel: PbConsole,
+        read: SourceFileRead,
+        expected: List<String>,
+        previous: LinkedFile? = null,
+        protectDraft: Boolean = true,
+    ): SourceActionResult {
+        val bankFile = read.text.lineSequence().any { bankHeading.matches(it.trim().removePrefix("\uFEFF")) }
+        val plainBank = previous?.takeUnless { it.bankFile }?.banks?.keys?.single() ?: panel.state.value.area
+        val replacements = try {
+            if (previous != null && bankFile != previous.bankFile) {
+                return rejectLinked(read, "バンク見出しの形式が変わりました。ファイルを開き直してください。", true)
+            }
+            if (!bankFile && read.text.removePrefix("\uFEFF").isBlank()) mapOf(plainBank to "")
+            else {
+                val decoded = ProgramBankFile.decode(read.text)
+                if (bankFile) expected.indices.associateWith { decoded[it].orEmpty() }
+                else mapOf(plainBank to decoded.getValue(0))
+            }
+        } catch (failure: IllegalArgumentException) {
+            return rejectLinked(read, failure.message.orEmpty(), previous != null)
+        }
+        for ((bank, source) in replacements) {
+            if (source.isBlank()) continue
+            val document = SourceDocument(SourceId(read.path.toUri().toString()), SourceRevision(++revision), source)
+            val compilation = withContext(Dispatchers.Default) { BasicCompiler.compile(document, page = bank) }
+            if (compilation.program == null) {
+                mutableState.value = state.value.copy(failedSource = FailedSource(read.path, read.encoding, document, compilation.diagnostics))
+                return rejectLinked(read, compilation.diagnostics.first().message, previous != null)
+            }
+        }
+        val installed = panel.replaceProgramBanks(replacements, expected, protectDraft)
+            ?: return rejectLinked(read, "実行状態やソースが変わったか、プログラムメモリを保存できませんでした。", previous != null, rememberFailure = false)
+        linked = LinkedFile(read, replacements.keys.associateWith { installed[it] }, bankFile)
+        opened = null
+        failedFingerprint = null
+        observedFingerprint = null
+        mutableState.value = WorkspaceSnapshot(loadedPath = read.path, loadedRevision = SourceRevision(++revision),
+            loadedEncoding = read.encoding, bankLoadRunId = session.state.value.runId, sync = SourceSync.Current)
+        return result(true, "読み込みました。")
+    }
+
+    private fun rejectLinked(read: SourceFileRead, message: String, refresh: Boolean, rememberFailure: Boolean = true): SourceActionResult {
+        if (refresh) {
+            failedFingerprint = read.fingerprint.takeIf { rememberFailure }
+            setSync(SourceSync.Error, message)
+        }
+        return result(false, message)
+    }
+
+    private fun setSync(sync: SourceSync, detail: String? = null) {
+        mutableState.value = state.value.copy(sync = sync, syncDetail = detail,
+            failedSource = state.value.failedSource.takeIf { sync == SourceSync.Error })
+    }
+
+    private suspend fun locallyChanged(panel: PbConsole, current: LinkedFile, banks: List<String>): Boolean =
+        current.banks.any { (bank, source) -> banks[bank] != source } || panel.hasProgramDraft(current.banks.keys)
+
+    internal suspend fun saveLinked(): SourceActionResult = operation.withLock {
+        val current = linked ?: return@withLock result(false, "保存するソースがありません。")
+        val panel = checkNotNull(console)
+        val banks = panel.programBanks()
+        if (panel.hasProgramDraft(current.banks.keys)) return@withLock result(false, "EXEで編集中の行を確定してから保存してください。")
+        val selected = current.banks.keys.associateWith { banks[it] }
+        val text = if (selected == current.banks) current.source.text
+        else if (current.bankFile) ProgramBankFile.encode(selected)
+        else selected.values.single().let { if (it.isEmpty()) "" else "$it\n" }
+        val document = SourceDocument(SourceId(current.source.path.toUri().toString()), SourceRevision(++revision), text)
+        try {
+            val saved = withContext(Dispatchers.IO) { files.saveCopy(document, current.source.path, current.source) }
+            linked = current.copy(source = saved, banks = selected)
+            setSync(SourceSync.Current)
+            result(true, "プログラムを保存しました。")
+        } catch (failure: IOException) {
+            result(false, failure.message.orEmpty())
+        }
+    }
+
+    private companion object {
+        val bankHeading = Regex("\\[P[0-9]]")
     }
 
     internal suspend fun savePrograms(path: Path, overwrite: SourceOverwrite? = null): SourceActionResult =

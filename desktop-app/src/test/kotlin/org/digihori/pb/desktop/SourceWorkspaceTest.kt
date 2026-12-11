@@ -8,6 +8,84 @@ import org.digihori.pb.session.*
 import kotlin.test.*
 
 class SourceWorkspaceTest {
+    @Test fun linkedFileWaitsForPausedRunAndKeepsLastValidProgram() = runBlocking {
+        val directory = Files.createTempDirectory("pb-linked")
+        val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val session = ExecutionSession(owner)
+        try {
+            val path = directory.resolve("sample.bas")
+            Files.writeString(path, "10 INPUT A\n20 END\n")
+            val console = PbConsole(session)
+            val workspace = SourceWorkspace(session, console = console)
+            assertTrue(workspace.openLinked(path).accepted)
+            console.replaceDraft("RUN")
+            console.press("EXE")
+            val run = withTimeout(5000) { session.state.first { it.input != null } }
+            assertTrue(session.submit(SessionCommand.Pause, run.runId).accepted)
+            Files.writeString(path, "10 PRINT 2\n20 END\n")
+            workspace.syncLinked()
+            workspace.syncLinked()
+            assertEquals(SourceSync.Pending, workspace.state.value.sync)
+            assertEquals("10 INPUT A\n20 END", console.programBanks()[0])
+
+            assertTrue(assertNotNull(workspace.syncLinked(endRun = true)).accepted)
+            assertEquals(SourceSync.Current, workspace.state.value.sync)
+            assertEquals("10 PRINT 2\n20 END", console.programBanks()[0])
+
+            Files.writeString(path, "10 INVALID\n")
+            workspace.syncLinked()
+            assertFalse(assertNotNull(workspace.syncLinked()).accepted)
+            assertEquals(SourceSync.Error, workspace.state.value.sync)
+            assertNotNull(workspace.state.value.failedSource)
+            assertEquals("10 PRINT 2\n20 END", console.programBanks()[0])
+            Files.writeString(path, "10 END\n")
+            workspace.syncLinked()
+            assertTrue(assertNotNull(workspace.syncLinked()).accepted)
+            assertEquals("10 END", console.programBanks()[0])
+            assertNull(workspace.state.value.failedSource)
+        } finally { session.close(); owner.cancel(); directory.toFile().deleteRecursively() }
+    }
+
+    @Test fun linkedFileDetectsLocalDraftsAndSavesOnlyOnRequestWithoutClobberingDisk() = runBlocking {
+        val directory = Files.createTempDirectory("pb-linked-conflict")
+        val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val session = ExecutionSession(owner)
+        try {
+            val path = directory.resolve("sample.bas")
+            Files.writeString(path, "10 END\n")
+            val console = PbConsole(session)
+            console.importSource("20 END")
+            console.press("MODE")
+            console.press("1")
+            console.press("SHIFT")
+            console.press("1")
+            val workspace = SourceWorkspace(session, console = console)
+            assertTrue(workspace.openLinked(path).accepted)
+            assertEquals("20 END", console.programBanks()[0])
+            assertEquals("10 END", console.programBanks()[1])
+            console.replaceDraft("10 PRINT 3")
+            workspace.syncLinked()
+            assertEquals(SourceSync.LocalChanges, workspace.state.value.sync)
+            assertFalse(workspace.saveLinked().accepted)
+            console.press("EXE")
+            assertEquals("10 END\n", Files.readString(path))
+            assertTrue(workspace.saveLinked().accepted)
+            assertEquals("10 PRINT 3\n", Files.readString(path))
+
+            console.replaceDraft("10 PRINT 4")
+            console.press("EXE")
+            Files.writeString(path, "10 PRINT 5\n")
+            workspace.syncLinked()
+            assertEquals(SourceSync.Conflict, workspace.state.value.sync)
+            assertFalse(workspace.saveLinked().accepted)
+            assertEquals("10 PRINT 5\n", Files.readString(path))
+            assertEquals("10 PRINT 4", console.programBanks()[1])
+            assertTrue(assertNotNull(workspace.syncLinked(discardLocal = true)).accepted)
+            assertEquals("10 PRINT 5", console.programBanks()[1])
+            assertEquals("20 END", console.programBanks()[0])
+        } finally { session.close(); owner.cancel(); directory.toFile().deleteRecursively() }
+    }
+
     @Test fun reloadKeepsRunningSourceFrozenAndSaveCannotOverwriteExternalEdits() = runBlocking {
         val directory = Files.createTempDirectory("pb-workspace")
         val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)

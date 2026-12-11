@@ -12,6 +12,7 @@ kotlin { jvmToolchain(21) }
 dependencies {
     implementation(project(":pb-session"))
     implementation("com.google.zxing:core:3.5.4")
+    implementation("com.fazecast:jSerialComm:2.11.4")
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation("org.jetbrains.runtime:jbr-api:1.9.0")

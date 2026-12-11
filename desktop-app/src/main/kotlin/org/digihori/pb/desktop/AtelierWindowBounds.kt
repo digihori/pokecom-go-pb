@@ -56,3 +56,24 @@ internal class AtelierWindowBoundsStore(private val settings: AtelierSettings, p
         if (bounds != saved && settings.saveWindowBounds(bounds, inspector)) saved = bounds
     }
 }
+
+
+internal data class AtelierSplitSizes(
+    val sidebarWidth: Int = ATELIER_SIDEBAR_WIDTH,
+    val debugHeight: Int = ATELIER_DEBUG_HEIGHT,
+)
+
+internal class AtelierSplitSizesStore(private val settings: AtelierSettings) {
+    val initial = settings.loadSplitSizes()
+
+    @Volatile
+    var latest = initial
+
+    private var saved = initial
+
+    @Synchronized
+    fun flush() {
+        val sizes = latest
+        if (sizes != saved && settings.saveSplitSizes(sizes)) saved = sizes
+    }
+}

@@ -163,6 +163,7 @@ internal class DesktopKeyBridge(
     private val releaseSoftKeys: () -> Unit,
     private val resolveUsCode: ((KeyEvent) -> Int?)? = null,
     private val extended: () -> Boolean = { false },
+    private val acceptsKeyPress: () -> Boolean = { true },
     private val frontPanel: ((KeyEvent, String?) -> Boolean)? = null,
 ) : AutoCloseable {
     private val keyboard = JBR.getKeyboard()
@@ -190,6 +191,7 @@ internal class DesktopKeyBridge(
 
     fun dispatch(event: KeyEvent): Boolean {
         if (event.component !== window && SwingUtilities.getWindowAncestor(event.component) !== window) return false
+        if (event.id != KeyEvent.KEY_RELEASED && !acceptsKeyPress()) return false
         val shortcut = event.isControlDown || event.isMetaDown || event.isAltDown
         val physical = mode == HostKeyMode.Physical
         val editing = physical && interceptPhysicalText()

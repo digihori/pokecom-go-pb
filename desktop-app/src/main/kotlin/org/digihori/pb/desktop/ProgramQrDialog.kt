@@ -26,15 +26,18 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import java.awt.Dimension
 import kotlin.math.floor
 
+internal data class ProgramQrDisplay(val payload: String, val filename: String? = null)
+
 @Composable
-internal fun ApplicationScope.ProgramQrWindow(payload: String, close: () -> Unit) {
+internal fun ApplicationScope.ProgramQrWindow(display: ProgramQrDisplay, text: AtelierText, close: () -> Unit) {
+    val payload = display.payload
     val matrix = remember(payload) {
         val correction = if (payload.length <= 2300) ErrorCorrectionLevel.M else ErrorCorrectionLevel.L
         QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 0, 0,
             mapOf(EncodeHintType.ERROR_CORRECTION to correction))
     }
     Window(
-        title = "PlayerへQRで送る",
+        title = text("PlayerへQRで送る", "Send to Player via QR"),
         onCloseRequest = close,
         state = rememberWindowState(position = WindowPosition(Alignment.Center), width = 520.dp, height = 560.dp),
     ) {
@@ -49,7 +52,10 @@ internal fun ApplicationScope.ProgramQrWindow(payload: String, close: () -> Unit
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("Playerの「プログラム」→「QR読込」を選びます。", textAlign = TextAlign.Center)
+                    Text(text("Playerの「プログラム」→「QR読込」を選びます。", "In Player, choose Programs → Scan QR."), textAlign = TextAlign.Center)
+                    display.filename?.let { name ->
+                        Text(name, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
+                    }
                     Canvas(Modifier.fillMaxWidth().weight(1f)) {
                         val scale = floor(size.minDimension / matrix.width)
                         if (scale < 1f) return@Canvas
