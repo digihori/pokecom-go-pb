@@ -22,6 +22,7 @@ Atelier is a desktop app for writing, running, and debugging PB BASIC programs.
 - Open UTF-8 `.bas` files from the tree, edit them in your system editor, and see saved changes in Atelier. The tree can also display a QR code, export a WAV, or prepare a serial transfer.
 - Export PB cassette WAV files and decode incoming WAV recordings. The analyzer shows the waveform, raw bytes, BASIC source, and diagnostics.
 - Send and receive BASIC through a compatible serial adapter. The send preview identifies whether to put the device in `LOAD` or `LOAD A` standby.
+- Use **Send Raw File** to preview the file name, size, and leading bytes. Select **Send** to transmit the entire file byte for byte.
 
 **[Download from GitHub Releases](https://github.com/digihori/pokecom-go-pb/releases)**
 

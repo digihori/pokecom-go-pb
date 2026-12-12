@@ -22,6 +22,12 @@ import org.digihori.pb.session.ProgramBankFile
 
 internal class SerialFileRequest(val path: Path)
 
+private class SerialPreview(
+    val name: String,
+    val bytes: ByteArray,
+    val basic: SerialTransmission? = null,
+)
+
 @Composable
 internal fun ApplicationScope.PbSerialWindow(
     t: AtelierText,
@@ -43,8 +49,7 @@ internal fun ApplicationScope.PbSerialWindow(
         var portMenu by remember { mutableStateOf(false) }
         var refresh by remember { mutableIntStateOf(0) }
         var task by remember { mutableStateOf<Job?>(null) }
-        var preview by remember { mutableStateOf<SerialTransmission?>(null) }
-        var previewName by remember { mutableStateOf("") }
+        var preview by remember { mutableStateOf<SerialPreview?>(null) }
         var preparing by remember { mutableStateOf(false) }
         var sending by remember { mutableStateOf(false) }
         var sent by remember { mutableIntStateOf(0) }
@@ -126,31 +131,36 @@ internal fun ApplicationScope.PbSerialWindow(
             }
         }
 
-        fun pickFile(mode: Int, title: String, suggested: String? = null): Path? {
+        fun pickFile(mode: Int, title: String, suggested: String? = null, basicOnly: Boolean = false): Path? {
             val dialog = FileDialog(window, title, mode)
             dialog.file = suggested
-            if (mode == FileDialog.LOAD) dialog.setFilenameFilter { _, name -> name.endsWith(".bas", ignoreCase = true) }
+            if (basicOnly) dialog.setFilenameFilter { _, name -> name.endsWith(".bas", ignoreCase = true) }
             return try {
                 dialog.isVisible = true
                 dialog.file?.let { Path.of(dialog.directory, it) }
             } finally { dialog.dispose() }
         }
 
-        fun prepare(file: Path? = null) {
+        fun prepareTransmission(load: suspend () -> SerialPreview) {
             if (sending || preparing) return
             preparing = true
             preview = null
             operationMessage = null
             scope.launch {
                 try {
-                    val source = if (file == null) atelierSource() else withContext(Dispatchers.IO) { SourceFiles().read(file).text }
-                    require(!source.isNullOrBlank()) { t("送信する BASIC がありません。", "There is no BASIC source to send.") }
-                    previewName = file?.fileName?.toString() ?: t("Atelier の BASIC", "Atelier BASIC")
-                    preview = withContext(Dispatchers.Default) { PbSerial.prepare(source) }
+                    preview = load()
                 } catch (failure: CancellationException) { throw failure }
                 catch (failure: Exception) { operationMessage = failure.message }
                 finally { preparing = false }
             }
+        }
+
+        fun prepare(file: Path? = null) = prepareTransmission {
+            val source = if (file == null) atelierSource() else withContext(Dispatchers.IO) { SourceFiles().read(file).text }
+            require(!source.isNullOrBlank()) { t("送信する BASIC がありません。", "There is no BASIC source to send.") }
+            val name = file?.fileName?.toString() ?: t("Atelier の BASIC", "Atelier BASIC")
+            val basic = withContext(Dispatchers.Default) { PbSerial.prepare(source) }
+            SerialPreview(name, basic.bytes, basic)
         }
 
         LaunchedEffect(fileRequest, sending, preparing) {
@@ -162,19 +172,19 @@ internal fun ApplicationScope.PbSerialWindow(
             }
         }
 
-        fun send(transmission: SerialTransmission) {
+        fun send(bytes: ByteArray) {
             val port = connection ?: return
-            if (sending || requested == null) return
+            if (sending || preparing || requested == null) return
             preview = null
             sendResponse.reset()
             sendResponseSize = 0
             sending = true
             sent = 0
-            sendSize = transmission.bytes.size
+            sendSize = bytes.size
             operationMessage = null
-            task = scope.launch {
+            task = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 try {
-                    PbSerial.send(transmission.bytes, port::write, progress = { sent = it })
+                    PbSerial.send(bytes, port::write, progress = { sent = it })
                     operationMessage = t("送信が完了しました。", "Transmission complete.")
                 } catch (failure: CancellationException) { throw failure }
                 catch (failure: Exception) { operationMessage = failure.message }
@@ -226,8 +236,17 @@ internal fun ApplicationScope.PbSerialWindow(
                         val canSend = connection != null && requested != null && !sending && !preparing
                         OutlinedButton(enabled = canSend, onClick = { prepare() }) { Text(t("Atelier の BASIC を送信", "Send Atelier BASIC")) }
                         OutlinedButton(enabled = canSend, onClick = {
-                            pickFile(FileDialog.LOAD, t("送信する BASIC を開く", "Open BASIC for Transmission"))?.let { prepare(it) }
+                            pickFile(FileDialog.LOAD, t("送信する BASIC を開く", "Open BASIC for Transmission"),
+                                basicOnly = true)?.let { prepare(it) }
                         }) { Text(t("ファイルから送信…", "Send File…")) }
+                        OutlinedButton(enabled = canSend, onClick = {
+                            val path = pickFile(FileDialog.LOAD,
+                                t("送信するRawファイルを開く", "Open Raw File for Transmission"))
+                            if (path != null) prepareTransmission {
+                                val bytes = withContext(Dispatchers.IO) { Files.readAllBytes(path) }
+                                SerialPreview(path.fileName.toString(), bytes)
+                            }
+                        }) { Text(t("Rawファイル送信", "Send Raw File")) }
                         if (sending) TextButton(onClick = {
                             task?.cancel()
                             operationMessage = t("送信を中止しました。", "Transmission cancelled.")
@@ -238,21 +257,33 @@ internal fun ApplicationScope.PbSerialWindow(
                     HorizontalDivider()
                     val transmission = preview
                     if (transmission != null) {
-                        val command = transmission.loadCommand
                         Text(t("送信プレビュー", "Transmission Preview"), style = MaterialTheme.typography.titleMedium)
-                        Text(previewName)
-                        Text(t("実機を $command で待機させてください。", "Put the device in $command standby."),
-                            style = MaterialTheme.typography.titleSmall)
+                        Text(transmission.name)
+                        val command = transmission.basic?.loadCommand
+                        if (command != null) {
+                            Text(t("実機を $command で待機させてください。", "Put the device in $command standby."),
+                                style = MaterialTheme.typography.titleSmall)
+                        } else {
+                            val size = transmission.bytes.size
+                            Text(t("$size バイト", "$size bytes"))
+                            if (size > 1024) Text(t("先頭の 1024 バイトを表示", "Showing the first 1024 bytes"))
+                        }
                         if (connection == null || requested == null) {
                             Text(t("ポートを選んで開いてください。", "Select and open a serial port."))
                         }
                         AtelierVerticalScroll(Modifier.weight(1f).fillMaxWidth()) {
-                            SelectionContainer { Text(transmission.source, fontFamily = FontFamily.Monospace) }
+                            val contents = remember(transmission) {
+                                transmission.basic?.source ?: transmission.bytes.take(1024).chunked(16)
+                                    .joinToString("\n") { row ->
+                                        row.joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
+                                    }
+                            }
+                            SelectionContainer { Text(contents, fontFamily = FontFamily.Monospace) }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { preview = null }) { Text(t("キャンセル", "Cancel")) }
                             Button(enabled = connection != null && requested != null && !sending,
-                                onClick = { send(transmission) }) { Text(t("送信", "Send")) }
+                                onClick = { send(transmission.bytes) }) { Text(t("送信", "Send")) }
                         }
                     } else if (!sending) {
                         Text("$receivedSize " + t("バイト受信", "bytes received"))
