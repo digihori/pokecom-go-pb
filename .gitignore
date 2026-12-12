@@ -10,5 +10,6 @@ local.properties
 /player-android/release/
 
 # Local IDE output and per-user Xcode state
+/.idea/
 /desktop-app/bin/
 xcuserdata/
