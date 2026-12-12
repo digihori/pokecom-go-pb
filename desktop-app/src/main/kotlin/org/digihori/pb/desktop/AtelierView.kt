@@ -372,7 +372,19 @@ private fun WrtInspectorSource(source: PbWrtSource, draft: String, cursor: Int) 
             }
         }
     }
-    Text(t("BASICソース", "BASIC Source"), style = MaterialTheme.typography.titleSmall)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(t("BASICソース", "BASIC Source"), style = MaterialTheme.typography.titleSmall)
+        if (active != null) {
+            val position = pbCellPosition(draft, cursor)
+            val total = pbCellPosition(draft, draft.length) - 1
+            val positionInLine = position.coerceAtMost(total)
+            Text(
+                if (draft.isNotEmpty()) t("行番号 $active · $positionInLine/$total バイト", "Line $active · $positionInLine/$total bytes")
+                else t("行番号 $active", "Line $active"),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
     SelectionContainer {
         AtelierLazyColumn(Modifier.fillMaxSize().padding(top = 8.dp), state = scroll) {
             if (numbers.isEmpty()) item { Text(t("このバンクにプログラムはありません。", "This bank has no program.")) }

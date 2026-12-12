@@ -8,6 +8,37 @@ import org.digihori.pb.session.*
 import kotlin.test.*
 
 class SourceWorkspaceTest {
+    @Test fun replacingAnEditedFileNeedsConfirmationAndClearAllDetachesTheFile() = runBlocking {
+        val directory = Files.createTempDirectory("pb-load-confirmation")
+        val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val session = ExecutionSession(owner)
+        try {
+            val first = Files.writeString(directory.resolve("first.bas"), "10 PRINT 1\n")
+            val second = Files.writeString(directory.resolve("second.bas"), "20 PRINT 2\n")
+            val console = PbConsole(session)
+            val workspace = SourceWorkspace(session, console = console)
+            assertTrue(workspace.openLinked(first).accepted)
+            console.press("MODE")
+            console.press("1")
+            console.press("DA")
+            console.replaceDraft("10 PRINT 8")
+            assertTrue(workspace.openLinked(second).requiresDiscardConfirmation)
+            assertEquals("10 PRINT 8", console.state.value.draft)
+            assertTrue(workspace.openLinked(second, discardLocal = true).accepted)
+            assertEquals("20 PRINT 2", console.programBanks()[0])
+            assertEquals("10 PRINT 1\n", Files.readString(first))
+
+            console.replaceDraft("CLEARA")
+            console.press("EXE")
+            workspace.reconcileProgramClear()
+            assertNull(workspace.state.value.loadedPath)
+            assertNull(workspace.state.value.sync)
+            assertNull(workspace.syncLinked())
+            assertTrue(console.programBanks().all(String::isBlank))
+            assertTrue(workspace.loadPrograms(first).accepted)
+        } finally { session.close(); owner.cancel(); directory.toFile().deleteRecursively() }
+    }
+
     @Test fun linkedFileWaitsForPausedRunAndKeepsLastValidProgram() = runBlocking {
         val directory = Files.createTempDirectory("pb-linked")
         val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -203,7 +234,9 @@ class SourceWorkspaceTest {
             console.press("EXE")
             assertNotNull(console.state.value.compileFailure)
             Files.writeString(path, "[P4]\r20 END\r[P5]\r")
-            assertTrue(workspace.loadPrograms(path).accepted)
+            assertTrue(workspace.loadPrograms(path).requiresDiscardConfirmation)
+            assertEquals("10 INVALID", console.programBanks()[0])
+            assertTrue(workspace.loadPrograms(path, discardLocal = true).accepted)
             assertNull(console.state.value.compileFailure)
             assertEquals(session.state.value.runId, workspace.state.value.bankLoadRunId)
             val before = console.programBanks()

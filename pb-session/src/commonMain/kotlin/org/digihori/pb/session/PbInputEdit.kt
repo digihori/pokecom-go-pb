@@ -27,6 +27,10 @@ fun previousPbCell(text: String, cursor: Int): Int =
 fun nextPbCell(text: String, cursor: Int): Int =
     cellBoundaries(text).firstOrNull { it > cursor } ?: text.length
 
+/** One-based position of the editable PB cell, including an insertion position at end of line. */
+fun pbCellPosition(text: String, cursor: Int): Int =
+    cellBoundaries(text).indexOfLast { it <= cursor.coerceIn(0, text.length) } + 1
+
 fun replacePbInput(
     text: String,
     selectionStart: Int,

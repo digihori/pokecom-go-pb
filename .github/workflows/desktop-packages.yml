@@ -282,7 +282,9 @@ jobs:
         env:
           RELEASE_TAG: ${{ needs.source.outputs.tag }}
         run: |
-          app=desktop-app/build/compose/binaries/main-release/app/Pokecom-PB-Atelier.app
+          apps=(desktop-app/build/compose/binaries/main-release/app/*.app)
+          test "${#apps[@]}" -eq 1
+          app="${apps[0]}"
           version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
           if [[ -n "$RELEASE_TAG" ]]; then test "$RELEASE_TAG" = "v$version"; fi
           python3 tools/notarize-macos.py "$app" --keychain "$PB_MAC_SIGNING_KEYCHAIN" --timeout 20m

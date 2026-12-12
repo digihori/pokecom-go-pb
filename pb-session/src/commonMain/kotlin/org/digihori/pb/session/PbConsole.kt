@@ -40,6 +40,7 @@ data class PbConsoleState(
     val memorySize: PbMemorySize = PbMemorySize.Standard,
     val remainingSteps: Int = memorySize.steps,
     val wrtSource: PbWrtSource? = null,
+    val clearAllCount: Long = 0,
 ) {
     fun frameFor(session: SessionSnapshot): LcdFrame =
         if (session.status == SessionStatus.RUNNING || session.runId > localRunId) session.lcd else lcd
@@ -82,6 +83,7 @@ class PbConsole(
     private data class BankLine(val bank: Int, val number: Int)
     private var wrtListing: List<BankLine> = emptyList()
     private var wrtIndex = 0
+    private var showingAreaOverview = false
     private var answer: DecimalValue? = null
     private var observedRun = 0L
 
@@ -97,6 +99,7 @@ class PbConsole(
         val draft = fitted.text
         val next = fitted.cursor
         val display = pbLcdInput(draft, next)
+        showingAreaOverview = false
         mutableState.value = state.value.copy(draft = draft, cursor = next, lcd = display.frame,
             cursorColumn = display.cursorColumn, blinkDigitColumn = null, blockCursor = display.blockCursor, message = null, stopped = false,
             localRunId = session.state.value.runId, wrtSource = wrtSource(draft))
@@ -139,7 +142,7 @@ class PbConsole(
         if (current.mode != PbMode.WRT) return false
         val listed = wrtListing.getOrNull(wrtIndex)
         if ((listed?.bank ?: current.area) !in banks) return false
-        return if (listed == null) current.draft.isNotBlank() else current.draft.trim() != lineText(listed)
+        return if (listed == null) current.draft.isNotBlank() else current.draft.trim() != wrtLine(listed).text.trim()
     }
 
     suspend fun replaceProgramBanks(
@@ -170,9 +173,7 @@ class PbConsole(
 
     private fun parseArea(text: String): Map<Int, String> =
         text.removePrefix("\uFEFF").lineSequence().filter(String::isNotBlank).mapNotNull { raw ->
-            numbered.matchEntire(raw.trimStart())?.let(::numberedLine)?.let { (number, body) ->
-                number to compactBodyIfNeeded(number, body)
-            }
+            numbered.matchEntire(raw.trimStart())?.let(::numberedLine)
         }.toMap().filterValues(String::isNotBlank)
 
     private fun sourceFor(area: Map<Int, String>) =
@@ -334,7 +335,9 @@ class PbConsole(
     private fun insert(text: String, insertBlank: Boolean = false) {
         val current = state.value
         val wrt = current.mode == PbMode.WRT
-        val limit = if (wrt && !insertBlank) PbTextCodec.MAX_SOURCE_CHARACTERS else PB_INPUT_LIMIT
+        // Allow longer pasted lines to be compacted without rewriting an existing line on a key press.
+        val bulkInput = takePbCells(text, 1) != text
+        val limit = if (wrt && bulkInput && !insertBlank) PbTextCodec.MAX_SOURCE_CHARACTERS else PB_INPUT_LIMIT
         val edit = replacePbInput(current.draft, current.cursor, current.cursor, text, overwrite = !insertBlank, limit = limit)
         val fitted = fitDraftLength(edit.text, if (insertBlank) current.cursor else edit.cursor)
         val accepted = if (wrt) fitProgramDraft(fitted.text, current.draft) else fitted.text
@@ -379,6 +382,11 @@ class PbConsole(
 
     private fun moveCursor(direction: Int) {
         val current = state.value
+        if (current.mode == PbMode.WRT && showingAreaOverview) {
+            mutableState.value = current.copy(area = (current.area + direction).mod(areas.size))
+            areaOverview()
+            return
+        }
         val cursor = if (direction < 0) previousPbCell(current.draft, current.cursor)
             else nextPbCell(current.draft, current.cursor)
         if (current.draft.isNotEmpty()) replaceDraft(current.draft, cursor)
@@ -439,7 +447,10 @@ class PbConsole(
             if (text.equals("CLEAR", ignoreCase = true) || text.equals("NEW", ignoreCase = true)) {
                 areas[current.area].clear()
             }
-            else areas.forEach { it.clear() }
+            else {
+                areas.forEach { it.clear() }
+                mutableState.value = current.copy(clearAllCount = current.clearAllCount + 1)
+            }
             areaOverview()
             persistAreas()
             return
@@ -453,7 +464,12 @@ class PbConsole(
             return
         }
         if (current.mode == PbMode.WRT && wrtListing.isNotEmpty()) {
+            val line = wrtListing[wrtIndex]
+            val displayed = wrtLine(line)
+            val modified = displayed.truncated || text != displayed.text.trim()
+            if (modified && storeLine(line.bank, text) == null) return
             moveListing(1)
+            if (modified) persistAreas()
             return
         }
         if (text.isEmpty()) {
@@ -485,9 +501,7 @@ class PbConsole(
             }
             current.mode == PbMode.WRT -> {
                 val (number, body) = storeLine(current.area, text) ?: return
-                val atLimit = PbTextCodec.preview(current.draft).length == PB_INPUT_LIMIT
-                val confirmed = if (atLimit) "$number$body" else lineText(number, body)
-                show(PbTextCodec.preview(confirmed), showCursor = false, confirmedLine = number)
+                show(PbTextCodec.preview(wrtLine(number, body).text), showCursor = false, confirmedLine = number)
                 persistAreas()
             }
             else -> calculate(text)
@@ -523,30 +537,41 @@ class PbConsole(
         return number to body
     }
 
-    private fun lineText(line: BankLine): String = lineText(line.number, areas[line.bank].getValue(line.number))
+    private fun lineText(line: BankLine): String = "${line.number} ${areas[line.bank].getValue(line.number)}"
 
-    private fun lineText(number: Int, body: String): String {
-        val compact = compactBodyIfNeeded(number, body)
-        val spaced = "$number $compact"
-        return if (takePbCells(spaced, PB_INPUT_LIMIT) == spaced) spaced else "$number$compact"
-    }
+    private data class WrtLine(val text: String, val truncated: Boolean)
 
-    private fun compactBodyIfNeeded(number: Int, body: String): String {
-        val spaced = "$number $body"
-        return if (takePbCells(spaced, PB_INPUT_LIMIT) == spaced) body
-            else compactProgramLine(body, body.length).text
+    private fun wrtLine(line: BankLine): WrtLine = wrtLine(line.number, areas[line.bank].getValue(line.number))
+
+    private fun wrtLine(number: Int, body: String): WrtLine {
+        val compact = compactProgramLine(body, body.length).text
+        val expanded = "$number ${ProgramCapacity.formatSourceBody(compact)}"
+        var excess = pbCellPosition(expanded, expanded.length) - 1 - PB_INPUT_LIMIT
+        if (excess <= 0) return WrtLine(expanded, truncated = false)
+        var quoted = false
+        val fitted = buildString {
+            for (char in expanded) {
+                if (char == ' ' && !quoted && excess > 0) {
+                    excess--
+                } else {
+                    append(char)
+                    if (char == '"') quoted = !quoted
+                }
+            }
+        }
+        return WrtLine(takePbCells(fitted, PB_INPUT_LIMIT), truncated = excess > 0)
     }
 
     private fun showWrtLine(index: Int) {
         wrtIndex = index
-        val text = lineText(wrtListing[index])
+        val text = wrtLine(wrtListing[index]).text
         val cells = PbTextCodec.preview(text)
         var cursor = 0
         repeat(minOf(cells.length, LcdFrame.WIDTH - 1)) { cursor = nextPbCell(text, cursor) }
         replaceDraft(text, cursor)
     }
 
-    private suspend fun moveListing(direction: Int) {
+    private fun moveListing(direction: Int) {
         if (wrtListing.isEmpty()) {
             val bank = state.value.area
             val lines = areas[bank].keys.sorted().map { BankLine(bank, it) }
@@ -556,10 +581,6 @@ class PbConsole(
             }
             return
         }
-        val line = wrtListing[wrtIndex]
-        val text = state.value.draft.trim()
-        val modified = text != lineText(line)
-        if (modified && storeLine(line.bank, text) == null) return
         val next = if (direction > 0) {
             ((wrtIndex + 1) until wrtListing.size).firstOrNull { index ->
                 val target = wrtListing[index]
@@ -571,12 +592,7 @@ class PbConsole(
                 target.number in areas[target.bank]
             }
         }
-        when {
-            next != null -> showWrtLine(next)
-            direction > 0 -> areaOverview()
-            modified && line.number !in areas[line.bank] -> areaOverview()
-        }
-        if (modified) persistAreas()
+        if (next != null) showWrtLine(next) else areaOverview()
     }
 
     private fun scheduleListing() {
@@ -685,6 +701,7 @@ class PbConsole(
         show(LcdText.plain("P " + areas.mapIndexed { index, area ->
             if (area.isEmpty()) index.digitToChar() else ' '
         }.joinToString("")), showCursor = false)
+        showingAreaOverview = true
         mutableState.value = state.value.copy(
             cursorColumn = bankColumn.takeIf { occupied },
             blinkDigitColumn = bankColumn.takeUnless { occupied },
@@ -699,6 +716,7 @@ class PbConsole(
     }
 
     private fun show(text: LcdText, keepList: Boolean = false, showCursor: Boolean = true, confirmedLine: Int? = null) {
+        showingAreaOverview = false
         if (!keepList) {
             listingJob?.cancel()
             listingJob = null
@@ -712,6 +730,7 @@ class PbConsole(
     }
 
     private fun error(message: String, lcd: String = "ERR2") {
+        showingAreaOverview = false
         mutableState.value = state.value.copy(lcd = LcdText.plain(lcd).window(), message = message, cursorColumn = null, blinkDigitColumn = null, blockCursor = false, localRunId = session.state.value.runId)
     }
 

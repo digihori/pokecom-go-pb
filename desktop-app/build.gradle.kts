@@ -34,7 +34,7 @@ tasks.processResources {
 
 val atelierVersion = "0.1.8"
 val macBuildVersion = "9"
-val atelierName = if (isMac) "Pokecom-PB-Atelier" else "PokecomPBAtelier"
+val atelierName = "PokecomPBAtelier"
 tasks.jar { manifest.attributes("Implementation-Version" to atelierVersion) }
 
 compose.desktop {
@@ -44,7 +44,7 @@ compose.desktop {
             languageVersion.set(JavaLanguageVersion.of(21))
         }.get().metadata.installationPath.asFile.absolutePath
         if (isMac) {
-            jvmArgs += "-Xdock:name=Pokecom PB Atelier"
+            jvmArgs += "-Xdock:name=$atelierName"
         }
         buildTypes.release.proguard {
             configurationFiles.from(project.file("compose-desktop.pro"))
@@ -74,12 +74,12 @@ compose.desktop {
                 packageVersion = macBuildVersion
                 packageBuildVersion = macBuildVersion
                 dmgPackageVersion = macBuildVersion
-                dockName = "Pokecom PB Atelier"
+                dockName = atelierName
                 iconFile.set(project.file("packaging/atelier-icon.icns"))
                 bundleID = "org.digihori.pb.atelier.foundation"
                 minimumSystemVersion = "13.0"
                 infoPlist {
-                    extraKeysRawXml = "<key>CFBundleDisplayName</key><string>Pokecom PB Atelier</string>"
+                    extraKeysRawXml = "<key>CFBundleDisplayName</key><string>$atelierName</string>"
                 }
                 signing {
                     providers.environmentVariable("PB_MAC_SIGNING_IDENTITY").orNull?.let {
@@ -172,7 +172,7 @@ if (isMac) {
                 inputs.property("atelierPublicVersion", atelierVersion)
                 doLast {
                     val dmg = outputDirectory.file("$atelierName-$macBuildVersion.dmg").get().asFile
-                    val releaseDmg = dmg.resolveSibling("$atelierName-$atelierVersion.dmg")
+                    val releaseDmg = dmg.resolveSibling("Pokecom-PB-Atelier-$atelierVersion.dmg")
                     Files.move(
                         dmg.toPath(),
                         releaseDmg.toPath(),

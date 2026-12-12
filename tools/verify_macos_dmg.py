@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 HDIUTIL = "/usr/bin/hdiutil"
-BUNDLE_NAMES = ("Pokecom-PB-Atelier.app", "Pokecom PB Atelier.app")
+BUNDLE_NAMES = ("PokecomPBAtelier.app", "Pokecom-PB-Atelier.app", "Pokecom PB Atelier.app")
 BUNDLE_CHECK = Path(__file__).with_name("verify_macos_foundation.py")
 
 

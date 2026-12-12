@@ -40,7 +40,7 @@ fun main(args: Array<String>) {
     if (args.size == 2 && args[0] == "--editor-run") {
         runEditorBridge(Paths.get(args[1]))
     } else {
-        System.setProperty("apple.awt.application.name", ATELIER_NAME)
+        System.setProperty("apple.awt.application.name", "PokecomPBAtelier")
         launchAtelier(args)
     }
 }
@@ -107,7 +107,11 @@ private fun showAtelierWindows(
     val settingsTitle = "$ATELIER_NAME — " + t("設定", "Settings")
     var appearanceSaveError by remember { mutableStateOf(false) }
     var inspectorTextFocused by remember { mutableStateOf(false) }
-    var inspectorOpen by remember { mutableStateOf(false) }
+    var inspectorOpen by remember { mutableStateOf(args.isEmpty() && settings.loadDebugVisible()) }
+    fun setDebugVisible(visible: Boolean) {
+        inspectorOpen = visible
+        if (args.isEmpty()) appearanceSaveError = !settings.saveDebugVisible(visible)
+    }
     var serialOpen by remember { mutableStateOf(false) }
     var serialFileRequest by remember { mutableStateOf<SerialFileRequest?>(null) }
     var wavPath by remember { mutableStateOf<java.nio.file.Path?>(null) }
@@ -116,6 +120,7 @@ private fun showAtelierWindows(
     var main by remember { mutableStateOf<ComposeWindow?>(null) }
     var inspector by remember { mutableStateOf<ComposeWindow?>(null) }
     val panel by console.state.collectAsState()
+    LaunchedEffect(panel.clearAllCount) { workspace.reconcileProgramClear() }
     val snapshot by session.state.collectAsState()
     val files by workspace.state.collectAsState()
     var treeRoot by remember { mutableStateOf<java.nio.file.Path?>(null) }
@@ -262,6 +267,7 @@ private fun showAtelierWindows(
         }
         TrackAtelierBounds(window, windowBounds, ::captureBounds)
         var pendingOverwrite by remember { mutableStateOf<AtelierOverwrite?>(null) }
+        var confirmProgramLoad by remember { mutableStateOf<(() -> Unit)?>(null) }
         var programFileError by remember { mutableStateOf<String?>(null) }
         var lastProgramPath by remember { mutableStateOf<java.nio.file.Path?>(null) }
         var confirmReload by remember { mutableStateOf(false) }
@@ -383,6 +389,18 @@ private fun showAtelierWindows(
             }
         }
 
+        fun loadProgramFile(path: java.nio.file.Path, linkedFile: Boolean, discardLocal: Boolean = false) {
+            scope.launch {
+                val outcome = if (linkedFile) workspace.openLinked(path, discardLocal)
+                    else workspace.loadPrograms(path, discardLocal)
+                when {
+                    outcome.requiresDiscardConfirmation -> confirmProgramLoad = { loadProgramFile(path, linkedFile, discardLocal = true) }
+                    !outcome.accepted -> programFileError = outcome.message
+                    !linkedFile -> lastProgramPath = path
+                }
+            }
+        }
+
         fun chooseProgramFile(mode: Int) {
             if (workspace.state.value.busy) return
             val loading = mode == FileDialog.LOAD
@@ -393,12 +411,7 @@ private fun showAtelierWindows(
                 dialog.isVisible = true
                 val file = dialog.file ?: return
                 val path = Paths.get(dialog.directory, file)
-                if (loading) {
-                    scope.launch {
-                        val outcome = workspace.loadPrograms(path)
-                        if (outcome.accepted) lastProgramPath = path else programFileError = outcome.message
-                    }
-                } else savePrograms(path)
+                if (loading) loadProgramFile(path, linkedFile = false) else savePrograms(path)
             } finally { dialog.dispose() }
         }
         val canRead = !files.busy && snapshot.status != SessionStatus.RUNNING && snapshot.status != SessionStatus.CLOSED
@@ -449,7 +462,7 @@ private fun showAtelierWindows(
                 CheckboxItem(
                     if (development) t("デバッグパネル", "Debug Panel") else t("デバッグウィンドウ", "Debug Window"),
                     checked = inspectorOpen,
-                    onCheckedChange = { inspectorOpen = it },
+                    onCheckedChange = ::setDebugVisible,
                 )
             }
             Menu(t("ヘルプ", "Help")) {
@@ -478,12 +491,7 @@ private fun showAtelierWindows(
                         canLoad = canRead,
                         debugOpen = inspectorOpen,
                         onChooseRoot = ::chooseTreeRoot,
-                        onLoad = { path ->
-                            scope.launch {
-                                val result = workspace.openLinked(path)
-                                if (!result.accepted) programFileError = result.message
-                            }
-                        },
+                        onLoad = { path -> loadProgramFile(path, linkedFile = true) },
                         onEdit = ::openExternalEditor,
                         onQr = ::showFileQr,
                         onWav = { exportWav(it) },
@@ -494,7 +502,7 @@ private fun showAtelierWindows(
                         onSave = ::saveLinkedFile,
                         onReload = { confirmReload = true },
                         onStopAndApply = { scope.launch { workspace.syncLinked(endRun = true) } },
-                        onDebugToggle = { inspectorOpen = !inspectorOpen },
+                        onDebugToggle = { setDebugVisible(!inspectorOpen) },
                     )
                 },
                 debug = {
@@ -554,6 +562,20 @@ private fun showAtelierWindows(
                         SelectionContainer { Text(address) }
                     },
                     confirmButton = { TextButton(onClick = { unopenedHelpAddress = null }) { Text(t("閉じる", "Close")) } },
+                )
+            }
+        }
+        confirmProgramLoad?.let { load ->
+            MaterialTheme {
+                AlertDialog(
+                    onDismissRequest = { confirmProgramLoad = null },
+                    title = { Text(t("未保存の変更があります。読み込みますか？", "Load a file with unsaved changes?")) },
+                    text = { Text(t("読み込むと、Atelier の未保存の変更は破棄されます。", "Loading discards unsaved changes in Atelier.")) },
+                    dismissButton = { TextButton(onClick = { confirmProgramLoad = null }) { Text(t("いいえ", "No")) } },
+                    confirmButton = { TextButton(onClick = {
+                        confirmProgramLoad = null
+                        load()
+                    }) { Text(t("はい", "Yes")) } },
                 )
             }
         }
@@ -671,7 +693,7 @@ private fun showAtelierWindows(
             if (inspector?.let { captureBounds(it, inspectorBounds) } == true) {
                 scope.launch(Dispatchers.IO) { inspectorBounds?.flush() }
             }
-            inspectorOpen = false
+            setDebugVisible(false)
             main?.toFront()
             main?.requestFocus()
         }) {

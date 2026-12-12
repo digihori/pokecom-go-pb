@@ -48,8 +48,8 @@ internal fun ApplicationScope.AtelierHelpWindow(title: String, t: AtelierText, c
                                 HelpSection(t("シリアル転送", "Serial transfer"),
                                     t("「ファイル」→「シリアル転送…」でポートを選んで開きます。設定は 9600 bps・8N1、フロー制御なしです。送信プレビューの LOAD または LOAD A の案内に従って実機を待機させ、「送信」を押します。",
                                         "Choose File → Serial Transfer and open a port. The settings are 9600 bps, 8N1, and no flow control. Put the device in LOAD or LOAD A standby as shown in the preview, then select Send."),
-                                    t("実機から送る前に受信バッファを消去します。受信した BASIC は Atelier に読み込むか、.bas ファイルに保存できます。",
-                                        "Clear the receive buffer before sending from the device. You can load the decoded BASIC into Atelier or save it as a .bas file."))
+                                    t("実機から送る前に受信バッファを消去します。受信が終わったら「デコード」を押します。デコードした BASIC は Atelier に読み込むか、.bas ファイルに保存できます。",
+                                        "Clear the receive buffer before sending from the device. Select Decode once the transfer has finished. You can load the decoded BASIC into Atelier or save it as a .bas file."))
                                 HelpSection(t("キーボード操作", "Keyboard shortcuts"),
                                     t("F2 MODE、F4 SHIFT、Enter EXE、Esc STOP、矢印で移動、Backspace で左を削除、Delete DEL、F6 ANS、F7 指数、F8 AC。",
                                         "F2 MODE, F4 SHIFT, Enter EXE, Esc STOP, arrows to move, Backspace to delete left, Delete DEL, F6 ANS, F7 EXP, and F8 AC."))

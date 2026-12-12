@@ -110,7 +110,7 @@ class PbConsoleTest {
         assertEquals("10 $body", console.programBanks()[0])
         console.replaceDraft("20 " + body.dropLast(1))
         console.press("EXE")
-        assertEquals("20PRINTAAAAA", console.state.value.lcd.readable())
+        assertEquals("20PRINT AAAA", console.state.value.lcd.readable())
         session.close()
     }
 
@@ -460,6 +460,27 @@ class PbConsoleTest {
         session.close()
     }
 
+    @Test fun wrtSpaceUsesTheSameLineLimitAsOtherKeys() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        console.press("MODE")
+        console.press("1")
+        val prefix = "10 PRINT "
+        val nearLimit = prefix + "A".repeat(PB_INPUT_LIMIT - prefix.length - 1)
+        for ((key, char) in listOf("SPC" to ' ', "B" to 'B')) {
+            console.replaceDraft(nearLimit)
+            console.press(key)
+            val fullLine = nearLimit + char
+            assertEquals(fullLine, console.state.value.draft)
+            assertEquals(PB_INPUT_LIMIT, console.state.value.cursor)
+            console.press("SPC")
+            console.press("C")
+            assertEquals(fullLine, console.state.value.draft)
+            assertEquals(PB_INPUT_LIMIT, console.state.value.cursor)
+        }
+        session.close()
+    }
+
     @Test fun overlongProgramDraftUsesSpaceInsideStringsOnly() = runTest {
         val session = ExecutionSession(backgroundScope)
         val console = PbConsole(session)
@@ -484,10 +505,7 @@ class PbConsoleTest {
             assertTrue(result.diagnostics.isEmpty(), result.diagnostics.toString())
         }
         assertTrue(console.loadProgramBanks(mapOf(0 to "$source\n$loop"), console.programBanks()))
-        assertEquals(
-            "10 ${compact.drop(2)}\n80 ${compactLoop.drop(2)}",
-            console.programBanks()[0],
-        )
+        assertEquals("$source\n$loop", console.programBanks()[0])
         val file = "[P0]\n$loop\n90 END\n[P2]\n10 RETURN"
         assertTrue(console.loadProgramBanks(ProgramBankFile.decode(file), console.programBanks()))
         console.press("MODE")
@@ -503,6 +521,10 @@ class PbConsoleTest {
         val heart = org.digihori.pb.core.PbSymbol.HEART.escape
         assertEquals(PbInputEdit("AXB", 2), replacePbInput("A${heart}B", 1, 1, "X"))
         assertEquals(PbInputEdit("${heart}B", heart.length), replacePbInput("AB", 0, 0, heart))
+        val line = "A${heart}B"
+        assertEquals(2, pbCellPosition(line, 1))
+        assertEquals(3, pbCellPosition(line, 1 + heart.length))
+        assertEquals(4, pbCellPosition(line, line.length))
     }
 
     @Test fun returningToRunShowsReadyWithoutCursorForEveryArea() = runTest {
@@ -585,6 +607,86 @@ class PbConsoleTest {
         session.close()
     }
 
+    @Test fun wrtDisplayRemovesOnlyTheSpacesNeededToFit() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        console.press("MODE")
+        console.press("1")
+        console.replaceDraft("50 PRINT MID(7,A+1);:NEXT A:GOSUB #1:GOSUB #8:GOSUB #9:GOSUB#7")
+        console.press("EXE")
+        console.press("DA")
+        val expected = "50PRINT MID(7,A+1);:NEXT A:GOSUB #1:GOSUB #8:GOSUB #9:GOSUB #7"
+        assertEquals(expected, console.state.value.draft)
+        assertEquals(PB_INPUT_LIMIT, expected.length)
+        session.close()
+    }
+
+    @Test fun wrtKeepsTheHiddenSuffixUntilExe() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        val body = List(14) { "GOSUB #1" }.joinToString(":")
+        val source = "10 $body\n20 END"
+        console.restoreAreas(listOf(source))
+        console.press("MODE")
+        console.press("1")
+        console.press("DA")
+        val visible = ("10" + body.replace(" ", "")).take(PB_INPUT_LIMIT)
+        assertEquals(visible, console.state.value.draft)
+        assertFalse(console.hasProgramDraft(setOf(0)))
+        console.press("DA")
+        assertEquals("20 END", console.state.value.draft)
+        console.press("UA")
+        assertEquals(source, console.programBanks()[0])
+        console.press("EXE")
+        assertEquals("20 END", console.state.value.draft)
+        assertEquals(visible + "20END", console.programBanks()[0].filterNot(Char::isWhitespace))
+        session.close()
+    }
+
+    @Test fun wrtVerticalArrowsLeaveEditsUncommittedUntilExe() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        console.restoreAreas(listOf("10 PRINT 1\n20 PRINT 2"))
+        console.press("MODE")
+        console.press("1")
+        console.press("DA")
+        console.replaceDraft("10 PRINT 9")
+        console.press("DA")
+        assertEquals("20 PRINT 2", console.state.value.draft)
+        console.replaceDraft("20 PRINT 8")
+        console.press("UA")
+        assertEquals("10 PRINT 1", console.state.value.draft)
+        console.replaceDraft("10 PRINT 7")
+        console.press("EXE")
+        assertEquals("20 PRINT 2", console.state.value.draft)
+        console.press("UA")
+        assertEquals("10 PRINT 7", console.state.value.draft)
+        session.close()
+    }
+
+    @Test fun wrtHorizontalArrowsSelectBanksOnOverviewAndMoveCursorInListing() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        console.restoreAreas(listOf("", "10 PRINT 1"))
+        console.press("MODE")
+        console.press("1")
+        console.press("LA")
+        assertEquals(9, console.state.value.area)
+        assertEquals(11, console.state.value.blinkDigitColumn)
+        console.press("RA")
+        assertEquals(0, console.state.value.area)
+        console.press("RA")
+        assertEquals(1, console.state.value.area)
+        assertEquals(3, console.state.value.cursorColumn)
+        console.press("DA")
+        assertEquals("10 PRINT 1", console.state.value.lcd.readable())
+        val cursor = console.state.value.cursor
+        console.press("LA")
+        assertEquals(cursor - 1, console.state.value.cursor)
+        assertEquals(1, console.state.value.area)
+        session.close()
+    }
+
     @Test fun wrtArrowsOpenFirstAndLastLinesWithoutList() = runTest {
         val session = ExecutionSession(backgroundScope)
         val console = PbConsole(session)
@@ -595,11 +697,16 @@ class PbConsoleTest {
         console.importSource("50 PRINT 5\n10 PRINT 1\n20 PRINT 2")
         console.press("DA")
         assertEquals("10 PRINT 1", console.state.value.lcd.readable())
-        console.press("AC")
+        console.press("UA")
+        assertEquals("P  123456789", console.state.value.lcd.readable())
         console.press("UA")
         assertEquals("50 PRINT 5", console.state.value.lcd.readable())
         console.press("UA")
         assertEquals("20 PRINT 2", console.state.value.lcd.readable())
+        console.press("DA")
+        assertEquals("50 PRINT 5", console.state.value.lcd.readable())
+        console.press("DA")
+        assertEquals("P  123456789", console.state.value.lcd.readable())
         session.close()
     }
 

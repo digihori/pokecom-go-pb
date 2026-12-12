@@ -52,9 +52,10 @@ internal fun ApplicationScope.PbSerialWindow(
         var operationMessage by remember { mutableStateOf<String?>(null) }
         var importing by remember { mutableStateOf(false) }
         val received = remember { ByteArrayOutputStream() }
+        val sendResponse = remember { ByteArrayOutputStream() }
+        var sendResponseSize by remember { mutableIntStateOf(0) }
         var receivedSize by remember { mutableIntStateOf(0) }
         var receiveVersion by remember { mutableIntStateOf(0) }
-        var manualVersion by remember { mutableIntStateOf(-1) }
         var overflow by remember { mutableStateOf(false) }
         var program by remember { mutableStateOf<CassetteProgram?>(null) }
         var decodeMessage by remember { mutableStateOf<String?>(null) }
@@ -78,8 +79,13 @@ internal fun ApplicationScope.PbSerialWindow(
                     connection = port
                     val block = ByteArray(4096)
                     while (true) {
+                        val readDuringSend = sending
                         val size = withContext(Dispatchers.IO) { port.read(block) }
-                        if (size > 0 && !overflow) {
+                        if (size > 0 && (readDuringSend || sending)) {
+                            val remaining = PbSerial.MAX_RECEIVE_BYTES - sendResponse.size()
+                            sendResponse.write(block, 0, minOf(size, remaining))
+                            sendResponseSize = sendResponse.size()
+                        } else if (size > 0 && !overflow) {
                             val remaining = PbSerial.MAX_RECEIVE_BYTES - received.size()
                             received.write(block, 0, minOf(size, remaining))
                             overflow = size > remaining
@@ -102,17 +108,21 @@ internal fun ApplicationScope.PbSerialWindow(
             }
         }
 
-        LaunchedEffect(receiveVersion, manualVersion) {
-            if (receivedSize == 0 || overflow) return@LaunchedEffect
+        fun decodeReceived() {
+            if (receivedSize == 0 || overflow) return
+            val version = receiveVersion
             val bytes = received.toByteArray()
-            if (manualVersion != receiveVersion) delay(400)
-            try {
-                program = withContext(Dispatchers.Default) { PbSerial.decode(bytes) }
-                decodeMessage = null
-            } catch (failure: CancellationException) { throw failure }
-            catch (failure: IllegalArgumentException) {
-                program = null
-                decodeMessage = failure.message
+            scope.launch {
+                try {
+                    val decoded = withContext(Dispatchers.Default) { PbSerial.decode(bytes) }
+                    if (receiveVersion != version) return@launch
+                    program = decoded
+                    decodeMessage = null
+                } catch (failure: IllegalArgumentException) {
+                    if (receiveVersion != version) return@launch
+                    program = null
+                    decodeMessage = failure.message
+                }
             }
         }
 
@@ -156,6 +166,8 @@ internal fun ApplicationScope.PbSerialWindow(
             val port = connection ?: return
             if (sending || requested == null) return
             preview = null
+            sendResponse.reset()
+            sendResponseSize = 0
             sending = true
             sent = 0
             sendSize = transmission.bytes.size
@@ -242,7 +254,7 @@ internal fun ApplicationScope.PbSerialWindow(
                             Button(enabled = connection != null && requested != null && !sending,
                                 onClick = { send(transmission) }) { Text(t("送信", "Send")) }
                         }
-                    } else {
+                    } else if (!sending) {
                         Text("$receivedSize " + t("バイト受信", "bytes received"))
                         if (overflow) Text(t("受信バッファがいっぱいです。消去してから再受信してください。",
                             "Receive buffer is full. Clear it and receive the transfer again."), color = MaterialTheme.colorScheme.error)
@@ -259,11 +271,16 @@ internal fun ApplicationScope.PbSerialWindow(
                                 decodeMessage = null
                                 receiveVersion++
                             }) { Text(t("受信を消去", "Clear Receive Buffer")) }
-                            TextButton(enabled = receivedSize > 0 && !overflow, onClick = { manualVersion = receiveVersion }) {
+                            TextButton(enabled = receivedSize > 0 && !overflow, onClick = ::decodeReceived) {
                                 Text(t("デコード", "Decode"))
                             }
                             TextButton(enabled = receivedSize > 0, onClick = { save("pb-receive.bin", received.toByteArray()) }) {
                                 Text(t("Raw 保存", "Save Raw"))
+                            }
+                            if (sendResponseSize > 0) {
+                                TextButton(onClick = { save("pb-send-response.bin", sendResponse.toByteArray()) }) {
+                                    Text(t("送信時の応答を保存", "Save Send Response"))
+                                }
                             }
                             TextButton(enabled = source != null, onClick = {
                                 if (source != null) save("pb-receive.bas", source.encodeToByteArray())

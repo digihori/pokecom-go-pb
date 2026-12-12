@@ -6,6 +6,7 @@ import java.util.Locale
 import org.digihori.pb.session.PbExecutionTiming
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -89,11 +90,16 @@ class AtelierSettingsTest {
             val settings = AtelierSettings(path)
             assertEquals(AtelierMode.Compact, settings.loadMode())
             assertEquals(AtelierLanguage.System, settings.loadLanguage())
+            assertFalse(settings.loadDebugVisible())
             assertTrue(settings.saveMode(AtelierMode.Development))
             assertTrue(settings.saveLanguage(AtelierLanguage.Japanese))
+            assertTrue(settings.saveDebugVisible(true))
             val reopened = AtelierSettings(path)
             assertEquals(AtelierMode.Development, reopened.loadMode())
             assertEquals(AtelierLanguage.Japanese, reopened.loadLanguage())
+            assertTrue(reopened.loadDebugVisible())
+            assertTrue(reopened.saveDebugVisible(false))
+            assertFalse(AtelierSettings(path).loadDebugVisible())
             Files.writeString(path.resolveSibling("display-mode"), "unknown")
             Files.writeString(path.resolveSibling("display-language"), "unknown")
             assertEquals(AtelierMode.Compact, reopened.loadMode())

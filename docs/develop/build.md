@@ -56,7 +56,7 @@ The DMG is written to `desktop-app/build/compose/binaries/main-release/dmg/Pokec
 
 Use hyphens instead of spaces in downloadable release filenames, including ZIP, tar.gz, and DMG files. Include the public version and the target OS and architecture when naming assets on GitHub Releases.
 
-The installed app directory, application bundle, and launcher use `Pokecom-PB-Atelier` in their paths. The app window and Dock use the display name Pokecom PB Atelier.
+The macOS application bundle and Dock name use `PokecomPBAtelier`.
 
 ## Windows and Linux installers
 
@@ -80,7 +80,7 @@ Build and notarize the app first. Then package the already stapled app and notar
 export PB_MAC_SIGNING_IDENTITY='NAME (TEAM_ID)'
 ./gradlew :desktop-app:createReleaseDistributable
 python3 tools/notarize-macos.py \
-  'desktop-app/build/compose/binaries/main-release/app/Pokecom-PB-Atelier.app'
+  'desktop-app/build/compose/binaries/main-release/app/PokecomPBAtelier.app'
 ./gradlew :desktop-app:packageReleaseDmg -x :desktop-app:createReleaseDistributable
 python3 tools/notarize-macos.py \
   desktop-app/build/compose/binaries/main-release/dmg/Pokecom-PB-Atelier-0.1.8.dmg
@@ -119,7 +119,7 @@ Edit the English and Japanese Help, About, and Privacy Policy Markdown files in 
 
 - `./gradlew :desktop-app:run` で Atelier を起動し、ファイルメニューのLOADから `examples/first-edition.bas` を開く。実行状態ウィンドウでは、読み込み時点のソースと実行位置を確認できる。
 - `./gradlew :desktop-app:packageReleaseDmg` で macOS 用の開発用 DMG を生成する。生成物は [既存の DMG 検証手順](implementation-i6b.md) で確認できる。
-- VS Code の開発用ウィンドウを `code --extensionDevelopmentPath="$(pwd)/vscode-extension" "$(pwd)/examples"` で開く。ユーザー設定の `pokecomPb.atelierExecutable` に、DMG からコピーしたアプリまたは `:desktop-app:createDistributable` で生成したアプリの `Contents/MacOS/Pokecom-PB-Atelier` の絶対パスを設定する。
+- VS Code の開発用ウィンドウを `code --extensionDevelopmentPath="$(pwd)/vscode-extension" "$(pwd)/examples"` で開く。ユーザー設定の `pokecomPb.atelierExecutable` に、DMG からコピーしたアプリまたは `:desktop-app:createDistributable` で生成したアプリの `Contents/MacOS/PokecomPBAtelier` の絶対パスを設定する。
 - 保存済みソースを開き、コマンドパレットで「Pokecom PB: 保存済みソースを実行」を選ぶ。「Pokecom PB LCD」出力に固定字形の LCD と入力待ちが出る。「Pokecom PB: INPUTに応答」「Pokecom PB: 実行終了」で操作する。診断は「問題」にも出る。実行中にエディタで編集すると、現在のバッファに対する実行位置表示は消える。
 
 Apple Silicon上のiOS共通セッションは `./gradlew -PcheckPlayerIos=true :pb-session:iosSimulatorArm64Test` で検証できます。

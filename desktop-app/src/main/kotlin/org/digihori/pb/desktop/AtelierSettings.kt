@@ -62,6 +62,15 @@ internal class AtelierSettings(
     fun saveMode(mode: AtelierMode): Boolean =
         write(path.resolveSibling("display-mode")) { Files.writeString(it, mode.name + "\n") }
 
+    fun loadDebugVisible(): Boolean = try {
+        Files.readString(path.resolveSibling("debug-visible")).trim() == "true"
+    } catch (_: IOException) {
+        false
+    }
+
+    fun saveDebugVisible(visible: Boolean): Boolean =
+        write(path.resolveSibling("debug-visible")) { Files.writeString(it, "$visible\n") }
+
     fun loadLanguage(): AtelierLanguage = readChoice("display-language", AtelierLanguage.System)
 
     fun saveLanguage(language: AtelierLanguage): Boolean =
