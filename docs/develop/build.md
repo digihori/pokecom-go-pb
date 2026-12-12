@@ -52,7 +52,7 @@ Build the earlier technical prototype separately in `prototypes/foundation`.
 ./gradlew :desktop-app:packageReleaseDmg
 ```
 
-The DMG is written to `desktop-app/build/compose/binaries/main-release/dmg/Pokecom-PB-Atelier-0.1.8.dmg`. The app's public version is `0.1.8`, and its macOS bundle build number is `9`. See the [historical DMG verification procedure (Japanese)](implementation-i6b.md).
+The DMG is written to `desktop-app/build/compose/binaries/main-release/dmg/Pokecom-PB-Atelier-1.0.0.dmg`. The app's public version is `1.0.0`, and its macOS bundle build number is `10`. See the [historical DMG verification procedure (Japanese)](implementation-i6b.md).
 
 Use hyphens instead of spaces in downloadable release filenames, including ZIP, tar.gz, and DMG files. Include the public version and the target OS and architecture when naming assets on GitHub Releases.
 
@@ -83,7 +83,7 @@ python3 tools/notarize-macos.py \
   'desktop-app/build/compose/binaries/main-release/app/PokecomPBAtelier.app'
 ./gradlew :desktop-app:packageReleaseDmg -x :desktop-app:createReleaseDistributable
 python3 tools/notarize-macos.py \
-  desktop-app/build/compose/binaries/main-release/dmg/Pokecom-PB-Atelier-0.1.8.dmg
+  desktop-app/build/compose/binaries/main-release/dmg/Pokecom-PB-Atelier-1.0.0.dmg
 ```
 
 Use `--profile` to select an existing notarytool profile and `--keychain` if the profile is in a dedicated keychain. If a submission is still processing when the wait times out, rerun the same command with `--submission-id` and the printed ID. The script staples the accepted ticket and checks Gatekeeper. Generate the distribution checksum after stapling.
@@ -109,7 +109,7 @@ The run lists `atelier-windows-x64`, `atelier-linux-amd64`, and `atelier-macos` 
 
 For release builds, all three jobs build the same version-tag commit. After the Windows MSI, Linux DEB, and signed and notarized macOS DMG jobs pass, the workflow attaches the three installers directly to the matching GitHub Release. It creates a draft when the release does not exist. Publish the draft when it is ready. Reruns add missing installers and keep existing assets with the same filename.
 
-To complete or rebuild a release for an existing version, run the workflow from `main` and enter the version in **release_tag** (for example, `v0.1.8`). Leave **windows_only** and **msi_fixture** off. The workflow checks out the tagged application source and requests approval for the macOS signing job through the usual environment. A manual run with **release_tag** empty builds artifacts without attaching them to a release.
+To complete or rebuild a release for an existing version, run the workflow from `main` and enter the version in **release_tag** (for example, `v1.0.0`). Leave **windows_only** and **msi_fixture** off. The workflow checks out the tagged application source and requests approval for the macOS signing job through the usual environment. A manual run with **release_tag** empty builds artifacts without attaching them to a release.
 
 ## Player documentation bundled with the apps
 

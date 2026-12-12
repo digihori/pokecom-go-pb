@@ -14,7 +14,7 @@ Pokecom GO PB は、CASIO PB-100系のBASIC環境を再現するプロジェク�
 
 旧 Pokecom GO シリーズのサポートは終了し、今後は Pokecom PB Atelier と Pokecom PB Player をサポートします。
 
-## Pokecom PB Atelier — テクニカルプレビュー 0.1.8
+## Pokecom PB Atelier — 1.0.0
 
 AtelierはPB BASICのプログラムを作成・実行・デバッグできるデスクトップアプリです。
 
@@ -25,7 +25,7 @@ AtelierはPB BASICのプログラムを作成・実行・デバッグできる�
 
 **[GitHub Releasesからダウンロード](https://github.com/digihori/pokecom-go-pb/releases)**
 
-配布用ワークフローは、Apple Silicon Mac向けDMG（macOS 13以降）、Windows x64向けMSI、Linux amd64向けDEBを生成します。入手可能なファイルはリリースごとに確認してください。テクニカルプレビューではBASICの動作が実機と異なる場合があります。
+配布用ワークフローは、Apple Silicon Mac向けDMG（macOS 13以降）、Windows x64向けMSI、Linux amd64向けDEBを生成します。入手可能なファイルはリリースごとに確認してください。BASIC の動作や速度は実機と異なる場合があります。
 
 アプリ内では **「ヘルプ → はじめに」**でこのページを開けます。**「ヘルプ → Atelier の使い方」**でオフラインガイドを読めます。
 

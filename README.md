@@ -14,7 +14,7 @@ You can SAVE and LOAD programs on a physical pocket computer using WAV audio ove
 
 Support for the original Pokecom GO series has ended. Future support will focus on Pokecom PB Atelier and Pokecom PB Player.
 
-## Pokecom PB Atelier — Technical Preview 0.1.8
+## Pokecom PB Atelier — 1.0.0
 
 Atelier is a desktop app for writing, running, and debugging PB BASIC programs.
 
