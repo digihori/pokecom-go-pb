@@ -169,9 +169,15 @@ if (isMac) {
                 }
             }
             "packageDmg", "packageReleaseDmg" -> {
+                val volumeIcon = layout.projectDirectory.file("packaging/atelier-dmg-volume.icns")
+                val volumeIconScript = rootProject.layout.projectDirectory.file("tools/set-dmg-volume-icon.sh")
+                inputs.files(volumeIcon, volumeIconScript)
                 inputs.property("atelierPublicVersion", atelierVersion)
                 doLast {
                     val dmg = outputDirectory.file("$atelierName-$macBuildVersion.dmg").get().asFile
+                    commands.exec {
+                        commandLine("/bin/sh", volumeIconScript.asFile, dmg, volumeIcon.asFile)
+                    }.result.get().assertNormalExitValue()
                     val releaseDmg = dmg.resolveSibling("Pokecom-PB-Atelier-$atelierVersion.dmg")
                     Files.move(
                         dmg.toPath(),
