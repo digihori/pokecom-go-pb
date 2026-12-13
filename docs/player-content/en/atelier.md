@@ -4,7 +4,7 @@ Pokecom PB Atelier is a desktop app for writing, editing, and troubleshooting PB
 
 ## From Atelier to Player
 
-In Atelier, open File → Send to Player via QR. In Player, open Programs → Scan QR and scan the code on the computer screen. Confirm the import to replace Player's banks with the saved lines from Atelier. The QR transfer works without an internet connection.
+In Atelier, open File → Send to Player via QR. In Player, open Source Files → Scan QR and scan the code on the computer screen. Confirm the import to replace Player's banks with the saved lines from Atelier. The QR transfer works without an internet connection.
 
 ## Moving files in either direction
 

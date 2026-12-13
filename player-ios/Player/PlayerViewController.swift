@@ -7,7 +7,7 @@ func playerText(_ japanese: String, _ english: String) -> String {
     Bundle.main.preferredLocalizations.first?.hasPrefix("ja") == true ? japanese : english
 }
 
-final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
+final class PlayerViewController: UIViewController, UIDocumentPickerDelegate, AVAudioPlayerDelegate {
     private let player = PlayerController(
         preferencesSuite: ProcessInfo.processInfo.environment["PB_PLAYER_PREFERENCES_SUITE"]
     )
@@ -17,6 +17,12 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
     private var loading = false
     private var exportDirectory: URL?
     private weak var cassettePicker: UIDocumentPickerViewController?
+    private weak var wavePlaybackPicker: UIDocumentPickerViewController?
+    private var wavePlayer: AVAudioPlayer?
+    private weak var wavePlaybackDialog: WavePlaybackDialog?
+    private var waveProgressTimer: Timer?
+    private var waveReadTask: Task<Void, Never>?
+    private var waveAudioSessionActive = false
 
     deinit { player.close() }
 
@@ -25,6 +31,8 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        NotificationCenter.default.addObserver(self, selector: #selector(stopWaveOnBackground(_:)),
+                                               name: UIApplication.didEnterBackgroundNotification, object: nil)
         player.onCassetteFile { [weak self] name, data in self?.pickCassette(name: name, data: data) }
         view.backgroundColor = .white
         view.addSubview(panel)
@@ -76,7 +84,7 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
         guard let display, presentedViewController == nil else { return }
         let actions = UIAlertController(title: nil, message: display.sourceInfo.isEmpty ? nil : display.sourceInfo,
                                         preferredStyle: .actionSheet)
-        add(to: actions, playerText("プログラム", "Programs")) { [weak self] in self?.showPrograms() }
+        add(to: actions, playerText("ソースファイル", "Source Files")) { [weak self] in self?.showPrograms() }
         add(to: actions, playerText("設定", "Settings")) { [weak self] in self?.showSettings() }
         add(to: actions, playerText("ヘルプ", "Help")) { [weak self] in self?.showHelp() }
         add(to: actions, playerText("バージョン情報", "About")) { [weak self] in self?.showAbout() }
@@ -84,12 +92,126 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
     }
 
     private func showPrograms() {
-        let actions = UIAlertController(title: playerText("プログラム", "Programs"), message: nil, preferredStyle: .actionSheet)
+        let actions = UIAlertController(title: playerText("ソースファイル", "Source Files"), message: nil,
+                                        preferredStyle: .actionSheet)
         let ready = !loading && display?.running == false
-        add(to: actions, playerText("セーブ…", "Save…"), enabled: !loading) { [weak self] in self?.saveDocument() }
-        add(to: actions, playerText("ロード…", "Load…"), enabled: ready) { [weak self] in self?.openDocument() }
-        add(to: actions, playerText("QR読込…", "Scan QR…"), enabled: ready) { [weak self] in self?.openQrScanner() }
+        add(to: actions, playerText("開く（.bas）", "Open (.bas)"), enabled: ready) { [weak self] in self?.openDocument() }
+        add(to: actions, playerText("保存（.bas）", "Save (.bas)"), enabled: !loading) { [weak self] in self?.saveDocument() }
+        add(to: actions, playerText("QR読込", "Scan QR"), enabled: ready) { [weak self] in self?.openQrScanner() }
+        add(to: actions, playerText("WAV再生", "Play WAV"), enabled: ready) { [weak self] in self?.pickWaveForPlayback() }
         presentMenu(actions)
+    }
+
+    private func pickWaveForPlayback() {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.wav], asCopy: true)
+        wavePlaybackPicker = picker
+        picker.delegate = self
+        present(picker, animated: true)
+    }
+
+    private func showWavePlayback(_ url: URL) {
+        stopWavePlayback()
+        let dialog = WavePlaybackDialog(filename: url.lastPathComponent)
+        dialog.onPlay = { [weak self, weak dialog] in
+            guard let self, let dialog else { return }
+            prepareWave(url, for: dialog)
+        }
+        dialog.onStop = { [weak self] in self?.stopWavePlayback() }
+        wavePlaybackDialog = dialog
+        present(dialog, animated: true)
+    }
+
+    private func prepareWave(_ url: URL, for dialog: WavePlaybackDialog) {
+        dialog.setPlayEnabled(false)
+        waveReadTask = Task { [weak self, weak dialog] in
+            let data = await Task.detached {
+                let accessed = url.startAccessingSecurityScopedResource()
+                defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize
+                guard let size, size <= 64 * 1024 * 1024,
+                      let waveform = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil as String? }
+                return waveform.base64EncodedString()
+            }.value
+            guard !Task.isCancelled, let self, let dialog, wavePlaybackDialog === dialog else { return }
+            if let data {
+                player.prepareWavePlayback(base64: data) { [weak self, weak dialog] conditioned in
+                    guard let self, let dialog, wavePlaybackDialog === dialog else { return }
+                    playWave(url, conditioned: conditioned.flatMap { Data(base64Encoded: $0) }, in: dialog)
+                }
+            } else {
+                playWave(url, conditioned: nil, in: dialog)
+            }
+        }
+    }
+
+    private func playWave(_ url: URL, conditioned: Data?, in dialog: WavePlaybackDialog) {
+        do {
+            let audio: AVAudioPlayer
+            if let conditioned {
+                audio = try AVAudioPlayer(data: conditioned)
+            } else {
+                audio = try AVAudioPlayer(contentsOf: url)
+            }
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback)
+            try session.setActive(true)
+            waveAudioSessionActive = true
+            wavePlayer = audio
+            audio.delegate = self
+            dialog.update(elapsed: 0, total: audio.duration)
+            guard audio.play() else { throw CocoaError(.fileReadCorruptFile) }
+            waveProgressTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
+                Task { @MainActor [weak self] in self?.updateWaveProgress() }
+            }
+        } catch {
+            stopWavePlayback()
+            showError(playerText("WAVを再生できませんでした。", "Could not play the WAV file."))
+        }
+    }
+
+    private func updateWaveProgress() {
+        if let wavePlayer {
+            wavePlaybackDialog?.update(elapsed: wavePlayer.currentTime, total: wavePlayer.duration)
+        }
+    }
+
+    @objc private func stopWaveOnBackground(_ notification: Notification) {
+        stopWavePlayback()
+    }
+
+    private func releaseWaveAudio() {
+        waveReadTask?.cancel()
+        waveReadTask = nil
+        waveProgressTimer?.invalidate()
+        waveProgressTimer = nil
+        wavePlayer?.stop()
+        wavePlayer = nil
+        if waveAudioSessionActive {
+            waveAudioSessionActive = false
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+    }
+
+    private func stopWavePlayback() {
+        releaseWaveAudio()
+        if let dialog = wavePlaybackDialog, !dialog.isBeingDismissed, presentedViewController === dialog {
+            dialog.dismiss(animated: true)
+        }
+        wavePlaybackDialog = nil
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ audio: AVAudioPlayer, successfully flag: Bool) {
+        Task { @MainActor [weak self] in
+            guard let self, wavePlayer === audio else { return }
+            if flag {
+                wavePlaybackDialog?.update(elapsed: audio.duration, total: audio.duration)
+                releaseWaveAudio()
+                wavePlaybackDialog?.setPlayEnabled(true)
+            } else {
+                stopWavePlayback()
+                showError(playerText("WAVを再生できませんでした。", "Could not play the WAV file."))
+            }
+        }
     }
 
     private func showSettings() {
@@ -315,7 +437,10 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
     }
 
     private func finishCassettePicker(_ controller: UIDocumentPickerViewController, data: String?) {
-        let complete: () -> Void = { [weak self] in self?.player.completeCassetteFile(base64: data) }
+        afterDismissal(controller) { [weak self] in self?.player.completeCassetteFile(base64: data) }
+    }
+
+    private func afterDismissal(_ controller: UIViewController, then complete: @escaping () -> Void) {
         if controller.isBeingDismissed, let transition = controller.transitionCoordinator,
            transition.animate(alongsideTransition: nil, completion: { _ in complete() }) {
             return
@@ -328,6 +453,13 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
     }
 
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        if controller === wavePlaybackPicker {
+            wavePlaybackPicker = nil
+            if let url = urls.first {
+                afterDismissal(controller) { [weak self] in self?.showWavePlayback(url) }
+            }
+            return
+        }
         if controller === cassettePicker {
             cassettePicker = nil
             if exportDirectory != nil {
@@ -354,6 +486,10 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
     }
 
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        if controller === wavePlaybackPicker {
+            wavePlaybackPicker = nil
+            return
+        }
         if controller === cassettePicker {
             cassettePicker = nil
             finishCassettePicker(controller, data: nil)
@@ -397,6 +533,77 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
         let alert = UIAlertController(title: playerText("エラー", "Error"), message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         present(alert, animated: true)
+    }
+}
+
+private final class WavePlaybackDialog: UIViewController {
+    private let filename: String
+    private let progress = UIProgressView(progressViewStyle: .default)
+    private let time = UILabel()
+    private let playButton = UIButton(type: .system)
+    var onPlay: (() -> Void)?
+    var onStop: (() -> Void)?
+
+    init(filename: String) {
+        self.filename = filename
+        super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .formSheet
+        preferredContentSize = CGSize(width: 380, height: 240)
+        isModalInPresentation = true
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+        let title = UILabel()
+        title.font = .preferredFont(forTextStyle: .headline)
+        title.text = playerText("WAV再生", "WAV Playback")
+        let file = UILabel()
+        file.text = filename
+        file.lineBreakMode = .byTruncatingMiddle
+        let warning = UILabel()
+        warning.numberOfLines = 0
+        warning.text = playerText("大音量にご注意ください。", "Caution: playback may be loud.")
+        warning.textColor = .secondaryLabel
+        progress.accessibilityLabel = playerText("再生の進捗", "Playback Progress")
+        time.font = .monospacedDigitSystemFont(ofSize: 15, weight: .regular)
+        playButton.setTitle(playerText("再生", "Play"), for: .normal)
+        playButton.addAction(UIAction { [weak self] _ in self?.onPlay?() }, for: .touchUpInside)
+        let stop = UIButton(type: .system)
+        stop.setTitle(playerText("停止", "Stop"), for: .normal)
+        stop.addAction(UIAction { [weak self] _ in self?.onStop?() }, for: .touchUpInside)
+        let buttons = UIStackView(arrangedSubviews: [playButton, stop])
+        buttons.distribution = .fillEqually
+        let content = UIStackView(arrangedSubviews: [title, file, warning, progress, time, buttons])
+        content.axis = .vertical
+        content.spacing = 10
+        content.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(content)
+        let safe = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 24),
+            content.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -24),
+            content.centerYAnchor.constraint(equalTo: safe.centerYAnchor),
+            buttons.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+        ])
+        update(elapsed: 0, total: 0)
+    }
+
+    func setPlayEnabled(_ enabled: Bool) {
+        playButton.isEnabled = enabled
+    }
+
+    func update(elapsed: TimeInterval, total: TimeInterval) {
+        func timestamp(_ value: TimeInterval) -> String {
+            let seconds = Int(max(0, value))
+            return String(format: "%d:%02d", seconds / 60, seconds % 60)
+        }
+        let fraction = total > 0 ? max(0, min(elapsed / total, 1)) : 0
+        let duration = total > 0 ? timestamp(total) : "--:--"
+        progress.progress = Float(fraction)
+        time.text = "\(timestamp(elapsed)) / \(duration) (\(Int(fraction * 100))%)"
     }
 }
 

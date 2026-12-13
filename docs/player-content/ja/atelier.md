@@ -4,7 +4,7 @@ Pokecom PB Atelierは、PCでPB-100系のBASICプログラムを作成・編集�
 
 ## AtelierからPlayerへ
 
-Atelierの「ファイル」→「PlayerへQRで送る…」でQRを表示し、Playerの「プログラム」→「QR読込…」で読み取ります。読み込みを確定すると、Atelierで確定済みの全バンクがPlayerに入ります。QR転送にインターネット接続は不要です。
+Atelierの「ファイル」→「PlayerへQRで送る…」でQRを表示し、Playerの「ソースファイル」→「QR読込…」で読み取ります。読み込みを確定すると、Atelierで確定済みの全バンクがPlayerに入ります。QR転送にインターネット接続は不要です。
 
 ## ファイルで受け渡す
 

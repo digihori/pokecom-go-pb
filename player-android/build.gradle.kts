@@ -10,8 +10,8 @@ android {
         applicationId = "org.digihori.pb.player"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.1.0"
     }
     sourceSets["main"].assets.srcDir(rootProject.file("docs/player-content"))
     compileOptions {

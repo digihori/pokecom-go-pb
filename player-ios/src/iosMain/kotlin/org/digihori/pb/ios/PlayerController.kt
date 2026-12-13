@@ -170,6 +170,15 @@ class PlayerController(preferencesSuite: String?) {
         cassetteResult?.complete(base64)
     }
 
+    fun prepareWavePlayback(base64: String, onReady: (String?) -> Unit) {
+        scope.launch {
+            val conditioned = withContext(Dispatchers.Default) {
+                runCatching { cassettePlaybackPcm16(Base64.decode(base64))?.let(Base64::encode) }.getOrNull()
+            }
+            onReady(conditioned)
+        }
+    }
+
     fun exportPrograms(onReady: (String) -> Unit) {
         scope.launch {
             val banks = console.programBanks().withIndex().associate { it.index to it.value }

@@ -33,22 +33,7 @@ object PbWav {
 
     fun encodeSegments(segments: List<ByteArray>): ByteArray {
         val pcmLength = (segments.size * LEADER + 12 * segments.sumOf { it.size }) * CELL
-        val wave = ByteArray(44 + pcmLength)
-        fun putInt(at: Int, value: Int, size: Int = 4) {
-            repeat(size) { wave[at + it] = (value shr (8 * it)).toByte() }
-        }
-        "RIFF".encodeToByteArray().copyInto(wave)
-        putInt(4, 36 + pcmLength)
-        "WAVEfmt ".encodeToByteArray().copyInto(wave, 8)
-        putInt(16, 16)
-        putInt(20, 1, 2)
-        putInt(22, 1, 2)
-        putInt(24, RATE)
-        putInt(28, RATE)
-        putInt(32, 1, 2)
-        putInt(34, 8, 2)
-        "data".encodeToByteArray().copyInto(wave, 36)
-        putInt(40, pcmLength)
+        val wave = monoPcmBuffer(pcmLength, RATE, bits = 8)
         var offset = 44
         fun append(cell: ByteArray) {
             cell.copyInto(wave, offset)
@@ -61,6 +46,46 @@ object PbWav {
                 repeat(12) { append(if (word and (1 shl it) == 0) spaces else marks) }
             }
         }
+        return wave
+    }
+
+    internal fun encodeMonoPcm16(audio: WavAudio, sampleRate: Int = audio.sampleRate): ByteArray {
+        val samples = audio.channels.single()
+        val frames = ((samples.size.toLong() * sampleRate + audio.sampleRate / 2) / audio.sampleRate)
+            .coerceAtLeast(1)
+        require(frames * 2 <= MAX_FILE - 44) { "Playback WAV exceeds the size limit" }
+        val wave = monoPcmBuffer(frames.toInt() * 2, sampleRate, bits = 16)
+        repeat(frames.toInt()) { index ->
+            val position = index.toLong() * audio.sampleRate
+            val first = (position / sampleRate).toInt().coerceAtMost(samples.lastIndex)
+            val second = minOf(first + 1, samples.lastIndex)
+            val fraction = (position % sampleRate) / sampleRate.toDouble()
+            val sample = samples[first] + (samples[second] - samples[first]) * fraction
+            val value = (sample * 32768).roundToInt().coerceIn(-32768, 32767)
+            wave[44 + index * 2] = value.toByte()
+            wave[45 + index * 2] = (value shr 8).toByte()
+        }
+        return wave
+    }
+
+    private fun monoPcmBuffer(pcmLength: Int, rate: Int, bits: Int): ByteArray {
+        val wave = ByteArray(44 + pcmLength)
+        val frameBytes = bits / 8
+        fun putInt(at: Int, value: Int, size: Int = 4) {
+            repeat(size) { wave[at + it] = (value shr (8 * it)).toByte() }
+        }
+        "RIFF".encodeToByteArray().copyInto(wave)
+        putInt(4, 36 + pcmLength)
+        "WAVEfmt ".encodeToByteArray().copyInto(wave, 8)
+        putInt(16, 16)
+        putInt(20, 1, 2)
+        putInt(22, 1, 2)
+        putInt(24, rate)
+        putInt(28, rate * frameBytes)
+        putInt(32, frameBytes, 2)
+        putInt(34, bits, 2)
+        "data".encodeToByteArray().copyInto(wave, 36)
+        putInt(40, pcmLength)
         return wave
     }
 

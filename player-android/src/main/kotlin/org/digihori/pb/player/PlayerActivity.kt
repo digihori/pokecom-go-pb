@@ -3,6 +3,12 @@ package org.digihori.pb.player
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaDataSource
+import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Bundle
 import android.os.Build
 import android.os.Handler
@@ -24,6 +30,7 @@ import com.journeyapps.barcodescanner.ScanIntentResult
 import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.*
 import kotlin.coroutines.CoroutineContext
+import java.util.Locale
 import kotlin.math.roundToInt
 import org.digihori.pb.core.*
 import org.digihori.pb.session.*
@@ -43,6 +50,12 @@ class PlayerActivity : Activity() {
     private var sourceInfo = ""
     private var request: InputRequest? = null
     private var cassettePicker: CompletableDeferred<android.net.Uri?>? = null
+    private var wavePlayer: MediaPlayer? = null
+    private var waveDialog: AlertDialog? = null
+    private var waveWork: Job? = null
+    private var waveProgress: ProgressBar? = null
+    private var waveTime: TextView? = null
+    private var audioFocus: AudioFocusRequest? = null
     private var loading = false
     private var showButtonNavigation = true
     private val heldKeys = mutableMapOf<String, Long>()
@@ -175,20 +188,21 @@ class PlayerActivity : Activity() {
             }
         }
         PopupMenu(this, anchor).apply {
-            val programs = menu.addSubMenu(tr("プログラム", "Programs"))
-            programs.action(tr("セーブ…", "Save…"), !loading) {
-                pickProgramFile(Intent.ACTION_CREATE_DOCUMENT, SAVE_SOURCE)
-            }
-            programs.action(tr("ロード…", "Load…"), ready) {
+            val programs = menu.addSubMenu(tr("ソースファイル", "Source Files"))
+            programs.action(tr("開く（.bas）", "Open (.bas)"), ready) {
                 pickProgramFile(Intent.ACTION_OPEN_DOCUMENT, OPEN_SOURCE)
             }
-            programs.action(tr("QR読込…", "Scan QR…"), ready) {
+            programs.action(tr("保存（.bas）", "Save (.bas)"), !loading) {
+                pickProgramFile(Intent.ACTION_CREATE_DOCUMENT, SAVE_SOURCE)
+            }
+            programs.action(tr("QR読込", "Scan QR"), ready) {
                 val options = ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
                     .setPrompt(tr("AtelierのプログラムQRを読み取ってください。", "Scan the program QR code shown in Atelier."))
                     .setBeepEnabled(false)
                 @Suppress("DEPRECATION")
                 startActivityForResult(options.createScanIntent(this@PlayerActivity), OPEN_QR)
             }
+            programs.action(tr("WAV再生", "Play WAV"), ready, ::pickWaveForPlayback)
             val settings = menu.addSubMenu(tr("設定", "Settings"))
             settings.action(tr("CPU速度（${snapshot.pbSpeedPercent ?: 100}%）", "CPU speed (${snapshot.pbSpeedPercent ?: 100}%)")) {
                 val speeds = PbExecutionTiming.speedOptions
@@ -288,22 +302,14 @@ class PlayerActivity : Activity() {
             val saving = data != null
             startActivityForResult(Intent(if (saving) Intent.ACTION_CREATE_DOCUMENT else Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
-                type = if (saving) "audio/wav" else "*/*"
-                if (saving) putExtra(Intent.EXTRA_TITLE, "$name.wav")
+                if (saving) {
+                    type = "audio/wav"
+                    putExtra(Intent.EXTRA_TITLE, "$name.wav")
+                } else useWaveTypes()
             }, CASSETTE_FILE)
             val uri = picker.await() ?: return null
             return withContext(Dispatchers.IO) {
-                if (data == null) checkNotNull(contentResolver.openInputStream(uri)).use {
-                    val output = java.io.ByteArrayOutputStream()
-                    val buffer = ByteArray(8192)
-                    while (true) {
-                        val count = it.read(buffer)
-                        if (count < 0) break
-                        require(output.size() + count <= PbWav.MAX_FILE) { "WAV exceeds the input size limit" }
-                        output.write(buffer, 0, count)
-                    }
-                    output.toByteArray()
-                } else {
+                if (data == null) readWaveFile(uri) else {
                     checkNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(data) }
                     byteArrayOf()
                 }
@@ -311,6 +317,180 @@ class PlayerActivity : Activity() {
         } finally {
             cassettePicker = null
         }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun pickWaveForPlayback() {
+        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            useWaveTypes()
+        }, OPEN_WAVE_PLAYBACK)
+    }
+
+    private fun Intent.useWaveTypes() {
+        type = "audio/*"
+        putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave"))
+    }
+
+    private fun readWaveFile(uri: Uri): ByteArray = checkNotNull(contentResolver.openInputStream(uri)).use {
+        val output = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (true) {
+            val count = it.read(buffer)
+            if (count < 0) break
+            require(output.size() + count <= PbWav.MAX_FILE) { "WAV exceeds the input size limit" }
+            output.write(buffer, 0, count)
+        }
+        output.toByteArray()
+    }
+
+    private fun showWavePlayback(uri: Uri) {
+        stopWave()
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(10), dp(24), 0)
+            addView(TextView(this@PlayerActivity).apply {
+                text = tr("大音量にご注意ください。", "Caution: playback may be loud.")
+            })
+            val progress = ProgressBar(this@PlayerActivity, null, android.R.attr.progressBarStyleHorizontal)
+            progress.max = 100
+            addView(progress, LinearLayout.LayoutParams(-1, -2))
+            waveProgress = progress
+            val time = TextView(this@PlayerActivity)
+            addView(time)
+            waveTime = time
+        }
+        updateWaveProgress(0, 0)
+        val dialog = AlertDialog.Builder(this).setTitle(tr("WAV再生", "WAV Playback"))
+            .setView(content)
+            .setPositiveButton(tr("再生", "Play"), null)
+            .setNegativeButton(tr("停止", "Stop")) { _, _ -> stopWave() }
+            .setOnCancelListener { stopWave() }
+            .show()
+        waveDialog = dialog
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { button ->
+            button.isEnabled = false
+            waveWork = scope.launch {
+                try {
+                    val conditioned = try {
+                        val bytes = withContext(Dispatchers.IO) { readWaveFile(uri) }
+                        withContext(Dispatchers.Default) { cassettePlaybackPcm16(bytes, sampleRate = 48000) }
+                    } catch (_: IllegalArgumentException) {
+                        // The platform player can handle WAV formats outside cassette analysis limits.
+                        null
+                    }
+                    if (waveDialog === dialog) playWave(uri, conditioned)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    if (waveDialog === dialog) reportWavePlaybackError()
+                }
+            }
+        }
+    }
+
+    private fun playWave(uri: Uri, conditioned: ByteArray?) {
+        val device = getSystemService(AudioManager::class.java)
+        val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+        val player = MediaPlayer()
+        wavePlayer = player
+        try {
+            player.setAudioAttributes(attributes)
+            if (conditioned == null) player.setDataSource(this, uri)
+            else player.setDataSource(WaveMemorySource(conditioned))
+            player.setOnPreparedListener {
+                if (wavePlayer !== player) return@setOnPreparedListener
+                val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(attributes)
+                    .setWillPauseWhenDucked(true)
+                    .setOnAudioFocusChangeListener { change ->
+                        if (change < 0 && wavePlayer === player) stopWave()
+                    }
+                    .build()
+                if (device.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                    audioFocus = focus
+                    try {
+                        player.start()
+                        val duration = player.duration
+                        waveWork = scope.launch {
+                            while (wavePlayer === player) {
+                                updateWaveProgress(player.currentPosition, duration)
+                                delay(200)
+                            }
+                        }
+                    } catch (_: IllegalStateException) {
+                        reportWavePlaybackError()
+                    }
+                } else {
+                    stopWave()
+                    notifyPlayer(tr("音声出力を開始できませんでした。", "Could not start audio playback."))
+                }
+            }
+            player.setOnCompletionListener {
+                if (wavePlayer === player) {
+                    updateWaveProgress(it.duration, it.duration)
+                    releaseWaveAudio()
+                    waveDialog?.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = true
+                }
+            }
+            player.setOnErrorListener { _, _, _ ->
+                if (wavePlayer === player) reportWavePlaybackError()
+                true
+            }
+            player.prepareAsync()
+        } catch (_: Exception) {
+            reportWavePlaybackError()
+        }
+    }
+
+    private fun updateWaveProgress(elapsed: Int, total: Int) {
+        fun time(milliseconds: Int): String {
+            val seconds = milliseconds.coerceAtLeast(0) / 1000
+            return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)
+        }
+        val percent = if (total > 0) (elapsed.toLong() * 100 / total).toInt().coerceIn(0, 100) else 0
+        val duration = if (total > 0) time(total) else "--:--"
+        waveProgress?.progress = percent
+        waveTime?.text = "${time(elapsed)} / $duration ($percent%)"
+    }
+
+    private class WaveMemorySource(private val bytes: ByteArray) : MediaDataSource() {
+        override fun getSize(): Long = bytes.size.toLong()
+
+        override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+            if (size == 0) return 0
+            if (position >= bytes.size) return -1
+            val start = position.toInt()
+            val count = minOf(size, bytes.size - start)
+            bytes.copyInto(buffer, offset, start, start + count)
+            return count
+        }
+
+        override fun close() = Unit
+    }
+
+    private fun reportWavePlaybackError() {
+        stopWave()
+        notifyPlayer(tr("WAVを再生できませんでした。", "Could not play the WAV file."))
+    }
+
+    private fun releaseWaveAudio() {
+        waveWork?.cancel()
+        waveWork = null
+        val player = wavePlayer
+        wavePlayer = null
+        player?.release()
+        audioFocus?.let { getSystemService(AudioManager::class.java).abandonAudioFocusRequest(it) }
+        audioFocus = null
+    }
+
+    private fun stopWave() {
+        releaseWaveAudio()
+        waveProgress = null
+        waveTime = null
+        waveDialog?.dismiss()
+        waveDialog = null
     }
 
     private fun notifyPlayer(message: String) {
@@ -326,6 +506,11 @@ class PlayerActivity : Activity() {
     override fun onResume() {
         super.onResume()
         scope.launch { session.submit(SessionCommand.SetForeground(true)) }
+    }
+
+    override fun onStop() {
+        stopWave()
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -351,6 +536,7 @@ class PlayerActivity : Activity() {
                 checkNotNull(contentResolver.openInputStream(uri))
             }
             SAVE_SOURCE -> save(uri)
+            OPEN_WAVE_PLAYBACK -> showWavePlayback(uri)
         }
     }
 
@@ -518,5 +704,6 @@ class PlayerActivity : Activity() {
         const val OPEN_SOURCE = 1
         const val OPEN_QR = 2
         const val SAVE_SOURCE = 3
+        const val OPEN_WAVE_PLAYBACK = 11
     }
 }

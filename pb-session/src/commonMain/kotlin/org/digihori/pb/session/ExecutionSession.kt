@@ -350,6 +350,8 @@ class ExecutionSession(
                     val result = try {
                         checkNotNull(handler) { "Cassette transfer is unavailable" }
                         SessionCommand.FinishTransfer(handler(effect.request), null)
+                    } catch (_: CassetteFileCancelled) {
+                        SessionCommand.EndRun
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {

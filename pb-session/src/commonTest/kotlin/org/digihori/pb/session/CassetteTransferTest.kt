@@ -89,6 +89,90 @@ class CassetteTransferTest {
     }
 
     @Test
+    fun cancellingGetFileSelectionReturnsToReadyAndKeepsVariables() = runTest {
+        val session = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime })
+        val console = PbConsole(session, backgroundScope)
+        console.cassetteFile = { _, _ -> null }
+        console.replaceDraft("A=42")
+        console.press("EXE")
+        console.replaceDraft("GET A")
+        console.press("EXE")
+        assertNull(console.state.value.message)
+        fun lcd() = (0 until LcdFrame.WIDTH).map {
+            (console.state.value.lcd[it] as PbCharacter.Text).value
+        }.joinToString("").trimEnd()
+        assertEquals("READY P0", lcd())
+        console.replaceDraft("A")
+        console.press("EXE")
+        assertEquals(42.0, lcd().trim().toDouble())
+    }
+
+    @Test
+    fun cancellingGetFileSelectionDuringProgramStopsBeforeNextStatement() = runTest {
+        val session = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime })
+        session.submit(SessionCommand.SetInstructionDelay(1))
+        val console = PbConsole(session, backgroundScope)
+        val closePicker = CompletableDeferred<Unit>()
+        console.cassetteFile = { _, _ ->
+            closePicker.await()
+            null
+        }
+        console.importSource("10 A=42\n20 GET A\n30 A=99:END")
+        console.replaceDraft("RUN")
+        console.press("EXE")
+        advanceTimeBy(20)
+        runCurrent()
+        assertTrue(session.state.value.waitingForTransfer)
+        closePicker.complete(Unit)
+        advanceTimeBy(20)
+        runCurrent()
+        val result = session.state.value
+        assertEquals(SessionStatus.READY, result.status)
+        assertFalse(result.waitingForTransfer)
+        assertNull(result.diagnostic)
+        assertEquals(42.0, result.variables[VariableId("A")]?.text?.toDouble())
+    }
+
+    @Test
+    fun unnamedSaveKeepsTheOriginalWaveForMobilePlayback() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session, backgroundScope)
+        var saved: ByteArray? = null
+        console.cassetteFile = { _, bytes ->
+            saved = assertNotNull(bytes)
+            byteArrayOf()
+        }
+        console.importSource("10 PRINT X")
+        console.replaceDraft("SAVE")
+        console.press("EXE")
+
+        val before = assertNotNull(saved)
+        assertNull(cassettePlaybackPcm16(before))
+        val decoded = PbWav.analyze(PbWav.read(before), 0)
+        assertTrue(decoded.issues.isEmpty(), decoded.issues.toString())
+        assertEquals(0xD0, decoded.segments.first().first().value)
+        assertEquals("10 PRINT X", decoded.program?.banks?.get(0))
+        session.close()
+    }
+
+    @Test
+    fun androidPlaybackConvertsAnUnnamedSaveTo48kWithoutChangingCassetteFrames() {
+        val source = PbWav.encodeSegments(PbCassette.encode("10 PRINT X", null, wav = true, allBanks = false))
+        val original = PbWav.read(source)
+        val playback = assertNotNull(cassettePlaybackPcm16(source, sampleRate = 48000))
+        val audio = PbWav.read(playback)
+        assertEquals(48000, audio.sampleRate)
+        assertEquals(16, audio.bitDepth)
+        assertEquals(1, audio.channels.size)
+        assertEquals(original.channels.single().size / 22050.0, audio.channels.single().size / 48000.0, 1.0 / 48000)
+        val decoded = PbWav.analyze(audio, 0)
+        assertTrue(decoded.issues.isEmpty(), decoded.issues.toString())
+        assertContentEquals(PbWav.analyze(original, 0).raw(), decoded.raw())
+        assertEquals("10 PRINT X", decoded.program?.banks?.get(0))
+        assertNull(cassettePlaybackPcm16(playback, sampleRate = 48000))
+    }
+
+    @Test
     fun directSaveAndLoadRoundTripButProgramCommandsFailWithErr2() = runTest {
         val session = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime })
         session.submit(SessionCommand.SetInstructionDelay(1))

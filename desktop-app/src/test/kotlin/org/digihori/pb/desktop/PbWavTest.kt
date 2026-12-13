@@ -3,6 +3,8 @@ package org.digihori.pb.desktop
 import java.nio.ByteBuffer
 import java.nio.ByteOrder.LITTLE_ENDIAN
 import kotlin.test.*
+import org.digihori.pb.session.prepareOpenedCassetteWave
+import org.digihori.pb.session.cassettePlaybackPcm16
 
 class PbWavTest {
     @Test fun referenceSaveABytesAndRoundTrip() {
@@ -99,6 +101,20 @@ class PbWavTest {
         assertEquals("10 END", assertNotNull(PbWav.analyze(prepared.audio, 0).program).banks[0])
         assertNotSame(quiet, adjusted)
         assertFalse(prepareOpenedCassetteWave(original).levelRaised)
+    }
+
+    @Test fun mobilePlaybackEncodesQuietCassetteAsLouderPcm16AtTheSameRate() {
+        val bytes = PbWav.encode("10 END", "test.bas")
+        for (index in 44 until bytes.size) {
+            bytes[index] = (128 + ((bytes[index].toInt() and 255) - 128) / 8).toByte()
+        }
+        val original = PbWav.read(bytes)
+        val playable = PbWav.read(assertNotNull(cassettePlaybackPcm16(bytes)))
+        assertEquals(original.sampleRate, playable.sampleRate)
+        assertEquals(16, playable.bitDepth)
+        assertEquals(original.channels.single().size, playable.channels.single().size)
+        assertTrue(playable.channels.single().max() > original.channels.single().max() * 4)
+        assertEquals("10 END", assertNotNull(PbWav.analyze(playable, 0).program).banks[0])
     }
 
     @Test fun ordinaryWaveformKeepsItsChannelsAndLevel() {

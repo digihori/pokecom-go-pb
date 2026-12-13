@@ -90,12 +90,12 @@ class PbConsole(
             return if (outgoing != null) null else PbVariableCassette.decode(result).variables
         }
         val transfer = checkNotNull(cassetteFile) { "Cassette file I/O is unavailable" }
-        val bytes = withContext(Dispatchers.Default) {
-            request.outgoing?.let { PbWav.encodeSegments(PbVariableCassette.encode(request)) }
+        val bytes = if (request.outgoing == null) null else withContext(Dispatchers.Default) {
+            PbWav.encodeSegments(PbVariableCassette.encode(request))
         }
         val suggestedName = request.name.ifEmpty { "variables" }
         while (true) {
-            val result = transfer(suggestedName, bytes) ?: throw IllegalStateException("Cassette file transfer cancelled")
+            val result = transfer(suggestedName, bytes) ?: throw CassetteFileCancelled()
             if (bytes != null) return null
             val file = withContext(Dispatchers.Default) {
                 PbWav.decodeVariables(result)
@@ -731,6 +731,9 @@ class PbConsole(
         val effect = if (first !is ExecutionEffect.TransferRequired) first else {
             try {
                 machine.completeTransfer(transferVariables(first.request))
+            } catch (_: CassetteFileCancelled) {
+                displayReady()
+                return
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

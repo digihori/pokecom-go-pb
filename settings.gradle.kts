@@ -11,6 +11,11 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories {
         if (providers.gradleProperty("ciMavenCentralMirror").orNull == "true") {
+            // Resolve AndroidX from its publishing repository before a Maven Central miss can hit a rate limit.
+            google {
+                name = "GoogleAndroidX"
+                content { includeGroupByRegex("androidx[.].+") }
+            }
             maven("https://maven-central.storage-download.googleapis.com/maven2")
         }
         mavenCentral()
