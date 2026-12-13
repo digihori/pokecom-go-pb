@@ -26,6 +26,9 @@ sealed interface Instruction {
     data class InputString(val variable: StringVariableId, val prompt: LcdText? = null, val offset: Expression? = null) : Instruction
     data class PrintVariable(val variable: VariableId) : Instruction
     data class PrintText(val text: LcdText) : Instruction
+    data class VariableTransfer(val sending: Boolean, val name: String, val dedicated: Boolean,
+        val first: VariableTransferTarget?, val last: VariableTransferTarget?) : Instruction
+    data object DirectOnly : Instruction
     data object Stop : Instruction
     data object End : Instruction
 }
@@ -90,6 +93,8 @@ class CompiledProgram(val source: SourceDocument, instructions: List<LocatedInst
 
 sealed interface ExecutionEffect {
     data object Advanced : ExecutionEffect
+    data class TransferCompleted(val name: String) : ExecutionEffect
+    data class TransferRequired(val request: VariableTransferRequest) : ExecutionEffect
     data class InputRequired(val target: InputTarget, val prompt: LcdText? = null) : ExecutionEffect
     data class PrintItem(val text: LcdText, val column: Int?)
     data class Output(val text: LcdText, val number: FormattedNumber? = null, val continuous: Boolean = false, val column: Int? = null,
@@ -192,6 +197,7 @@ class ExecutionMachine(program: CompiledProgram, private val arithmetic: Decimal
     }
 
     private var input: InputTarget? = null
+    private var transfer: VariableTransferRequest? = null
     private var finished = false
     private var diagnostic: Diagnostic? = null
 
@@ -265,10 +271,58 @@ class ExecutionMachine(program: CompiledProgram, private val arithmetic: Decimal
         if (position == program.size) finished = true
     }
 
-    fun nextInstruction(): Instruction? = if (finished || input != null) null else program[position].instruction
+    private fun prepareTransfer(instruction: Instruction.VariableTransfer, span: SourceSpan): VariableTransferRequest {
+        fun slot(target: VariableTransferTarget): Int {
+            val id = resolve(target.variable, target.offset).value
+            return if (id.startsWith('@')) id.drop(1).toInt() - 1 else id.single() - 'A'
+        }
+        val first = instruction.first?.let(::slot)
+        val last = instruction.last?.let(::slot) ?: first
+        if (first != null && checkNotNull(last) < first) {
+            executionError("CASSETTE_ARGUMENT", "PUT or GET variable range is reversed", span)
+        }
+        val count = if (first == null) 0 else checkNotNull(last) - first + 1
+        val outgoing = if (!instruction.sending) null else CassetteVariables(
+            if (instruction.dedicated) strings[StringVariableId("$")] ?: LcdText.plain("") else null,
+            List(count) { index ->
+                val id = pbVariableSlot(checkNotNull(first) + index)
+                val text = strings[StringVariableId(id.value + "$")]
+                if (text != null && text.length > 0) CassetteVariable.Text(text)
+                else CassetteVariable.Number(variables[id] ?: DecimalValue.parse("0")!!)
+            },
+        )
+        return VariableTransferRequest(instruction.name, first, count, instruction.dedicated, outgoing)
+    }
+
+    fun completeTransfer(received: CassetteVariables?, failure: String? = null): ExecutionEffect {
+        val request = checkNotNull(transfer)
+        transfer = null
+        val span = program[position].location.span
+        if (failure != null) {
+            val error = Diagnostic("CASSETTE_TRANSFER", failure, DiagnosticKind.EXECUTION, span)
+            diagnostic = error
+            finished = true
+            return ExecutionEffect.Failed(error)
+        }
+        if (received != null && request.outgoing == null) {
+            if (request.includeDedicated) received.dedicated?.let { assignString(StringVariableId("$"), it) }
+            received.slots.take(request.slotCount).forEachIndexed { index, value ->
+                val id = pbVariableSlot(checkNotNull(request.firstSlot) + index)
+                when (value) {
+                    is CassetteVariable.Number -> assignNumber(id, value.value)
+                    is CassetteVariable.Text -> assignString(StringVariableId(id.value + "$"), value.value)
+                }
+            }
+        }
+        completeInput()
+        return if (received != null && request.outgoing == null) ExecutionEffect.TransferCompleted(received.fileName)
+        else if (finished) ExecutionEffect.Finished else ExecutionEffect.Advanced
+    }
+
+    fun nextInstruction(): Instruction? = if (finished || input != null || transfer != null) null else program[position].instruction
 
     fun step(): ExecutionEffect {
-        check(!finished && input == null) { "Machine is not executable" }
+        check(!finished && input == null && transfer == null) { "Machine is not executable" }
         val current = program[position]
         var nextPosition = position + 1
         var nextProgram = program
@@ -448,6 +502,12 @@ class ExecutionMachine(program: CompiledProgram, private val arithmetic: Decimal
                 formattedOutput(value)
             }
             is Instruction.PrintText -> ExecutionEffect.Output(instruction.text)
+            is Instruction.VariableTransfer -> {
+                val request = prepareTransfer(instruction, current.location.span)
+                transfer = request
+                return ExecutionEffect.TransferRequired(request)
+            }
+            Instruction.DirectOnly -> executionError("DIRECT_ONLY", "SAVE and LOAD require direct mode", current.location.span)
             Instruction.Stop -> ExecutionEffect.Stopped
             Instruction.End -> { finished = true; ExecutionEffect.Finished }
         } } catch (failure: EvaluationFailure) {

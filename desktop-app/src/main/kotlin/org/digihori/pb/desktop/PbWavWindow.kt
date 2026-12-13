@@ -98,8 +98,13 @@ internal fun ApplicationScope.PbWavWindow(
                             }) { Text("CH ${channel + 1}") }
                         }
                     }
-                    Text(if (program != null) t("検証済み", "Validated") else t("未検証", "Unvalidated"),
-                        color = if (program == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                    val validated = program != null || result.variables != null
+                    Text(if (validated) t("検証済み", "Validated") else t("未検証", "Unvalidated"),
+                        color = if (validated) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                    result.variables?.let { file ->
+                        Text(listOf("VF", file.name, t("変数 ${file.variables.slots.size} 枠", "${file.variables.slots.size} variable slots"))
+                            .filter(String::isNotEmpty).joinToString(" · "))
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Button(enabled = canImport && program != null && !importing, onClick = {
                             if (program != null) scope.launch {
@@ -131,8 +136,10 @@ internal fun ApplicationScope.PbWavWindow(
                                 Text(listOf(program.format, program.name).filter(String::isNotBlank).joinToString(" · "))
                                 Text(result.segments.joinToString(" · ") { "${it.size} B @ ${it.first().start}" })
                                 SelectionContainer { Text(source.orEmpty(), fontFamily = FontFamily.Monospace) }
-                            } else Text(t("診断タブで復元できなかった箇所を確認できます。",
-                                "See Diagnostics for details on the failed decode."))
+                            } else if (result.variables == null) {
+                                Text(t("診断タブで復元できなかった箇所を確認できます。",
+                                    "See Diagnostics for details on the failed decode."))
+                            }
                         }
                         View.Raw -> {
                             val from = (rawPage * 256).coerceAtMost(result.frames.size)
@@ -168,9 +175,10 @@ internal fun ApplicationScope.PbWavWindow(
                         View.Diagnostics -> AtelierLazyColumn(Modifier.fillMaxSize()) {
                             if (result.issues.isEmpty()) item { Text(t("診断事項はありません。", "No diagnostic issues.")) }
                             items(result.issues) { issue ->
-                                if (issue.sample == null) Text(issue.message)
+                                val sample = issue.sample
+                                if (sample == null) Text(issue.message)
                                 else TextButton(onClick = {
-                                    cursor = issue.sample
+                                    cursor = sample
                                     selectedRange = null
                                     waveFocus++
                                     view = View.Waveform

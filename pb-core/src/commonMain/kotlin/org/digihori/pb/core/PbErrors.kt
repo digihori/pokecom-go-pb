@@ -2,7 +2,7 @@ package org.digihori.pb.core
 
 fun Diagnostic.pbErrorNumber(): Int = when (code) {
     "MEMORY_OVERFLOW" -> 1
-    "VAL_FORMAT" -> 2
+    "VAL_FORMAT", "DIRECT_ONLY", "CASSETTE_ARGUMENT" -> 2
     "UNDEFINED_LINE", "UNDEFINED_BANK" -> 4
     "INVALID_BANK", "CSR_COLUMN_OUT_OF_RANGE", "MID_ARGUMENT", "SET_ARGUMENT", "DEFM_ARGUMENT",
     "RND_POSITION_RANGE", "INVALID_MODE", "ZERO_FOR_STEP" -> 5

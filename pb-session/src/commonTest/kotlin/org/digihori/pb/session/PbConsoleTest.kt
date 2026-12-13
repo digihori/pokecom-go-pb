@@ -546,6 +546,40 @@ class PbConsoleTest {
         session.close()
     }
 
+    @Test fun reportsUsedStepsEvenWhenAnImportedProgramExceedsCapacity() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        val line = ProgramCapacity.lineSteps(1, "END")
+        val rows = PbMemorySize.Standard.steps / line + 1
+        console.restoreAreas(listOf((1..rows).joinToString("\n") { "$it END" }))
+        console.press("MODE")
+        console.press("1")
+        assertEquals(PbMode.WRT, console.state.value.mode)
+        assertEquals(rows * line, console.state.value.usedSteps)
+        assertEquals(0, console.state.value.remainingSteps)
+        session.close()
+    }
+
+    @Test fun acClearsTheWrtOverviewAndAllowsEditingTheSelectedBank() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        console.restoreAreas(listOf("10 END"))
+        console.press("MODE")
+        console.press("1")
+        assertEquals("P  123456789", console.state.value.lcd.readable())
+
+        console.press("AC")
+        assertTrue(console.state.value.lcd.readable().isBlank())
+        assertEquals(PbMode.WRT, console.state.value.mode)
+        assertEquals(0, console.state.value.area)
+        assertEquals("10 END", console.programBanks()[0])
+
+        console.replaceDraft("20 END")
+        console.press("EXE")
+        assertEquals("10 END\n20 END", console.programBanks()[0])
+        session.close()
+    }
+
     @Test fun wrtBankOverviewBlinksADigitWhenEmptyAndACursorWhenOccupied() = runTest {
         val session = ExecutionSession(backgroundScope)
         val console = PbConsole(session)

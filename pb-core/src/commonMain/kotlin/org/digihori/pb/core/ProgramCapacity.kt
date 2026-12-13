@@ -93,6 +93,8 @@ object ProgramCapacity {
 
     fun cassetteCharacterCode(char: Char): Int? = cassetteAliases[char] ?: Pb100CharacterOrder.encodedCharacter(char)
 
+    fun cassetteCharacterCode(cell: PbCharacter): Int? = Pb100CharacterOrder.encodedCell(cell)
+
     fun decodeCassetteBody(bytes: ByteArray): String? {
         val compact = buildString {
             var quoted = false

@@ -101,7 +101,7 @@ object BasicCompiler {
         if (tail.isEmpty()) fail(body, "MISSING_IF_BODY", "IF requires a consequent")
         val bank = tail.startsWith('#')
         val variableTarget = tail.first() in 'A'..'Z' && !tail.matches(Regex("^[A-Z](?:\\$)?[ \t]*=.*")) &&
-            listOf("GOTO", "GOSUB", "PRINT", "IF", "INPUT", "RETURN", "STOP", "END", "SET", "VAC", "MODE", "FOR", "NEXT", "DEFM").none(tail::startsWith)
+            listOf("GOTO", "GOSUB", "PRINT", "IF", "INPUT", "RETURN", "STOP", "END", "SET", "VAC", "MODE", "FOR", "NEXT", "DEFM", "SAVE", "LOAD", "PUT", "GET").none(tail::startsWith)
         if (separator.second == "THEN" && (bank || tail.first() in "0123456789.+-(" || variableTarget)) {
             val target = if (bank) trimmed(document, body.start + 1, body.endExclusive) else body
             output += body to Instruction.Jump(ExpressionParser(document, target).parse(), subroutine = false, bank = bank)
@@ -134,6 +134,8 @@ object BasicCompiler {
                 else Instruction.AssignExpression(VariableId(name), ExpressionParser(document, value).parse(), offset)
             }
         }
+        if (text.startsWith("PUT") || text.startsWith("GET")) return variableTransfer(document, span, text)
+        if (text.startsWith("SAVE") || text.startsWith("LOAD")) return Instruction.DirectOnly
         if (text.startsWith("SET")) return Instruction.SetFormat(PbNumberFormat.parse(text.drop(3).trim())
             ?: fail(span, "SET_ARGUMENT", "SET requires E0–E8, F0–F9, or N"))
         if (text.startsWith("DEFM")) {
@@ -185,6 +187,38 @@ object BasicCompiler {
             if (char == separator && depth == 0) return index
         }
         return null
+    }
+
+    private fun variableTransfer(document: SourceDocument, span: SourceSpan, text: String): Instruction {
+        var start = 3
+        fun skipSpaces() { while (start < text.length && text[start].isWhitespace()) start++ }
+        fun invalid(): Nothing = fail(span, "CASSETTE_ARGUMENT", "Invalid PUT or GET arguments")
+        skipSpaces()
+        var name = ""
+        if (text.getOrNull(start) == '"') {
+            val end = text.indexOf('"', start + 1)
+            if (end < 0 || end - start > 9) invalid()
+            name = text.substring(start + 1, end)
+            start = end + 1
+            skipSpaces()
+        }
+        val dedicated = text.getOrNull(start) == '$'
+        if (dedicated) {
+            start++
+            skipSpaces()
+            if (start == text.length) return Instruction.VariableTransfer(text.startsWith("PUT"), name, true, null, null)
+            if (text[start++] != ',') invalid()
+        }
+        val separator = topLevelSeparator(text, start, ',')
+        fun target(from: Int, to: Int): VariableTransferTarget {
+            val (variable, offset) = variableTarget(document, trimmed(document, span.start + from, span.start + to))
+                ?: invalid()
+            if (variable.endsWith('$')) invalid()
+            return VariableTransferTarget(VariableId(variable), offset)
+        }
+        val first = target(start, separator ?: text.length)
+        val last = separator?.let { target(it + 1, text.length) }
+        return Instruction.VariableTransfer(text.startsWith("PUT"), name, dedicated, first, last)
     }
 
     private fun variableTarget(document: SourceDocument, span: SourceSpan): Pair<String, Expression?>? {

@@ -4,6 +4,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.combine
 import org.digihori.pb.core.*
 import org.digihori.pb.session.*
+import kotlin.io.encoding.Base64
 import platform.Foundation.NSBundle
 import platform.Foundation.NSUserDefaults
 
@@ -147,6 +148,26 @@ class PlayerController(preferencesSuite: String?) {
     fun documentHtml(markdown: String, mit: String?, apache: String?): String {
         val document = if (mit != null && apache != null) PlayerDocument.licenseMarkdown(markdown, mit, apache) else markdown
         return PlayerDocument.markdownToHtml(document)
+    }
+
+    fun onCassetteFile(request: (String, String?) -> Unit) {
+        console.cassetteFile = { name, data ->
+            val result = CompletableDeferred<String?>()
+            check(cassetteResult == null)
+            cassetteResult = result
+            try {
+                request(name, data?.let(Base64::encode))
+                result.await()?.let(Base64::decode)
+            } finally {
+                cassetteResult = null
+            }
+        }
+    }
+
+    private var cassetteResult: CompletableDeferred<String?>? = null
+
+    fun completeCassetteFile(base64: String?) {
+        cassetteResult?.complete(base64)
     }
 
     fun exportPrograms(onReady: (String) -> Unit) {

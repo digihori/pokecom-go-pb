@@ -27,7 +27,7 @@ internal object PbSerial {
 
     fun encode(source: String): ByteArray = prepare(source).bytes
 
-    private fun encodeSegments(segments: List<ByteArray>): ByteArray = ByteArrayOutputStream().apply {
+    fun encodeSegments(segments: List<ByteArray>): ByteArray = ByteArrayOutputStream().apply {
         for ((index, segment) in segments.withIndex()) {
             repeat(if (index == 0) 320 else 224) { write(0x6F) }
             for (byte in segment) {
@@ -38,7 +38,9 @@ internal object PbSerial {
         }
     }.toByteArray()
 
-    fun decode(raw: ByteArray): CassetteProgram {
+    fun decode(raw: ByteArray): CassetteProgram = PbCassette.decode(decodeSegments(raw))
+
+    fun decodeSegments(raw: ByteArray): List<List<Int>> {
         val segments = mutableListOf<MutableList<Int>>()
         var low = -1
         var leader = false
@@ -61,7 +63,7 @@ internal object PbSerial {
             leader = false
         }
         require(low < 0) { "Incomplete serial word" }
-        return PbCassette.decode(segments)
+        return segments
     }
 
     suspend fun send(

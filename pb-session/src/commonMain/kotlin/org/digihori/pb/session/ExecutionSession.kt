@@ -16,7 +16,7 @@ import org.digihori.pb.core.*
  * Cancelling a caller's await does not roll back an already-enqueued command.
  */
 class ExecutionSession(
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val clock: SessionClock = SessionClock.monotonic(),
     private val outputIntervalMillis: Long = 300,
     initialRandomSeed: Int = 1,
@@ -42,6 +42,8 @@ class ExecutionSession(
     private var program: CompiledProgram? = null
     private var banks: Map<Int, CompilationResult> = emptyMap()
     private var machine: ExecutionMachine? = null
+    private var transferHandler: (suspend (VariableTransferRequest) -> CassetteVariables?)? = null
+    private var transferJob: Job? = null
     private val keys = KeyMatrix()
     private val answerFormatter = DevelopmentNumberFormatter()
     private fun syncKeys() { machine?.setKeys(keys.snapshot()) }
@@ -91,7 +93,7 @@ class ExecutionSession(
     private fun publish(next: SessionSnapshot) { mutableState.value = next.copy(revision = state.value.revision + 1) }
 
     private fun activeInstruction(): Boolean = state.value.let {
-        it.status == SessionStatus.RUNNING && !it.paused && it.foreground && it.input == null && !it.waitingForOutput
+        it.status == SessionStatus.RUNNING && !it.paused && it.foreground && it.input == null && !it.waitingForOutput && !it.waitingForTransfer
     }
 
     /** Commands do not reset deadlines, so a stream of state changes cannot starve execution. */
@@ -128,10 +130,11 @@ class ExecutionSession(
             publish(state.value.copy(status = SessionStatus.FAILED,
                 diagnostic = Diagnostic("SESSION_INTERNAL", failure.message ?: "Session failed", DiagnosticKind.INTERNAL)))
         } finally {
+            transferJob?.cancel()
             instructionDue = null; outputDue = null; output = null
             if (state.value.status != SessionStatus.CLOSED) {
                 keys.clear(); syncKeys()
-                publish(state.value.copy(keys = keys.snapshot(), status = SessionStatus.CLOSED, paused = false, input = null, waitingForOutput = false, waitingForPrintConfirmation = false))
+                publish(state.value.copy(keys = keys.snapshot(), status = SessionStatus.CLOSED, paused = false, input = null, waitingForTransfer = false, waitingForOutput = false, waitingForPrintConfirmation = false))
             }
             current?.let { it.reply.complete(reply(it.id, Rejection.CLOSED)) }
             commands.close()
@@ -195,14 +198,22 @@ class ExecutionSession(
                 startProgram(command.program, startIndex, command)
             }
             SessionCommand.Start -> startProgram(program ?: return Rejection.INVALID_STATE, 0)
+            is SessionCommand.FinishTransfer -> {
+                if (!s.waitingForTransfer) return Rejection.INVALID_STATE
+                transferJob = null
+                val effect = checkNotNull(machine).completeTransfer(command.received, command.failure)
+                handleEffect(s.copy(waitingForTransfer = false, lcd = LcdFrame.blank()), effect)
+            }
             SessionCommand.EndRun -> {
                 if (s.status != SessionStatus.RUNNING) return Rejection.INVALID_STATE
+                transferJob?.cancel()
+                transferJob = null
                 machine = null
                 output = null
                 instructionDue = null
                 outputDue = null
                 keys.clear()
-                publish(s.copy(status = SessionStatus.READY, paused = false, programStopped = false, input = null, waitingForOutput = false, waitingForPrintConfirmation = false,
+                publish(s.copy(status = SessionStatus.READY, paused = false, programStopped = false, input = null, waitingForTransfer = false, waitingForOutput = false, waitingForPrintConfirmation = false,
                     keys = keys.snapshot(), nextInstruction = program?.get(0)?.location, numberOutput = null,
                     source = program?.source, instructions = program?.locations() ?: InstructionListing(emptyList()),
                     lcd = LcdFrame.blank(), outputOffset = 0))
@@ -228,7 +239,7 @@ class ExecutionSession(
                 scheduleInstruction()
             }
             SessionCommand.Step -> {
-                if (s.status != SessionStatus.RUNNING || !s.paused || !s.foreground || s.input != null || s.waitingForOutput ||
+                if (s.status != SessionStatus.RUNNING || !s.paused || !s.foreground || s.input != null || s.waitingForOutput || s.waitingForTransfer ||
                     s.waitingForPrintConfirmation) return Rejection.INVALID_STATE
                 executeOne()
             }
@@ -263,7 +274,7 @@ class ExecutionSession(
             SessionCommand.Close -> {
                 // Normal close releases input; finally also handles cancellation and pending operations.
                 keys.clear(); syncKeys()
-                publish(s.copy(keys = keys.snapshot(), status = SessionStatus.CLOSED, paused = false, input = null, waitingForOutput = false, waitingForPrintConfirmation = false))
+                publish(s.copy(keys = keys.snapshot(), status = SessionStatus.CLOSED, paused = false, input = null, waitingForTransfer = false, waitingForOutput = false, waitingForPrintConfirmation = false))
             }
         }
         return null
@@ -302,6 +313,7 @@ class ExecutionSession(
     }
 
     private fun startProgram(loaded: CompiledProgram, startIndex: Int, options: SessionCommand.StartProgram? = null) {
+        transferHandler = options?.variableTransfer
         pauseAtPrint = options?.pauseAtPrint == true
         trace = options?.trace == true
         traceAfterScroll = false
@@ -324,9 +336,28 @@ class ExecutionSession(
     }
 
     private fun executeOne() {
-        val s = state.value
-        val effect = machine!!.step()
+        handleEffect(state.value, checkNotNull(machine).step())
+    }
+
+    private fun handleEffect(s: SessionSnapshot, effect: ExecutionEffect) {
         when (effect) {
+            is ExecutionEffect.TransferRequired -> {
+                instructionDue = null
+                publishMachine(s.copy(waitingForTransfer = true, numberOutput = null,
+                    lcd = LcdText.plain(if (effect.request.outgoing == null) "GET" else "PUT").window()))
+                val handler = transferHandler
+                transferJob = scope.launch {
+                    val result = try {
+                        checkNotNull(handler) { "Cassette transfer is unavailable" }
+                        SessionCommand.FinishTransfer(handler(effect.request), null)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        SessionCommand.FinishTransfer(null, failure.message ?: "Cassette transfer failed")
+                    }
+                    submit(result, expectedRunId = s.runId)
+                }
+            }
             is ExecutionEffect.InputRequired -> {
                 resetPrintBuffer()
                 instructionDue = null
@@ -375,6 +406,10 @@ class ExecutionSession(
                 publishMachine(s.copy(diagnostic = effect.diagnostic, diagnosticSource = diagnosticSource,
                     lcd = LcdText.plain(effect.diagnostic.pbErrorText(bankSource?.key ?: location?.page, line)).window(),
                     numberOutput = null, outputOffset = 0))
+            }
+            is ExecutionEffect.TransferCompleted -> {
+                publishTraceBoundary(s.copy(lcd = LcdText.plain("VF:${effect.name}").window()), s.nextInstruction)
+                scheduleInstruction()
             }
             ExecutionEffect.Finished, ExecutionEffect.Advanced -> { publishTraceBoundary(s, s.nextInstruction); scheduleInstruction() }
         }

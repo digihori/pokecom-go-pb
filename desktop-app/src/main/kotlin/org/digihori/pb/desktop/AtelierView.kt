@@ -320,7 +320,7 @@ internal fun InspectorView(
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(when {
-                    wrt != null -> "WRT · P${wrt.bank}"
+                    wrt != null -> "WRT · P${wrt.bank} · ${panel.usedSteps}/${panel.memorySize.steps}"
                     files.bankLoadRunId == observed.runId && compileFailure == null -> t("読み込み完了 · 実行待ち", "Loaded · Ready to run")
                     else -> t("${state.status} · RUN ${state.runId} · 版 ${state.revision}", "${state.status} · RUN ${state.runId} · Revision ${state.revision}")
                 }, style = MaterialTheme.typography.titleMedium)

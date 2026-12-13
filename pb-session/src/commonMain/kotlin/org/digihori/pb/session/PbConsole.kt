@@ -1,9 +1,13 @@
 package org.digihori.pb.session
 
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -38,10 +42,12 @@ data class PbConsoleState(
     val trace: Boolean = false,
     val blockCursor: Boolean = false,
     val memorySize: PbMemorySize = PbMemorySize.Standard,
-    val remainingSteps: Int = memorySize.steps,
+    val usedSteps: Int = 0,
     val wrtSource: PbWrtSource? = null,
     val clearAllCount: Long = 0,
 ) {
+    val remainingSteps: Int get() = (memorySize.steps - usedSteps).coerceAtLeast(0)
+
     fun frameFor(session: SessionSnapshot): LcdFrame =
         if (session.status == SessionStatus.RUNNING || session.runId > localRunId) session.lcd else lcd
 
@@ -68,6 +74,36 @@ class PbConsole(
     initialMemorySize: PbMemorySize = PbMemorySize.Standard,
     private val saveAreas: suspend (List<String>) -> Boolean = { true },
 ) {
+    var cassetteFile: (suspend (suggestedName: String, data: ByteArray?) -> ByteArray?)? = null
+
+    var cassetteDirect: (suspend (CassetteTransfer) -> List<List<Int>>?)? = null
+
+    private suspend fun transferVariables(request: VariableTransferRequest): CassetteVariables? {
+        val direct = cassetteDirect
+        if (direct != null) {
+            fun matches(segments: List<List<Int>>) =
+                runCatching { PbVariableCassette.decode(segments) }.getOrNull()
+                    ?.let { request.name.isEmpty() || request.name == it.name } == true
+            val outgoing = request.outgoing?.let { PbVariableCassette.encode(request) }
+            val result = direct(CassetteTransfer(if (outgoing == null) "GET" else "PUT", outgoing, ::matches))
+                ?: throw IllegalStateException("Cassette transfer cancelled")
+            return if (outgoing != null) null else PbVariableCassette.decode(result).variables
+        }
+        val transfer = checkNotNull(cassetteFile) { "Cassette file I/O is unavailable" }
+        val bytes = withContext(Dispatchers.Default) {
+            request.outgoing?.let { PbWav.encodeSegments(PbVariableCassette.encode(request)) }
+        }
+        val suggestedName = request.name.ifEmpty { "variables" }
+        while (true) {
+            val result = transfer(suggestedName, bytes) ?: throw IllegalStateException("Cassette file transfer cancelled")
+            if (bytes != null) return null
+            val file = withContext(Dispatchers.Default) {
+                PbWav.decodeVariables(result)
+            }
+            if (request.name.isEmpty() || file.name == request.name) return file.variables
+        }
+    }
+
     private val mutableState = MutableStateFlow(PbConsoleState(memorySize = initialMemorySize))
     val state = mutableState.asStateFlow()
     private val areas = List(10) { mutableMapOf<Int, String>() }
@@ -117,7 +153,7 @@ class PbConsole(
         if (size == state.value.memorySize) return@withLock true
         val used = usedMemorySteps()
         if (used > size.steps) return@withLock false
-        mutableState.value = state.value.copy(memorySize = size, remainingSteps = size.steps - used)
+        mutableState.value = state.value.copy(memorySize = size, usedSteps = used)
         true
     }
 
@@ -149,16 +185,20 @@ class PbConsole(
         replacements: Map<Int, String>,
         expected: List<String>,
         protectDraft: Boolean = false,
-    ): List<String>? = lock.withLock {
+    ): List<String>? = lock.withLock { replaceProgramBanksLocked(replacements, expected, protectDraft) }
+
+    private suspend fun replaceProgramBanksLocked(
+        replacements: Map<Int, String>, expected: List<String>, protectDraft: Boolean,
+    ): List<String>? {
         val status = session.state.value.status
         val refreshDisplay = state.value.area in replacements || wrtListing.any { it.bank in replacements }
         if (status == SessionStatus.RUNNING || status == SessionStatus.CLOSED ||
             replacements.keys.any { it !in areas.indices } || areas.map(::sourceFor) != expected ||
             (protectDraft && refreshDisplay && hasProgramDraftLocked(areas.indices.toSet()))
-        ) return@withLock null
+        ) return null
         val updates = replacements.mapValues { (_, text) -> parseArea(text) }
         val loaded = areas.mapIndexed { bank, lines -> sourceFor(updates[bank] ?: lines) }
-        if (!saveAreas(loaded)) return@withLock null
+        if (!saveAreas(loaded)) return null
         mutableState.value = state.value.copy(compileFailure = null)
         updates.forEach { (bank, lines) ->
             areas[bank].clear()
@@ -168,7 +208,7 @@ class PbConsole(
         if (refreshDisplay) {
             if (state.value.mode == PbMode.WRT) areaOverview() else displayReady()
         }
-        loaded
+        return loaded
     }
 
     private fun parseArea(text: String): Map<Int, String> =
@@ -234,6 +274,7 @@ class PbConsole(
         }
         if (snapshot.status == SessionStatus.RUNNING) {
             when {
+                id == "AC" && snapshot.waitingForTransfer -> session.submit(SessionCommand.EndRun, snapshot.runId)
                 id == "STOP" && !snapshot.paused -> {
                     if (session.submit(SessionCommand.Pause, snapshot.runId).accepted) {
                         mutableState.value = state.value.copy(stopped = true)
@@ -272,7 +313,7 @@ class PbConsole(
         }
         when (id) {
             "EXE" -> execute()
-            "AC" -> if (current.mode == PbMode.WRT) areaOverview() else display("")
+            "AC" -> if (current.mode == PbMode.WRT && !showingAreaOverview) areaOverview() else display("")
             "UA" -> if (current.mode == PbMode.WRT) moveListing(-1)
             "DA" -> if (current.mode == PbMode.WRT) moveListing(1)
             "LA" -> moveCursor(-1)
@@ -422,7 +463,7 @@ class PbConsole(
     private fun refreshMemory() {
         val current = state.value
         val source = current.wrtSource
-        mutableState.value = current.copy(remainingSteps = (current.memorySize.steps - usedMemorySteps()).coerceAtLeast(0),
+        mutableState.value = current.copy(usedSteps = usedMemorySteps(),
             wrtSource = source?.copy(lines = areas[source.bank].toMap()))
     }
 
@@ -443,6 +484,10 @@ class PbConsole(
     private suspend fun execute() {
         val current = state.value
         val text = current.draft.trim()
+        if (programTransfer.matches(text)) {
+            executeProgramTransfer(text)
+            return
+        }
         if (current.mode == PbMode.WRT && clearBankCommand.matches(text)) {
             if (text.equals("CLEAR", ignoreCase = true) || text.equals("NEW", ignoreCase = true)) {
                 areas[current.area].clear()
@@ -505,6 +550,46 @@ class PbConsole(
                 persistAreas()
             }
             else -> calculate(text)
+        }
+    }
+
+    private suspend fun executeProgramTransfer(command: String) {
+        val match = programTransfer.matchEntire(command) ?: return error("Invalid cassette command")
+        val saving = match.groupValues[1].equals("SAVE", ignoreCase = true)
+        val allBanks = match.groupValues[2].isNotEmpty()
+        val name = match.groupValues[3]
+        val currentBank = state.value.area
+        val before = areas.map(::sourceFor)
+        try {
+            val direct = cassetteDirect
+            fun matches(program: CassetteProgram): Boolean =
+                (program.format == "SAVE A") == allBanks && (name.isEmpty() || name == program.name)
+            val segments = if (saving) {
+                val source = if (allBanks) ProgramBankFile.encode(before.withIndex().associate { it.index to it.value })
+                    else before[currentBank]
+                PbCassette.encode(source, "$name.wav", wav = true, allBanks = allBanks)
+            } else null
+            val program = if (direct != null) {
+                val incoming = direct(CassetteTransfer(if (saving) "SAVE" else "LOAD", segments) { received ->
+                    runCatching { PbCassette.decode(received) }.getOrNull()?.let(::matches) == true
+                })
+                if (incoming == null || saving) null else PbCassette.decode(incoming)
+            } else {
+                val transfer = checkNotNull(cassetteFile) { "Cassette file I/O is unavailable" }
+                val bytes = segments?.let(PbWav::encodeSegments)
+                val result = transfer(name.ifEmpty { if (allBanks) "programs" else "P$currentBank" }, bytes)
+                if (saving || result == null) null else PbWav.decodeProgram(result, name)
+            }
+            if (program != null) {
+                require(matches(program)) { "Cassette program type or name does not match LOAD" }
+                val updates = if (allBanks) program.banks else mapOf(currentBank to program.banks[0].orEmpty())
+                check(replaceProgramBanksLocked(updates, before, protectDraft = false) != null) { "Could not load the program" }
+            }
+            displayReady()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            error(failure.message ?: "Cassette file transfer failed")
         }
     }
 
@@ -615,7 +700,7 @@ class PbConsole(
         }
     }
 
-    private fun calculate(command: String) {
+    private suspend fun calculate(command: String) {
         if (directStatement.matches(command)) {
             executeDirectStatement(command)
             return
@@ -634,7 +719,7 @@ class PbConsole(
         }
     }
 
-    private fun executeDirectStatement(command: String) {
+    private suspend fun executeDirectStatement(command: String) {
         val document = SourceDocument(SourceId("pb:direct"), SourceRevision(++revision), "1 " + command)
         val result = BasicCompiler.compile(document)
         val program = result.program
@@ -642,7 +727,16 @@ class PbConsole(
         val machine = ExecutionMachine(program.withInitialVariables(variables.map { VariableValue(it.key, it.value) }),
             initialAngle = state.value.angle, initialStrings = strings, initialFormat = numberFormat, programSteps = programSteps(),
             memorySize = state.value.memorySize)
-        val effect = machine.step()
+        val first = machine.step()
+        val effect = if (first !is ExecutionEffect.TransferRequired) first else {
+            try {
+                machine.completeTransfer(transferVariables(first.request))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                machine.completeTransfer(null, failure.message ?: "Cassette transfer failed")
+            }
+        }
         if (effect is ExecutionEffect.Failed) {
             error(effect.diagnostic.message, lcd = effect.diagnostic.pbErrorText())
             return
@@ -654,6 +748,7 @@ class PbConsole(
         numericResult?.let { answer = it }
         when {
             effect is ExecutionEffect.Output -> show(effect.text)
+            effect is ExecutionEffect.TransferCompleted -> display("VF:${effect.name}")
             numericResult != null && !command.equals("VAC", true) ->
                 show(DevelopmentNumberFormatter().format(numericResult, numberFormat).text)
             else -> display("")
@@ -688,7 +783,10 @@ class PbConsole(
         display("")
         val options = SessionCommand.StartProgram(initialized, startLine, pauseAtPrint = true, banks = banks,
             trace = state.value.trace, initialStrings = strings, numberFormat = numberFormat, programSteps = programSteps(),
-            memorySize = state.value.memorySize)
+            memorySize = state.value.memorySize, variableTransfer = { request ->
+                val dispatcher = scope?.coroutineContext ?: EmptyCoroutineContext
+                withContext(dispatcher.minusKey(Job)) { transferVariables(request) }
+            })
         if (!session.submit(options, snapshot.runId, snapshot.revision).accepted) {
             error("プログラムを開始できません。")
         }
@@ -735,8 +833,9 @@ class PbConsole(
     }
 
     private companion object {
+        val programTransfer = Regex("""(SAVE|LOAD)\s*(A)?\s*(?:"([^"]{0,8})"\s*)?""", RegexOption.IGNORE_CASE)
         val numbered = Regex("([0-9]{1,4})\\s*(.*)")
-        val directStatement = Regex("(?:VAC|SET[ \t]*.*|DEFM[ \t]*.*|[A-Z](?:\\$)?(?:\\(.*\\))?[ \t]*=.*|\\$[ \t]*=.*)")
+        val directStatement = Regex("(?:PUT.*|GET.*|VAC|SET[ \t]*.*|DEFM[ \t]*.*|[A-Z](?:\\$)?(?:\\(.*\\))?[ \t]*=.*|\\$[ \t]*=.*)")
         val clearBankCommand = Regex("CLEAR(?:[ \t]*A)?|NEW(?:[ \t]*(?:ALL|A))?", RegexOption.IGNORE_CASE)
         val runCommand = Regex("RUN\\s*([0-9]{0,4})", RegexOption.IGNORE_CASE)
         val listCommand = Regex("LIST\\s*([0-9]{0,4}|A)", RegexOption.IGNORE_CASE)

@@ -41,6 +41,19 @@ class PbWavTest {
         assertTrue(invalid.issues.any { it.sample != null && "parity" in it.message })
     }
 
+    @Test fun ignoresInvalidTrailingFrameOnlyAfterValidProgramTerminator() {
+        val header = intArrayOf(0xD0, 0, 0, 0, 0, 0, 0, 0, 0, 0x10, 0)
+        val body = intArrayOf(2, 0x10, 0, 0xAA, 0xFF, 0xF0, 0)
+        val valid = PbWav.analyze(makeRecording(listOf(header, body + 0xFF), badFinalParity = true), 0)
+        assertEquals("10 END", assertNotNull(valid.program, valid.issues.toString()).banks[0])
+        assertFalse(valid.frames.last().valid)
+        assertTrue(valid.issues.isEmpty())
+
+        val invalid = PbWav.analyze(makeRecording(listOf(header, body.dropLast(1).toIntArray()), badFinalParity = true), 0)
+        assertNull(invalid.program)
+        assertTrue(invalid.issues.any { "terminator" in it.message })
+    }
+
     @Test fun silenceAndTruncatedRiffAreRejected() {
         assertNull(PbWav.analyze(WavAudio(44100, 16, listOf(FloatArray(44100))), 0).program)
         val wav = PbWav.encode("10 END", "test.bas")
@@ -64,12 +77,49 @@ class PbWavTest {
         assertEquals("10 END", assertNotNull(PbWav.analyze(audio, 1).program).banks[0])
     }
 
-    private fun makeRecording(segments: List<IntArray>, badParity: Boolean = false): WavAudio {
+    @Test fun decodesSlowerRecordedFramesWithValidParity() {
+        val header = intArrayOf(0xD0, 0, 0, 0, 0, 0, 0, 0, 0, 0x10, 0)
+        val body = intArrayOf(2, 0x10, 0, 0xAA, 0xFF, 0xF0, 0)
+        val audio = makeRecording(listOf(header, body), samplesPerBit = 165)
+        assertEquals("10 END", assertNotNull(PbWav.analyze(audio, 0).program).banks[0])
+        val corrupt = makeRecording(listOf(header, body), badParity = true, samplesPerBit = 165)
+        assertNull(PbWav.analyze(corrupt, 0).program)
+    }
+
+    @Test fun openedQuietCassetteRaisesTheDecodableChannelWithoutClipping() {
+        val original = PbWav.read(PbWav.encode("10 END", "test.bas"))
+        val quiet = original.channels.single().map { it * 0.15f }.toFloatArray()
+        val stereo = original.copy(channels = listOf(FloatArray(quiet.size), quiet))
+        val prepared = prepareOpenedCassetteWave(stereo)
+        assertTrue(prepared.levelRaised)
+        assertEquals(1, prepared.analysis?.channel)
+        val adjusted = prepared.audio.channels.single()
+        assertTrue(adjusted.maxOrNull()!! in 0.65f..0.99f)
+        assertTrue(adjusted.minOrNull()!! >= -0.99f)
+        assertEquals("10 END", assertNotNull(PbWav.analyze(prepared.audio, 0).program).banks[0])
+        assertNotSame(quiet, adjusted)
+        assertFalse(prepareOpenedCassetteWave(original).levelRaised)
+    }
+
+    @Test fun ordinaryWaveformKeepsItsChannelsAndLevel() {
+        val audio = WavAudio(48000, 16, listOf(FloatArray(4800) { 0.05f }, FloatArray(4800) { -0.05f }))
+        val prepared = prepareOpenedCassetteWave(audio)
+        assertSame(audio, prepared.audio)
+        assertFalse(prepared.levelRaised)
+        assertNull(prepared.analysis)
+    }
+
+    private fun makeRecording(
+        segments: List<IntArray>,
+        badParity: Boolean = false,
+        badFinalParity: Boolean = false,
+        samplesPerBit: Int = 160,
+    ): WavAudio {
         val samples = ArrayList<Float>()
         fun tone(one: Boolean) {
             val cycles = if (one) 8 else 4
-            repeat(160) { index ->
-                val angle = 2.0 * kotlin.math.PI * index * cycles / 160
+            repeat(samplesPerBit) { index ->
+                val angle = 2.0 * kotlin.math.PI * index * cycles / samplesPerBit
                 samples += (0.08 + 0.65 * kotlin.math.sin(angle)).toFloat()
             }
         }
@@ -79,7 +129,9 @@ class PbWavTest {
                 tone(false)
                 repeat(8) { tone(byte and (1 shl it) != 0) }
                 val parity = byte.countOneBits() % 2 == 1
-                tone(if (badParity && segmentIndex == 1 && byteIndex == 0) !parity else parity)
+                val corrupt = (badParity && segmentIndex == 1 && byteIndex == 0) ||
+                    (badFinalParity && segmentIndex == segments.lastIndex && byteIndex == segment.lastIndex)
+                tone(parity != corrupt)
                 tone(true)
                 tone(true)
             }

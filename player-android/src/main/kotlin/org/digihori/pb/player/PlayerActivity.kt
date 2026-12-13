@@ -42,6 +42,7 @@ class PlayerActivity : Activity() {
     private lateinit var input: EditText
     private var sourceInfo = ""
     private var request: InputRequest? = null
+    private var cassettePicker: CompletableDeferred<android.net.Uri?>? = null
     private var loading = false
     private var showButtonNavigation = true
     private val heldKeys = mutableMapOf<String, Long>()
@@ -59,6 +60,7 @@ class PlayerActivity : Activity() {
                 edit.commit()
             }
         }
+        console.cassetteFile = ::transferCassette
         console.restoreAreas(List(10) { memory.getString("P$it", "").orEmpty() })
         input = EditText(this).apply {
             isSingleLine = true
@@ -277,6 +279,40 @@ class PlayerActivity : Activity() {
         }, requestCode)
     }
 
+    @Suppress("DEPRECATION")
+    private suspend fun transferCassette(name: String, data: ByteArray?): ByteArray? {
+        val picker = CompletableDeferred<android.net.Uri?>()
+        check(cassettePicker == null)
+        cassettePicker = picker
+        try {
+            val saving = data != null
+            startActivityForResult(Intent(if (saving) Intent.ACTION_CREATE_DOCUMENT else Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = if (saving) "audio/wav" else "*/*"
+                if (saving) putExtra(Intent.EXTRA_TITLE, "$name.wav")
+            }, CASSETTE_FILE)
+            val uri = picker.await() ?: return null
+            return withContext(Dispatchers.IO) {
+                if (data == null) checkNotNull(contentResolver.openInputStream(uri)).use {
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = it.read(buffer)
+                        if (count < 0) break
+                        require(output.size() + count <= PbWav.MAX_FILE) { "WAV exceeds the input size limit" }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                } else {
+                    checkNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(data) }
+                    byteArrayOf()
+                }
+            }
+        } finally {
+            cassettePicker = null
+        }
+    }
+
     private fun notifyPlayer(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
@@ -300,6 +336,10 @@ class PlayerActivity : Activity() {
     @Deprecated("Activity callback for the system file picker")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == CASSETTE_FILE) {
+            cassettePicker?.complete(if (resultCode == RESULT_OK) data?.data else null)
+            return
+        }
         if (requestCode == OPEN_QR) {
             ScanIntentResult.parseActivityResult(resultCode, data).contents?.let(::confirmQrProgram)
             return
@@ -474,6 +514,7 @@ class PlayerActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private companion object {
+        const val CASSETTE_FILE = 10
         const val OPEN_SOURCE = 1
         const val OPEN_QR = 2
         const val SAVE_SOURCE = 3

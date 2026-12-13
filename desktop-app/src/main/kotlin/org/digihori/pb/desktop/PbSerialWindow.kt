@@ -22,6 +22,18 @@ import org.digihori.pb.session.ProgramBankFile
 
 internal class SerialFileRequest(val path: Path)
 
+private enum class SerialTab {
+    Receive, Send;
+
+    fun label(t: AtelierText): String = when (this) {
+        Receive -> t("受信", "Receive")
+        Send -> t("送信", "Send")
+    }
+}
+
+private fun DesktopCassetteRequest.serialTab(): SerialTab =
+    if (transfer.outgoing == null) SerialTab.Receive else SerialTab.Send
+
 private class SerialPreview(
     val name: String,
     val bytes: ByteArray,
@@ -34,14 +46,18 @@ internal fun ApplicationScope.PbSerialWindow(
     canImport: Boolean,
     atelierSource: suspend () -> String?,
     importProgram: suspend (CassetteProgram) -> SourceActionResult,
+    request: DesktopCassetteRequest?,
     fileRequest: SerialFileRequest?,
     onFileRequestHandled: () -> Unit,
     close: () -> Unit,
 ) {
-    Window(title = t("シリアル転送", "Serial Transfer"),
+    Window(title = t("シリアル入出力", "Serial I/O"),
         state = rememberWindowState(width = 860.dp, height = 610.dp), onCloseRequest = close) {
         val scope = rememberCoroutineScope()
         val portLifetime = remember { Mutex() }
+        var tab by remember {
+            mutableStateOf(if (fileRequest != null) SerialTab.Send else request?.serialTab() ?: SerialTab.Receive)
+        }
         var ports by remember { mutableStateOf(emptyList<DesktopSerialPort>()) }
         var selected by remember { mutableStateOf<DesktopSerialPort?>(null) }
         var requested by remember { mutableStateOf<DesktopSerialPort?>(null) }
@@ -65,6 +81,18 @@ internal fun ApplicationScope.PbSerialWindow(
         var program by remember { mutableStateOf<CassetteProgram?>(null) }
         var decodeMessage by remember { mutableStateOf<String?>(null) }
 
+        var activeRequest by remember { mutableStateOf<DesktopCassetteRequest?>(null) }
+        val transferReceive = remember { ByteArrayOutputStream() }
+        var transferOverflow by remember { mutableStateOf(false) }
+
+        LaunchedEffect(request) {
+            if (request != null) {
+                tab = request.serialTab()
+                window.toFront()
+                window.requestFocus()
+            }
+        }
+
         LaunchedEffect(refresh) {
             try {
                 ports = withContext(Dispatchers.IO) { DesktopSerialPort.list() }
@@ -86,6 +114,12 @@ internal fun ApplicationScope.PbSerialWindow(
                     while (true) {
                         val readDuringSend = sending
                         val size = withContext(Dispatchers.IO) { port.read(block) }
+                        val receivingTransfer = activeRequest?.let { it.transfer.outgoing == null } == true
+                        if (size > 0 && receivingTransfer) {
+                            val remaining = PbSerial.MAX_RECEIVE_BYTES - transferReceive.size()
+                            transferReceive.write(block, 0, minOf(size, remaining))
+                            transferOverflow = transferOverflow || size > remaining
+                        }
                         if (size > 0 && (readDuringSend || sending)) {
                             val remaining = PbSerial.MAX_RECEIVE_BYTES - sendResponse.size()
                             sendResponse.write(block, 0, minOf(size, remaining))
@@ -110,6 +144,66 @@ internal fun ApplicationScope.PbSerialWindow(
                     withContext(NonCancellable + Dispatchers.IO) { opened?.close() }
                     if (requested === device && currentCoroutineContext().isActive) requested = null
                 }
+            }
+        }
+
+        LaunchedEffect(request, activeRequest, connection) {
+            val pending = request ?: return@LaunchedEffect
+            if (activeRequest !== pending) return@LaunchedEffect
+            val port = connection
+            if (port == null) {
+                pending.completion.completeExceptionally(IllegalStateException("Serial port closed"))
+                activeRequest = null
+                return@LaunchedEffect
+            }
+            try {
+                val outgoing = pending.transfer.outgoing
+                if (outgoing != null) {
+                    val segments = if (pending.transfer.command == "SAVE") {
+                        outgoing.dropLast(1) + listOf(outgoing.last().dropLast(1).toByteArray())
+                    } else outgoing
+                    val bytes = PbSerial.encodeSegments(segments)
+                    sendSize = bytes.size
+                    sent = 0
+                    sending = true
+                    PbSerial.send(bytes, port::write, progress = { sent = it })
+                    pending.completion.complete(emptyList())
+                    operationMessage = t("送信が完了しました。", "Transmission complete.")
+                } else {
+                    var previousSize = 0
+                    var lastRead = System.nanoTime()
+                    if (pending.transfer.command == "GET") withContext(Dispatchers.IO) { port.write(0x11) }
+                    while (true) {
+                        delay(40)
+                        check(!transferOverflow) { "Serial cassette receive buffer is full" }
+                        val count = transferReceive.size()
+                        if (count != previousSize) {
+                            previousSize = count
+                            lastRead = System.nanoTime()
+                        } else if (count > 0 && System.nanoTime() - lastRead >= 400_000_000) {
+                            val bytes = transferReceive.toByteArray()
+                            transferReceive.reset()
+                            previousSize = 0
+                            val segments = runCatching { PbSerial.decodeSegments(bytes) }.getOrNull()
+                            if (segments != null && pending.transfer.accepts(segments)) {
+                                pending.completion.complete(segments)
+                                operationMessage = t("受信が完了しました。", "Reception complete.")
+                                break
+                            }
+                            operationMessage = t("一致するデータを受信待機中…", "Waiting for matching cassette data…")
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                pending.completion.completeExceptionally(failure)
+                operationMessage = failure.message
+            } finally {
+                activeRequest = null
+                sending = false
+                transferReceive.reset()
+                transferOverflow = false
             }
         }
 
@@ -163,18 +257,25 @@ internal fun ApplicationScope.PbSerialWindow(
             SerialPreview(name, basic.bytes, basic)
         }
 
-        LaunchedEffect(fileRequest, sending, preparing) {
-            if (fileRequest != null && !sending && !preparing) {
+        LaunchedEffect(fileRequest) {
+            if (fileRequest != null) {
+                tab = SerialTab.Send
                 window.toFront()
                 window.requestFocus()
-                onFileRequestHandled()
+            }
+        }
+
+        LaunchedEffect(fileRequest, sending, preparing) {
+            if (fileRequest != null && !sending && !preparing) {
+                tab = SerialTab.Send
                 prepare(fileRequest.path)
+                onFileRequestHandled()
             }
         }
 
         fun send(bytes: ByteArray) {
             val port = connection ?: return
-            if (sending || preparing || requested == null) return
+            if (request != null || sending || preparing || requested == null) return
             preview = null
             sendResponse.reset()
             sendResponseSize = 0
@@ -232,60 +333,90 @@ internal fun ApplicationScope.PbSerialWindow(
                         requested != null -> t("接続しています…", "Connecting…")
                         else -> t("未接続", "Disconnected")
                     })
-                    AtelierHorizontalScroll(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val canSend = connection != null && requested != null && !sending && !preparing
-                        OutlinedButton(enabled = canSend, onClick = { prepare() }) { Text(t("Atelier の BASIC を送信", "Send Atelier BASIC")) }
-                        OutlinedButton(enabled = canSend, onClick = {
-                            pickFile(FileDialog.LOAD, t("送信する BASIC を開く", "Open BASIC for Transmission"),
-                                basicOnly = true)?.let { prepare(it) }
-                        }) { Text(t("ファイルから送信…", "Send File…")) }
-                        OutlinedButton(enabled = canSend, onClick = {
-                            val path = pickFile(FileDialog.LOAD,
-                                t("送信するRawファイルを開く", "Open Raw File for Transmission"))
-                            if (path != null) prepareTransmission {
-                                val bytes = withContext(Dispatchers.IO) { Files.readAllBytes(path) }
-                                SerialPreview(path.fileName.toString(), bytes)
-                            }
-                        }) { Text(t("Rawファイル送信", "Send Raw File")) }
-                        if (sending) TextButton(onClick = {
-                            task?.cancel()
-                            operationMessage = t("送信を中止しました。", "Transmission cancelled.")
-                        }) { Text(t("送信を中止", "Cancel Send")) }
+                    SecondaryTabRow(selectedTabIndex = tab.ordinal) {
+                        SerialTab.entries.forEach { option ->
+                            Tab(selected = tab == option, onClick = { tab = option },
+                                text = { Text(option.label(t)) })
+                        }
                     }
-                    if (sending || sendSize > 0) Text("$sent / $sendSize " + t("バイト送信", "bytes sent"))
-                    operationMessage?.let { Text(it) }
-                    HorizontalDivider()
-                    val transmission = preview
-                    if (transmission != null) {
-                        Text(t("送信プレビュー", "Transmission Preview"), style = MaterialTheme.typography.titleMedium)
-                        Text(transmission.name)
-                        val command = transmission.basic?.loadCommand
-                        if (command != null) {
-                            Text(t("実機を $command で待機させてください。", "Put the device in $command standby."),
-                                style = MaterialTheme.typography.titleSmall)
-                        } else {
-                            val size = transmission.bytes.size
-                            Text(t("$size バイト", "$size bytes"))
-                            if (size > 1024) Text(t("先頭の 1024 バイトを表示", "Showing the first 1024 bytes"))
-                        }
-                        if (connection == null || requested == null) {
-                            Text(t("ポートを選んで開いてください。", "Select and open a serial port."))
-                        }
-                        AtelierVerticalScroll(Modifier.weight(1f).fillMaxWidth()) {
-                            val contents = remember(transmission) {
-                                transmission.basic?.source ?: transmission.bytes.take(1024).chunked(16)
-                                    .joinToString("\n") { row ->
-                                        row.joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
-                                    }
-                            }
-                            SelectionContainer { Text(contents, fontFamily = FontFamily.Monospace) }
-                        }
+                    operationMessage?.let { message ->
+                        SelectionContainer { Text(message) }
+                    }
+                    if (request != null && tab == request.serialTab()) {
+                        val command = request.transfer.command
+                        val outgoing = request.transfer.outgoing != null
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { preview = null }) { Text(t("キャンセル", "Cancel")) }
-                            Button(enabled = connection != null && requested != null && !sending,
-                                onClick = { send(transmission.bytes) }) { Text(t("送信", "Send")) }
+                            Button(enabled = connection != null && !sending && activeRequest == null,
+                                onClick = {
+                                    operationMessage = null
+                                    activeRequest = request
+                                }) {
+                                Text(if (outgoing) t("$command を送信", "Send $command") else t("$command の受信開始", "Start $command Reception"))
+                            }
+                            TextButton(onClick = { request.completion.complete(null) }) { Text(t("中止", "Cancel")) }
                         }
-                    } else if (!sending) {
+                        if (outgoing) Text(t("実機を受信待機にしてから送信します。", "Prepare the device to receive before sending."))
+                    }
+                    if (tab == SerialTab.Send) {
+                        AtelierHorizontalScroll(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val canPrepare = request == null && !sending && !preparing
+                            OutlinedButton(enabled = canPrepare, onClick = { prepare() }) { Text(t("Atelier の BASIC を送信", "Send Atelier BASIC")) }
+                            OutlinedButton(enabled = canPrepare, onClick = {
+                                pickFile(FileDialog.LOAD, t("送信する BASIC を開く", "Open BASIC for Transmission"),
+                                    basicOnly = true)?.let { prepare(it) }
+                            }) { Text(t("ファイルから送信…", "Send File…")) }
+                            OutlinedButton(enabled = canPrepare, onClick = {
+                                val path = pickFile(FileDialog.LOAD,
+                                    t("送信するRawファイルを開く", "Open Raw File for Transmission"))
+                                if (path != null) prepareTransmission {
+                                    val bytes = withContext(Dispatchers.IO) { Files.readAllBytes(path) }
+                                    SerialPreview(path.fileName.toString(), bytes)
+                                }
+                            }) { Text(t("Rawファイル送信", "Send Raw File")) }
+                            if (sending && request == null) TextButton(onClick = {
+                                task?.cancel()
+                                operationMessage = t("送信を中止しました。", "Transmission cancelled.")
+                            }) { Text(t("送信を中止", "Cancel Send")) }
+                        }
+                        if (preparing) Text(t("送信プレビューを準備中…", "Preparing transmission preview…"))
+                        if (sending || sendSize > 0) Text("$sent / $sendSize " + t("バイト送信", "bytes sent"))
+                        if (sendResponseSize > 0) {
+                            TextButton(onClick = { save("pb-send-response.bin", sendResponse.toByteArray()) }) {
+                                Text(t("送信時の応答を保存", "Save Send Response"))
+                            }
+                        }
+                        val transmission = preview
+                        if (transmission != null) {
+                            Text(t("送信プレビュー", "Transmission Preview"), style = MaterialTheme.typography.titleMedium)
+                            Text(transmission.name)
+                            val command = transmission.basic?.loadCommand
+                            if (command != null) {
+                                Text(t("実機を $command で待機させてください。", "Put the device in $command standby."),
+                                    style = MaterialTheme.typography.titleSmall)
+                            } else {
+                                val size = transmission.bytes.size
+                                Text(t("$size バイト", "$size bytes"))
+                                if (size > 1024) Text(t("先頭の 1024 バイトを表示", "Showing the first 1024 bytes"))
+                            }
+                            if (connection == null || requested == null) {
+                                Text(t("ポートを選んで開いてください。", "Select and open a serial port."))
+                            }
+                            AtelierVerticalScroll(Modifier.weight(1f).fillMaxWidth()) {
+                                val contents = remember(transmission) {
+                                    transmission.basic?.source ?: transmission.bytes.take(1024).chunked(16)
+                                        .joinToString("\n") { row ->
+                                            row.joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
+                                        }
+                                }
+                                SelectionContainer { Text(contents, fontFamily = FontFamily.Monospace) }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = { preview = null }) { Text(t("キャンセル", "Cancel")) }
+                                Button(enabled = request == null && connection != null && requested != null && !sending,
+                                    onClick = { send(transmission.bytes) }) { Text(t("送信", "Send")) }
+                            }
+                        }
+                    } else {
                         Text("$receivedSize " + t("バイト受信", "bytes received"))
                         if (overflow) Text(t("受信バッファがいっぱいです。消去してから再受信してください。",
                             "Receive buffer is full. Clear it and receive the transfer again."), color = MaterialTheme.colorScheme.error)
@@ -308,15 +439,10 @@ internal fun ApplicationScope.PbSerialWindow(
                             TextButton(enabled = receivedSize > 0, onClick = { save("pb-receive.bin", received.toByteArray()) }) {
                                 Text(t("Raw 保存", "Save Raw"))
                             }
-                            if (sendResponseSize > 0) {
-                                TextButton(onClick = { save("pb-send-response.bin", sendResponse.toByteArray()) }) {
-                                    Text(t("送信時の応答を保存", "Save Send Response"))
-                                }
-                            }
                             TextButton(enabled = source != null, onClick = {
                                 if (source != null) save("pb-receive.bas", source.encodeToByteArray())
                             }) { Text(t("BASIC を保存", "Save BASIC")) }
-                            Button(enabled = canImport && decoded != null && !importing, onClick = {
+                            Button(enabled = request == null && canImport && decoded != null && !importing, onClick = {
                                 if (decoded != null) scope.launch {
                                     importing = true
                                     try {

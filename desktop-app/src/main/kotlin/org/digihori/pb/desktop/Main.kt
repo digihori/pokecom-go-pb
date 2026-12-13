@@ -112,6 +112,10 @@ private fun showAtelierWindows(
         inspectorOpen = visible
         if (args.isEmpty()) appearanceSaveError = !settings.saveDebugVisible(visible)
     }
+    var cassetteMode by remember { mutableStateOf(settings.loadCassetteMode()) }
+    var audioRequest by remember { mutableStateOf<DesktopCassetteRequest?>(null) }
+    var serialRequest by remember { mutableStateOf<DesktopCassetteRequest?>(null) }
+    var cassetteAudioOpen by remember { mutableStateOf(false) }
     var serialOpen by remember { mutableStateOf(false) }
     var serialFileRequest by remember { mutableStateOf<SerialFileRequest?>(null) }
     var wavPath by remember { mutableStateOf<java.nio.file.Path?>(null) }
@@ -347,6 +351,48 @@ private fun showAtelierWindows(
             } finally { dialog.dispose() }
         }
 
+        SideEffect {
+            val directMode = cassetteMode
+            console.cassetteDirect = if (directMode == DesktopCassetteMode.Wav) null else { transfer ->
+                val pending = DesktopCassetteRequest(transfer)
+                if (directMode == DesktopCassetteMode.Serial) {
+                    check(serialRequest == null)
+                    serialRequest = pending
+                    serialOpen = true
+                } else {
+                    check(audioRequest == null)
+                    audioRequest = pending
+                    cassetteAudioOpen = true
+                }
+                try {
+                    pending.completion.await()
+                } finally {
+                    if (serialRequest === pending) serialRequest = null
+                    if (audioRequest === pending) audioRequest = null
+                }
+            }
+            console.cassetteFile = { name, data ->
+                val saving = data != null
+                val dialog = FileDialog(window,
+                    if (saving) t("WAV を保存", "Save WAV") else t("WAV を開く", "Open WAV"),
+                    if (saving) FileDialog.SAVE else FileDialog.LOAD)
+                dialog.setFilenameFilter { _, file -> file.endsWith(".wav", ignoreCase = true) }
+                if (saving) dialog.file = "$name.wav"
+                val path = try {
+                    dialog.isVisible = true
+                    dialog.file?.let { Paths.get(dialog.directory, it) }
+                } finally { dialog.dispose() }
+                if (path == null) null else withContext(Dispatchers.IO) {
+                    if (data == null) java.nio.file.Files.newInputStream(path).use {
+                        it.readNBytes(org.digihori.pb.session.PbWav.MAX_FILE + 1)
+                    } else {
+                        java.nio.file.Files.write(path, data)
+                        byteArrayOf()
+                    }
+                }
+            }
+        }
+
         fun exportWav(treeFile: java.nio.file.Path? = null) {
             if (wavExportBusy) return
             val sourcePath = treeFile ?: files.loadedPath ?: return
@@ -433,7 +479,6 @@ private fun showAtelierWindows(
                 Item(t("WAV を開く（LOAD・解析）…", "Open WAV (Load and Analyze)…"), onClick = ::chooseWav)
                 Item(t("開いているソースを WAV に保存…", "Save Open Source as WAV…"),
                     enabled = !wavExportBusy && !files.busy && files.loadedPath != null, onClick = { exportWav() })
-                Item(t("シリアル転送…", "Serial Transfer…"), onClick = { serialOpen = true })
                 Separator()
                 Item(t("PlayerへQRで送る…", "Send to Player via QR…"), enabled = !files.busy, onClick = {
                     scope.launch {
@@ -450,6 +495,20 @@ private fun showAtelierWindows(
                         }
                     }
                 })
+            }
+            Menu(t("ツール", "Tools")) {
+                Item(t("カセット音声入出力…", "Cassette Audio I/O…"), onClick = { cassetteAudioOpen = true })
+                Item(t("シリアル入出力…", "Serial I/O…"), onClick = { serialOpen = true })
+                Separator()
+                Menu(t("BASICの転送先", "BASIC Transfer")) {
+                    for (option in DesktopCassetteMode.entries) {
+                        RadioButtonItem(option.label(t), selected = cassetteMode == option,
+                            enabled = audioRequest == null && serialRequest == null, onClick = {
+                                cassetteMode = option
+                                appearanceSaveError = !settings.saveCassetteMode(option)
+                            })
+                    }
+                }
             }
             Menu(t("ウィンドウ", "Window")) {
                 for (option in AtelierMode.entries) {
@@ -665,12 +724,22 @@ private fun showAtelierWindows(
             }
         }
     }
+    if (cassetteAudioOpen) PbCassetteAudioWindow(t, canImport = !running && !files.busy,
+        atelierSource = workspace::sourceForTransfer,
+        importProgram = { workspace.loadCassettePrograms(null, it) },
+        request = audioRequest,
+        close = {
+            audioRequest?.completion?.complete(null)
+            cassetteAudioOpen = false
+        })
     if (serialOpen) PbSerialWindow(t, canImport = !running && !files.busy,
         atelierSource = workspace::sourceForTransfer,
         importProgram = { workspace.loadCassettePrograms(null, it) },
+        request = serialRequest,
         fileRequest = serialFileRequest,
         onFileRequestHandled = { serialFileRequest = null },
         close = {
+            serialRequest?.completion?.complete(null)
             serialOpen = false
             serialFileRequest = null
         })
@@ -767,9 +836,12 @@ private fun showAtelierWindows(
             logCloseCheck("Open and close Help")
             helpOpen = true
             checkAuxiliaryWindow(helpTitle)
-            logCloseCheck("Open and close Serial Transfer")
+            logCloseCheck("Open and close Cassette Audio I/O")
+            cassetteAudioOpen = true
+            checkAuxiliaryWindow(t("カセット音声入出力", "Cassette Audio I/O"))
+            logCloseCheck("Open and close Serial I/O")
             serialOpen = true
-            checkAuxiliaryWindow(t("シリアル転送", "Serial Transfer"))
+            checkAuxiliaryWindow(t("シリアル入出力", "Serial I/O"))
             logCloseCheck("Open and close the debugger window")
             inspectorOpen = true
             val inspectorWindow = withTimeout(5_000) {

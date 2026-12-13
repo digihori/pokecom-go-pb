@@ -49,6 +49,7 @@ data class SessionSnapshot(
     val lcd: LcdFrame = LcdFrame.blank(),
     val outputOffset: Int = 0,
     val waitingForOutput: Boolean = false,
+    val waitingForTransfer: Boolean = false,
     val waitingForPrintConfirmation: Boolean = false,
     val diagnostic: Diagnostic? = null,
     val diagnosticSource: SourceDocument? = null,
@@ -77,6 +78,11 @@ sealed interface SessionCommand {
         val numberFormat: PbNumberFormat = PbNumberFormat.Normal,
         val programSteps: Int = 0,
         val memorySize: PbMemorySize = PbMemorySize.Standard,
+        val variableTransfer: (suspend (VariableTransferRequest) -> CassetteVariables?)? = null,
+    ) : SessionCommand
+    class FinishTransfer internal constructor(
+        val received: CassetteVariables?,
+        val failure: String?,
     ) : SessionCommand
     data object Start : SessionCommand
     data object EndRun : SessionCommand

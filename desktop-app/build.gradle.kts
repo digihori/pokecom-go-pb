@@ -78,8 +78,10 @@ compose.desktop {
                 iconFile.set(project.file("packaging/atelier-icon.icns"))
                 bundleID = "org.digihori.pb.atelier.foundation"
                 minimumSystemVersion = "13.0"
+                entitlementsFile.set(project.file("packaging/atelier-macos-entitlements.plist"))
                 infoPlist {
-                    extraKeysRawXml = "<key>CFBundleDisplayName</key><string>$atelierName</string>"
+                    extraKeysRawXml = """<key>CFBundleDisplayName</key><string>$atelierName</string>
+                        <key>NSMicrophoneUsageDescription</key><string>Record cassette audio from a connected pocket computer.</string>"""
                 }
                 signing {
                     providers.environmentVariable("PB_MAC_SIGNING_IDENTITY").orNull?.let {

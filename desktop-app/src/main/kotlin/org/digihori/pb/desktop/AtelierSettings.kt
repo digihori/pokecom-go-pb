@@ -57,6 +57,11 @@ internal class AtelierSettings(
     fun saveMemorySize(size: PbMemorySize): Boolean =
         write(path.resolveSibling("memory.properties")) { Files.writeString(it, size.name + "\n") }
 
+    fun loadCassetteMode(): DesktopCassetteMode = readChoice("cassette-mode", DesktopCassetteMode.Wav)
+
+    fun saveCassetteMode(mode: DesktopCassetteMode): Boolean =
+        write(path.resolveSibling("cassette-mode")) { Files.writeString(it, mode.name + "\n") }
+
     fun loadMode(): AtelierMode = readChoice("display-mode", AtelierMode.Compact)
 
     fun saveMode(mode: AtelierMode): Boolean =

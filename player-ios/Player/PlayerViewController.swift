@@ -16,6 +16,7 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
     private var display: PlayerDisplay?
     private var loading = false
     private var exportDirectory: URL?
+    private weak var cassettePicker: UIDocumentPickerViewController?
 
     deinit { player.close() }
 
@@ -24,6 +25,7 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        player.onCassetteFile { [weak self] name, data in self?.pickCassette(name: name, data: data) }
         view.backgroundColor = .white
         view.addSubview(panel)
         menu.setImage(UIImage(systemName: "ellipsis"), for: .normal)
@@ -276,6 +278,35 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
         }
     }
 
+    private func pickCassette(name: String, data: String?) {
+        guard presentedViewController == nil else {
+            player.completeCassetteFile(base64: nil)
+            return
+        }
+        let picker: UIDocumentPickerViewController
+        if let data, let wave = Data(base64Encoded: data) {
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            exportDirectory = directory
+            do {
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+                let safeName = name.replacingOccurrences(of: "/", with: "_")
+                let file = directory.appendingPathComponent(safeName + ".wav")
+                try wave.write(to: file, options: .atomic)
+                picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
+            } catch {
+                clearExport()
+                player.completeCassetteFile(base64: nil)
+                showError(error.localizedDescription)
+                return
+            }
+        } else {
+            picker = UIDocumentPickerViewController(forOpeningContentTypes: [.wav], asCopy: true)
+        }
+        cassettePicker = picker
+        picker.delegate = self
+        present(picker, animated: true)
+    }
+
     private func clearExport() {
         if let directory = exportDirectory {
             try? FileManager.default.removeItem(at: directory)
@@ -283,12 +314,50 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate {
         }
     }
 
+    private func finishCassettePicker(_ controller: UIDocumentPickerViewController, data: String?) {
+        let complete: () -> Void = { [weak self] in self?.player.completeCassetteFile(base64: data) }
+        if controller.isBeingDismissed, let transition = controller.transitionCoordinator,
+           transition.animate(alongsideTransition: nil, completion: { _ in complete() }) {
+            return
+        }
+        if controller.presentingViewController != nil {
+            controller.dismiss(animated: true, completion: complete)
+        } else {
+            complete()
+        }
+    }
+
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        if controller === cassettePicker {
+            cassettePicker = nil
+            if exportDirectory != nil {
+                clearExport()
+                finishCassettePicker(controller, data: "")
+            } else if let url = urls.first {
+                do {
+                    let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize
+                    guard let size, size <= 64 * 1024 * 1024 else {
+                        throw CocoaError(.fileReadTooLarge)
+                    }
+                    finishCassettePicker(controller, data: try Data(contentsOf: url).base64EncodedString())
+                } catch {
+                    finishCassettePicker(controller, data: nil)
+                    showError(error.localizedDescription)
+                }
+            } else {
+                finishCassettePicker(controller, data: nil)
+            }
+            return
+        }
         if exportDirectory != nil { clearExport() }
         else if let url = urls.first { readProgram(url) }
     }
 
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        if controller === cassettePicker {
+            cassettePicker = nil
+            finishCassettePicker(controller, data: nil)
+        }
         clearExport()
     }
 
