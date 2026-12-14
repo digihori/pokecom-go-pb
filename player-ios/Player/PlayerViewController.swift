@@ -19,6 +19,7 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate, AV
     private weak var cassettePicker: UIDocumentPickerViewController?
     private weak var wavePlaybackPicker: UIDocumentPickerViewController?
     private var wavePlayer: AVAudioPlayer?
+    private var beepPlayers: [AVAudioPlayer] = []
     private weak var wavePlaybackDialog: WavePlaybackDialog?
     private var waveProgressTimer: Timer?
     private var waveReadTask: Task<Void, Never>?
@@ -34,6 +35,7 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate, AV
         NotificationCenter.default.addObserver(self, selector: #selector(stopWaveOnBackground(_:)),
                                                name: UIApplication.didEnterBackgroundNotification, object: nil)
         player.onCassetteFile { [weak self] name, data in self?.pickCassette(name: name, data: data) }
+        player.observeBeep { [weak self] wave in self?.playBasicBeep(wave) }
         view.backgroundColor = .white
         view.addSubview(panel)
         menu.setImage(UIImage(systemName: "ellipsis"), for: .normal)
@@ -144,6 +146,14 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate, AV
         }
     }
 
+    private func playBasicBeep(_ wave: String) {
+        guard UIApplication.shared.applicationState == .active,
+              let data = Data(base64Encoded: wave),
+              let audio = try? AVAudioPlayer(data: data) else { return }
+        beepPlayers.removeAll { !$0.isPlaying }
+        if audio.play() { beepPlayers.append(audio) }
+    }
+
     private func playWave(_ url: URL, conditioned: Data?, in dialog: WavePlaybackDialog) {
         do {
             let audio: AVAudioPlayer
@@ -176,6 +186,8 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate, AV
     }
 
     @objc private func stopWaveOnBackground(_ notification: Notification) {
+        beepPlayers.forEach { $0.stop() }
+        beepPlayers.removeAll()
         stopWavePlayback()
     }
 
@@ -215,49 +227,125 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate, AV
     }
 
     private func showSettings() {
-        let actions = UIAlertController(title: playerText("設定", "Settings"), message: nil, preferredStyle: .actionSheet)
-        add(to: actions, playerText("CPU速度（\(player.speedPercent)%）", "CPU speed (\(player.speedPercent)%)")) {
-            [weak self] in self?.showSpeedOptions()
-        }
-        add(to: actions, playerText("スキン切替", "Skin")) { [weak self] in self?.showSkinOptions() }
-        add(to: actions, playerText("メモリ設定", "Memory"), enabled: !loading && display?.running == false) {
-            [weak self] in self?.showMemoryOptions()
-        }
-        presentMenu(actions)
-    }
+        let settings = UIViewController()
+        settings.modalPresentationStyle = traitCollection.userInterfaceIdiom == .pad ? .formSheet : .fullScreen
+        settings.preferredContentSize = CGSize(width: 420, height: 420)
+        settings.view.backgroundColor = .systemBackground
 
-    private func showSpeedOptions() {
-        let options = UIAlertController(title: playerText("CPU速度", "CPU speed"), message: nil, preferredStyle: .actionSheet)
-        for value in player.speedOptions {
-            let percent = value.int32Value
-            let mark = percent == player.speedPercent ? "✓ " : ""
-            add(to: options, "\(mark)\(percent)%") { [weak self] in self?.player.changeSpeed(percent: percent) }
-        }
-        presentMenu(options)
-    }
+        let scroll = UIScrollView()
+        scroll.delaysContentTouches = false
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        let rows = UIStackView()
+        rows.translatesAutoresizingMaskIntoConstraints = false
+        rows.axis = .vertical
+        rows.spacing = 4
+        settings.view.addSubview(scroll)
+        scroll.addSubview(rows)
+        let safe = settings.view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            scroll.topAnchor.constraint(equalTo: safe.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
+            rows.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 12),
+            rows.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -12),
+            rows.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 20),
+            rows.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -20),
+            rows.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -40),
+        ])
 
-    private func showSkinOptions() {
-        let options = UIAlertController(title: playerText("スキン切替", "Skin"), message: nil, preferredStyle: .actionSheet)
-        for (enabled, name) in [(false, "PB-100"), (true, "FX-700P")] {
-            add(to: options, (panel.fxSkin == enabled ? "✓ " : "") + name) { [weak self] in
-                self?.panel.fxSkin = enabled
-                self?.player.saveSkin(enabled: enabled)
+        addSettingsHeading(playerText("設定", "Settings"), to: rows)
+        addSettingsRow(playerText("CPU速度（\(player.speedPercent)%）", "CPU speed (\(player.speedPercent)%)"), to: rows) {
+            [weak self, weak settings, weak rows] in
+            guard let self, let settings, let rows else { return }
+            let options = player.speedOptions.map {
+                let percent = $0.int32Value
+                return SettingChoice(title: "\(percent)%", selected: percent == self.player.speedPercent) { [weak self] in
+                    self?.player.changeSpeed(percent: percent)
+                }
+            }
+            showSettingChoices(playerText("CPU速度", "CPU speed"), options: options, in: settings, rows: rows)
+        }
+        addSettingsRow(playerText("スキン切替", "Skin"), to: rows) { [weak self, weak settings, weak rows] in
+            guard let self, let settings, let rows else { return }
+            let options = [(false, "PB-100"), (true, "FX-700P")].map { enabled, title in
+                SettingChoice(title: title, selected: self.panel.fxSkin == enabled) { [weak self] in
+                    self?.panel.fxSkin = enabled
+                    self?.player.saveSkin(enabled: enabled)
+                }
+            }
+            showSettingChoices(playerText("スキン切替", "Skin"), options: options, in: settings, rows: rows)
+        }
+        addSettingsRow(playerText("メモリ設定", "Memory"), to: rows, enabled: !loading && display?.running == false) {
+            [weak self, weak settings, weak rows] in
+            guard let self, let settings, let rows else { return }
+            let options = [
+                SettingChoice(title: playerText("標準（544ステップ）", "Standard (544 steps)"), selected: display?.memorySize == 544) {
+                    [weak self] in self?.player.changeMemory(expanded: false)
+                },
+                SettingChoice(title: playerText("拡張（1568ステップ）", "Expanded (1568 steps)"), selected: display?.memorySize == 1568) {
+                    [weak self] in self?.player.changeMemory(expanded: true)
+                },
+            ]
+            showSettingChoices(playerText("メモリ設定", "Memory"), options: options, in: settings, rows: rows)
+        }
+        addSettingsHeading(playerText("BASIC動作モード", "BASIC Mode"), to: rows)
+        for value in player.basicModeOptions {
+            addSettingsRow(player.basicModeLabel(value: value), to: rows, enabled: !loading, selected: value == player.basicMode) {
+                [weak self, weak settings] in
+                settings?.dismiss(animated: true) { self?.player.changeBasicMode(value: value) }
             }
         }
-        presentMenu(options)
+        let cassetteTitle = playerText("カセット変換の機種", "Cassette Model")
+        addSettingsRow(cassetteTitle, to: rows, enabled: !loading) { [weak self, weak settings, weak rows] in
+            guard let self, let settings, let rows else { return }
+            let options = player.cassetteModelOptions.map { label in
+                SettingChoice(title: label, selected: label == self.player.cassetteModel) { [weak self] in
+                    self?.player.changeCassetteModel(label: label)
+                }
+            }
+            showSettingChoices(cassetteTitle, options: options, in: settings, rows: rows)
+        }
+        addSettingsRow(playerText("閉じる", "Close"), to: rows) { [weak settings] in settings?.dismiss(animated: true) }
+        present(settings, animated: true)
     }
 
-    private func showMemoryOptions() {
-        let options = UIAlertController(title: playerText("メモリ設定", "Memory"), message: nil, preferredStyle: .actionSheet)
-        let standard = playerText("標準（544ステップ）", "Standard (544 steps)")
-        let expanded = playerText("拡張（1568ステップ）", "Expanded (1568 steps)")
-        add(to: options, (display?.memorySize == 544 ? "✓ " : "") + standard) { [weak self] in
-            self?.player.changeMemory(expanded: false)
+    private struct SettingChoice {
+        let title: String
+        let selected: Bool
+        let apply: () -> Void
+    }
+
+    private func showSettingChoices(_ title: String, options: [SettingChoice], in settings: UIViewController, rows: UIStackView) {
+        for view in rows.arrangedSubviews { view.removeFromSuperview() }
+        addSettingsHeading(title, to: rows)
+        for option in options {
+            addSettingsRow(option.title, to: rows, selected: option.selected) { [weak settings] in
+                settings?.dismiss(animated: true, completion: option.apply)
+            }
         }
-        add(to: options, (display?.memorySize == 1568 ? "✓ " : "") + expanded) { [weak self] in
-            self?.player.changeMemory(expanded: true)
-        }
-        presentMenu(options)
+        addSettingsRow(playerText("閉じる", "Close"), to: rows) { [weak settings] in settings?.dismiss(animated: true) }
+    }
+
+    private func addSettingsHeading(_ title: String, to rows: UIStackView) {
+        let label = UILabel()
+        label.text = title
+        label.font = .preferredFont(forTextStyle: .headline)
+        label.accessibilityTraits.insert(.header)
+        rows.addArrangedSubview(label)
+    }
+
+    private func addSettingsRow(_ title: String, to rows: UIStackView, enabled: Bool = true, selected: Bool = false,
+                                action: @escaping () -> Void) {
+        let button = UIButton(type: .system)
+        button.setTitle((selected ? "✓ " : "") + title, for: .normal)
+        button.contentHorizontalAlignment = .leading
+        button.accessibilityLabel = title
+        if selected { button.accessibilityTraits.insert(.selected) }
+        button.isEnabled = enabled
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 42).isActive = true
+        button.addAction(UIAction { _ in action() }, for: .touchUpInside)
+        rows.addArrangedSubview(button)
     }
 
     private func add(to actions: UIAlertController, _ title: String, enabled: Bool = true, action: @escaping () -> Void) {

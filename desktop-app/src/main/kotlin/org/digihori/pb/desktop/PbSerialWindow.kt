@@ -19,6 +19,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.digihori.pb.session.ProgramBankFile
+import org.digihori.pb.core.PbCassetteModel
 
 internal class SerialFileRequest(val path: Path)
 
@@ -43,6 +44,7 @@ private class SerialPreview(
 @Composable
 internal fun ApplicationScope.PbSerialWindow(
     t: AtelierText,
+    model: PbCassetteModel,
     canImport: Boolean,
     atelierSource: suspend () -> String?,
     importProgram: suspend (CassetteProgram) -> SourceActionResult,
@@ -213,7 +215,7 @@ internal fun ApplicationScope.PbSerialWindow(
             val bytes = received.toByteArray()
             scope.launch {
                 try {
-                    val decoded = withContext(Dispatchers.Default) { PbSerial.decode(bytes) }
+                    val decoded = withContext(Dispatchers.Default) { PbSerial.decode(bytes, model) }
                     if (receiveVersion != version) return@launch
                     program = decoded
                     decodeMessage = null
@@ -253,7 +255,7 @@ internal fun ApplicationScope.PbSerialWindow(
             val source = if (file == null) atelierSource() else withContext(Dispatchers.IO) { SourceFiles().read(file).text }
             require(!source.isNullOrBlank()) { t("送信する BASIC がありません。", "There is no BASIC source to send.") }
             val name = file?.fileName?.toString() ?: t("Atelier の BASIC", "Atelier BASIC")
-            val basic = withContext(Dispatchers.Default) { PbSerial.prepare(source) }
+            val basic = withContext(Dispatchers.Default) { PbSerial.prepare(source, model) }
             SerialPreview(name, basic.bytes, basic)
         }
 

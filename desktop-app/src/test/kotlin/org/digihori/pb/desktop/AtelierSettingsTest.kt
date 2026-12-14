@@ -3,6 +3,8 @@ package org.digihori.pb.desktop
 import java.awt.Rectangle
 import java.nio.file.Files
 import java.util.Locale
+import org.digihori.pb.core.BasicMode
+import org.digihori.pb.core.PbCassetteModel
 import org.digihori.pb.session.PbExecutionTiming
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,6 +13,34 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AtelierSettingsTest {
+    @Test fun cassetteModelIsPersistedIndependentlyOfBasicMode() {
+        val directory = Files.createTempDirectory("pb-cassette-model")
+        try {
+            val path = directory.resolve("settings.properties")
+            val settings = AtelierSettings(path)
+            assertEquals(PbCassetteModel.PB100, settings.loadCassetteModel())
+            assertTrue(settings.saveBasicMode(BasicMode.V1))
+            assertTrue(settings.saveCassetteModel(PbCassetteModel.PB110))
+            val reopened = AtelierSettings(path)
+            assertEquals(BasicMode.V1, reopened.loadBasicMode())
+            assertEquals(PbCassetteModel.PB110, reopened.loadCassetteModel())
+        } finally { directory.toFile().deleteRecursively() }
+    }
+
+    @Test fun allBasicModesSurviveReopeningAndUnknownValuesUseDefault() {
+        val directory = Files.createTempDirectory("pb-basic-mode")
+        try {
+            val path = directory.resolve("settings.properties")
+            assertEquals(BasicMode.Extended, AtelierSettings(path).loadBasicMode())
+            for (mode in BasicMode.entries) {
+                assertTrue(AtelierSettings(path).saveBasicMode(mode))
+                assertEquals(mode, AtelierSettings(path).loadBasicMode())
+            }
+            Files.writeString(path.resolveSibling("basic-mode"), "unknown")
+            assertEquals(BasicMode.Extended, AtelierSettings(path).loadBasicMode())
+        } finally { directory.toFile().deleteRecursively() }
+    }
+
     @Test fun dividerSizesSurviveReopeningIndependentlyOfWindowBounds() {
         val directory = Files.createTempDirectory("pb-split-sizes")
         try {

@@ -43,7 +43,8 @@ class PlayerActivity : Activity() {
         }
     })
     private val session = ExecutionSession(CoroutineScope(scope.coroutineContext + Dispatchers.Default),
-        initialPbSpeedPercent = PbExecutionTiming.NORMAL_PERCENT)
+        initialPbSpeedPercent = PbExecutionTiming.NORMAL_PERCENT,
+        onBeep = { tone -> scope.launch { if (sessionIsForeground()) playBasicBeep(tone) } })
     private lateinit var console: PbConsole
     private lateinit var skin: PlayerSkin
     private lateinit var input: EditText
@@ -51,6 +52,7 @@ class PlayerActivity : Activity() {
     private var request: InputRequest? = null
     private var cassettePicker: CompletableDeferred<android.net.Uri?>? = null
     private var wavePlayer: MediaPlayer? = null
+    private val beepPlayers = mutableSetOf<MediaPlayer>()
     private var waveDialog: AlertDialog? = null
     private var waveWork: Job? = null
     private var waveProgress: ProgressBar? = null
@@ -66,13 +68,16 @@ class PlayerActivity : Activity() {
         val savedSpeed = memory.getInt("pbSpeedPercent", PbExecutionTiming.NORMAL_PERCENT)
         scope.launch { session.submit(SessionCommand.SetPbSpeed(savedSpeed)) }
         val memorySize = if (memory.getBoolean("expandedMemory", false)) PbMemorySize.Expanded else PbMemorySize.Standard
-        console = PbConsole(session, scope, memorySize) { areas ->
+        console = PbConsole(session, scope, memorySize,
+            initialBasicMode = BasicMode.fromPreference(memory.getString(BasicMode.PREFERENCE_KEY, null)),
+        ) { areas ->
             withContext(Dispatchers.IO) {
                 val edit = memory.edit()
                 areas.forEachIndexed { index, source -> edit.putString("P$index", source) }
                 edit.commit()
             }
         }
+        console.cassetteModel = PbCassetteModel.fromPreference(memory.getString(PbCassetteModel.PREFERENCE_KEY, null))
         console.cassetteFile = ::transferCassette
         console.restoreAreas(List(10) { memory.getString("P$it", "").orEmpty() })
         input = EditText(this).apply {
@@ -219,6 +224,29 @@ class PlayerActivity : Activity() {
                 chooseSetting(tr("スキン切替", "Skin"), listOf("PB-100", "FX-700P"), if (skin.fxSkin) 1 else 0) { index ->
                     skin.fxSkin = index == 1
                     getSharedPreferences("pb-programs", MODE_PRIVATE).edit().putBoolean("fx700pSkin", skin.fxSkin).apply()
+                }
+            }
+            settings.action(tr("BASIC動作モード", "BASIC Mode"), !loading) {
+                val modes = BasicMode.entries
+                val labels = modes.map { tr(it.japaneseLabel, it.englishLabel) }
+                chooseSetting(tr("BASIC動作モード", "BASIC Mode"), labels, modes.indexOf(console.state.value.basicMode)) { index ->
+                    scope.launch {
+                        val mode = modes[index]
+                        if (console.changeBasicMode(mode)) {
+                            getSharedPreferences("pb-programs", MODE_PRIVATE).edit()
+                                .putString(BasicMode.PREFERENCE_KEY, mode.preferenceValue).apply()
+                        } else notifyPlayer(tr("BASIC動作モードを変更できませんでした。", "Could not change the BASIC mode."))
+                    }
+                }
+            }
+            settings.action(tr("カセット変換の機種", "Cassette Model"), !loading) {
+                val models = PbCassetteModel.entries
+                chooseSetting(tr("カセット変換の機種", "Cassette Model"), models.map { it.label },
+                    models.indexOf(console.cassetteModel)) { index ->
+                    val model = models[index]
+                    console.cassetteModel = model
+                    getSharedPreferences("pb-programs", MODE_PRIVATE).edit()
+                        .putString(PbCassetteModel.PREFERENCE_KEY, model.name).apply()
                 }
             }
             settings.action(tr("メモリ設定", "Memory"), ready) {
@@ -389,6 +417,29 @@ class PlayerActivity : Activity() {
         }
     }
 
+    private fun sessionIsForeground(): Boolean = session.state.value.foreground
+
+    private fun playBasicBeep(tone: PbBeep) {
+        val player = MediaPlayer()
+        beepPlayers += player
+        fun release() {
+            if (beepPlayers.remove(player)) player.release()
+        }
+        try {
+            player.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            player.setDataSource(WaveMemorySource(PbBeepAudio.wave(tone)))
+            player.setOnPreparedListener {
+                if (player in beepPlayers && runCatching { player.start() }.isFailure) release()
+            }
+            player.setOnCompletionListener { release() }
+            player.setOnErrorListener { _, _, _ -> release(); true }
+            player.prepareAsync()
+        } catch (_: Exception) {
+            release()
+        }
+    }
+
     private fun playWave(uri: Uri, conditioned: ByteArray?) {
         val device = getSystemService(AudioManager::class.java)
         val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
@@ -509,6 +560,8 @@ class PlayerActivity : Activity() {
     }
 
     override fun onStop() {
+        beepPlayers.forEach { it.release() }
+        beepPlayers.clear()
         stopWave()
         super.onStop()
     }

@@ -10,11 +10,25 @@ private class SyntaxFailure(val diagnostic: Diagnostic) : IllegalArgumentExcepti
  */
 object BasicCompiler {
     const val MAX_SOURCE_CHARACTERS = 1_048_576
-    fun compile(document: SourceDocument, page: Int = 0): CompilationResult =
-        compileSource(document, page).copy(source = document)
+    fun compile(document: SourceDocument, page: Int = 0, mode: BasicMode = BasicMode.Extended): CompilationResult =
+        ProgramCompiler(mode).compileSource(document, page).copy(source = document)
+}
 
-    private fun compileSource(document: SourceDocument, page: Int): CompilationResult {
-        if (document.text.length > MAX_SOURCE_CHARACTERS) return CompilationResult(null, listOf(
+private class ProgramCompiler(private val mode: BasicMode) {
+    private val v1ThenTarget = Regex("(?:[0-9]{1,4}|#[ \t]*[0-9])")
+
+    private val assignmentTarget = Regex("""([A-Z]\$?|\$)(?:[ \t]*\((.+)\))?""")
+
+    private fun expressionParser(
+        document: SourceDocument,
+        span: SourceSpan,
+        allowOmittedClose: Boolean = true,
+        stringRoot: Boolean = false,
+        closeAtComparison: Boolean = false,
+    ) = ExpressionParser(document, span, allowOmittedClose, stringRoot, closeAtComparison, mode)
+
+    fun compileSource(document: SourceDocument, page: Int): CompilationResult {
+        if (document.text.length > BasicCompiler.MAX_SOURCE_CHARACTERS) return CompilationResult(null, listOf(
             Diagnostic("SOURCE_RESOURCE_LIMIT", "Source exceeds the current host limit", DiagnosticKind.SYNTAX)))
         val errors = mutableListOf<Diagnostic>()
         val rows = mutableListOf<Pair<Int, List<SourceSpan>>>()
@@ -55,10 +69,17 @@ object BasicCompiler {
         if (errors.isNotEmpty()) return CompilationResult(null, errors.toList())
         if (code.isEmpty()) return CompilationResult(null, listOf(Diagnostic("EMPTY_PROGRAM", "No program lines were found", DiagnosticKind.SYNTAX)))
         val defaults = ('A'..'Z').map { VariableValue(VariableId(it.toString()), DecimalValue.parse("0")!!) }
-        return CompilationResult(CompiledProgram(document, code, defaults), emptyList())
+        return CompilationResult(CompiledProgram(document, code, defaults, mode), emptyList())
     }
 
     private fun splitStatements(document: SourceDocument, offset: Int, body: String): List<SourceSpan> {
+        val remark = ProgramRemark.statementOffset(body)
+        if (remark >= 0) {
+            val keyword = document.span(offset + remark, offset + remark + ProgramRemark.KEYWORD.length)
+            if (remark != 0) fail(keyword, "REM_LINE_START_REQUIRED", "REM must immediately follow the line number")
+            if (mode == BasicMode.V1) fail(keyword, "V2_REM_IN_V1", "REM is unavailable on PB-100")
+            return listOf(document.span(offset, offset + body.length))
+        }
         val result = mutableListOf<SourceSpan>(); var quoted = false; var start = 0
         fun part(end: Int) {
             val content = body.substring(start, end)
@@ -80,6 +101,10 @@ object BasicCompiler {
     private fun expand(document: SourceDocument, span: SourceSpan, output: MutableList<Pair<SourceSpan, Instruction>>, depth: Int) {
         if (depth > 32) fail(span, "STATEMENT_RESOURCE_LIMIT", "Conditional nesting exceeds the current host limit")
         val text = document.slice(span)
+        if (ProgramRemark.startsLine(text)) {
+            output += span to Instruction.Remark
+            return
+        }
         if (text.startsWith("INPUT")) {
             expandInput(document, span, text, output)
             return
@@ -92,19 +117,24 @@ object BasicCompiler {
         val separator = controlSeparator(text, 2, listOf("THEN", ";"))
             ?: fail(span, "MISSING_IF_SEPARATOR", "IF requires THEN or semicolon")
         val semicolon = separator.second == ";"
-        val condition = ExpressionParser(document, trimmed(document, span.start + 2, span.start + separator.first),
+        val condition = expressionParser(document, trimmed(document, span.start + 2, span.start + separator.first),
             allowOmittedClose = semicolon, closeAtComparison = semicolon).parse()
         val header = document.span(span.start, span.start + separator.first + separator.second.length)
         output += header to Instruction.IfCondition(condition)
         val body = trimmed(document, header.endExclusive, span.endExclusive)
         val tail = document.slice(body)
         if (tail.isEmpty()) fail(body, "MISSING_IF_BODY", "IF requires a consequent")
+        if (mode == BasicMode.V1 && !semicolon && !v1ThenTarget.matches(tail)) {
+            fail(body, "V1_THEN_TARGET_REQUIRED", "PB-100 requires a line number or bank after THEN")
+        }
         val bank = tail.startsWith('#')
-        val variableTarget = tail.first() in 'A'..'Z' && !tail.matches(Regex("^[A-Z](?:\\$)?[ \t]*=.*")) &&
-            listOf("GOTO", "GOSUB", "PRINT", "IF", "INPUT", "RETURN", "STOP", "END", "SET", "VAC", "MODE", "FOR", "NEXT", "DEFM", "SAVE", "LOAD", "PUT", "GET").none(tail::startsWith)
+        val assignment = topLevelSeparator(tail, 0, '=')?.let { assignmentTarget.matches(tail.substring(0, it).trimEnd()) } == true
+        val variableTarget = tail.first() in 'A'..'Z' && !assignment &&
+            listOf("GOTO", "GOSUB", "PRINT", "IF", "INPUT", "RETURN", "STOP", "END", "SET", "VAC", "MODE", "FOR", "NEXT",
+                "DEFM", "SAVE", "LOAD", "PUT", "GET", "LET", "ON", "BEEP", "READ", "DATA", "RESTORE").none(tail::startsWith)
         if (separator.second == "THEN" && (bank || tail.first() in "0123456789.+-(" || variableTarget)) {
             val target = if (bank) trimmed(document, body.start + 1, body.endExclusive) else body
-            output += body to Instruction.Jump(ExpressionParser(document, target).parse(), subroutine = false, bank = bank)
+            output += body to Instruction.Jump(expressionParser(document, target).parse(), subroutine = false, bank = bank)
         } else expand(document, body, output, depth + 1)
     }
 
@@ -126,13 +156,40 @@ object BasicCompiler {
 
     private fun statement(document: SourceDocument, span: SourceSpan): Instruction {
         val text = document.slice(span)
-        topLevelSeparator(text, 0, '=')?.let { equals ->
-            val target = trimmed(document, span.start, span.start + equals)
+        val explicitLet = text.startsWith("LET")
+        val targetStart = if (explicitLet) "LET".length else 0
+        if (explicitLet) requireV2Statement(span, document, "LET")
+        topLevelSeparator(text, targetStart, '=')?.let { equals ->
+            val target = trimmed(document, span.start + targetStart, span.start + equals)
             val value = trimmed(document, span.start + equals + 1, span.endExclusive)
             variableTarget(document, target)?.let { (name, offset) ->
                 return if (name.endsWith('$')) Instruction.AssignString(StringVariableId(name), stringExpression(document, value), offset)
-                else Instruction.AssignExpression(VariableId(name), ExpressionParser(document, value).parse(), offset)
+                else Instruction.AssignExpression(VariableId(name), expressionParser(document, value).parse(), offset)
             }
+        }
+        if (explicitLet) fail(span, "LET_ASSIGNMENT_REQUIRED", "LET requires an assignment")
+        if (text.startsWith("DATA")) {
+            requireV2Statement(span, document, "DATA")
+            return Instruction.Data(dataItems(document, span, text))
+        }
+        if (text.startsWith("READ")) {
+            requireV2Statement(span, document, "READ")
+            return Instruction.Read(readTargets(document, span, text))
+        }
+        if (text.startsWith("RESTORE")) {
+            requireV2Statement(span, document, "RESTORE")
+            val target = trimmed(document, span.start + "RESTORE".length, span.endExclusive)
+            if (document.slice(target).startsWith('#')) fail(target, "UNSUPPORTED_STATEMENT", "RESTORE# is a data bank command")
+            return Instruction.Restore(target.takeIf { it.start != it.endExclusive }?.let { expressionParser(document, it).parse() })
+        }
+        if (text.startsWith("ON")) {
+            requireV2Statement(span, document, "ON")
+            return selectedJump(document, span, text)
+        }
+        if (text.startsWith("BEEP")) {
+            requireV2Statement(span, document, "BEEP")
+            val argument = trimmed(document, span.start + 4, span.endExclusive)
+            return Instruction.Beep(expressionParser(document, argument).parse())
         }
         if (text.startsWith("PUT") || text.startsWith("GET")) return variableTransfer(document, span, text)
         if (text.startsWith("SAVE") || text.startsWith("LOAD")) return Instruction.DirectOnly
@@ -141,16 +198,13 @@ object BasicCompiler {
         if (text.startsWith("DEFM")) {
             val argument = trimmed(document, span.start + 4, span.endExclusive)
             return Instruction.DefineMemory(argument.takeIf { it.start != it.endExclusive }?.let {
-                ExpressionParser(document, it).parse()
+                expressionParser(document, it).parse()
             })
         }
         if (text == "VAC") return Instruction.ClearVariables
         for ((keyword, subroutine) in listOf("GOTO" to false, "GOSUB" to true)) {
             if (text.startsWith(keyword)) {
-                val target = trimmed(document, span.start + keyword.length, span.endExclusive)
-                val bank = document.slice(target).startsWith('#')
-                val expression = if (bank) trimmed(document, target.start + 1, target.endExclusive) else target
-                return Instruction.Jump(ExpressionParser(document, expression).parse(), subroutine, bank)
+                return jumpTarget(document, span.start + keyword.length, span.endExclusive, subroutine)
             }
         }
         if (text.startsWith("FOR")) {
@@ -160,19 +214,90 @@ object BasicCompiler {
             val to = controlSeparator(text, body, listOf("TO"))
                 ?: fail(span, "INVALID_FOR", "FOR requires TO")
             val step = controlSeparator(text, to.first + 2, listOf("STEP"))
-            fun expression(start: Int, end: Int, omitted: Boolean): Expression = ExpressionParser(document,
+            fun expression(start: Int, end: Int, omitted: Boolean): Expression = expressionParser(document,
                 trimmed(document, span.start + start, span.start + end), allowOmittedClose = omitted).parse()
             return Instruction.For(VariableId(header.groupValues[1]), expression(body, to.first, false),
                 expression(to.first + 2, step?.first ?: text.length, step == null),
                 step?.let { expression(it.first + 4, text.length, true) })
         }
         Regex("^NEXT[ \\t]*([A-Z])$").matchEntire(text)?.let { return Instruction.Next(VariableId(it.groupValues[1])) }
-        if (text.startsWith("MODE")) return Instruction.Mode(ExpressionParser(document,
+        if (text.startsWith("MODE")) return Instruction.Mode(expressionParser(document,
             trimmed(document, span.start + 4, span.endExclusive)).parseSignedAtom())
         if (text == "RETURN") return Instruction.Return
         if (text == "END") return Instruction.End
         if (text == "STOP") return Instruction.Stop
         fail(span, "UNSUPPORTED_STATEMENT", "Statement is not supported in the current BASIC subset")
+    }
+
+    private fun requireV2Statement(span: SourceSpan, document: SourceDocument, keyword: String) {
+        if (mode == BasicMode.V1) {
+            fail(document.span(span.start, span.start + keyword.length), "V2_${keyword}_IN_V1", "$keyword is unavailable on PB-100")
+        }
+    }
+
+    private fun dataItems(document: SourceDocument, span: SourceSpan, text: String): List<DataItem> = buildList {
+        var start = "DATA".length
+        while (true) {
+            val comma = controlSeparator(text, start, listOf(","))?.first
+            val item = trimmed(document, span.start + start, span.start + (comma ?: text.length))
+            val source = document.slice(item)
+            val quoted = source.startsWith('"')
+            val literal = if (quoted) {
+                val expression = stringExpression(document, item) as? StringExpression.Literal
+                    ?: fail(item, "INVALID_DATA_ITEM", "DATA requires literal values")
+                expression.value
+            } else {
+                if ('"' in source) fail(item, "INVALID_DATA_ITEM", "Put quotes around the entire DATA string")
+                when (val result = PbTextCodec.decodeEscaped(source)) {
+                    is PbTextDecoding.Value -> result.text
+                    is PbTextDecoding.Invalid -> fail(document.span(item.start + result.start, item.start + result.endExclusive),
+                        result.code, result.message)
+                }
+            }
+            val number = if (quoted) null else DecimalValue.parse(source
+                .replace(PbSymbol.POSITIVE_EXPONENT.escape, "E+").replace(PbSymbol.NEGATIVE_EXPONENT.escape, "E-"))
+            add(DataItem(literal, number))
+            if (comma == null) break
+            start = comma + 1
+        }
+    }
+
+    private fun readTargets(document: SourceDocument, span: SourceSpan, text: String): List<ReadTarget> = buildList {
+        var start = "READ".length
+        while (true) {
+            val comma = topLevelSeparator(text, start, ',')
+            val item = trimmed(document, span.start + start, span.start + (comma ?: text.length))
+            val (name, offset) = variableTarget(document, item)
+                ?: fail(item, "INVALID_READ_TARGET", "READ requires a variable")
+            val target = if (name.endsWith('$')) InputTarget.Text(StringVariableId(name))
+            else InputTarget.Numeric(VariableId(name))
+            add(ReadTarget(target, offset, item))
+            if (comma == null) break
+            start = comma + 1
+        }
+    }
+
+    private fun selectedJump(document: SourceDocument, span: SourceSpan, text: String): Instruction.SelectJump {
+        val (branch, keyword) = controlSeparator(text, 2, listOf("GOSUB", "GOTO"))
+            ?: fail(span, "ON_BRANCH_REQUIRED", "ON requires GOTO or GOSUB")
+        val selector = expressionParser(document, trimmed(document, span.start + 2, span.start + branch),
+            allowOmittedClose = false).parse()
+        val targets = mutableListOf<Instruction.Jump>()
+        var start = branch + keyword.length
+        while (true) {
+            val comma = topLevelSeparator(text, start, ',')
+            targets += jumpTarget(document, span.start + start, span.start + (comma ?: text.length), keyword == "GOSUB")
+            if (comma == null) break
+            start = comma + 1
+        }
+        return Instruction.SelectJump(selector, targets.toList())
+    }
+
+    private fun jumpTarget(document: SourceDocument, start: Int, end: Int, subroutine: Boolean): Instruction.Jump {
+        val target = trimmed(document, start, end)
+        val bank = document.slice(target).startsWith('#')
+        val expression = if (bank) trimmed(document, target.start + 1, target.endExclusive) else target
+        return Instruction.Jump(expressionParser(document, expression).parse(), subroutine, bank)
     }
 
     private fun topLevelSeparator(text: String, start: Int, separator: Char): Int? {
@@ -222,12 +347,12 @@ object BasicCompiler {
     }
 
     private fun variableTarget(document: SourceDocument, span: SourceSpan): Pair<String, Expression?>? {
-        val match = Regex("^([A-Z]\\$?|\\$)(?:[ \t]*\\((.+)\\))?$").matchEntire(document.slice(span)) ?: return null
+        val match = assignmentTarget.matchEntire(document.slice(span)) ?: return null
         val name = match.groupValues[1]
         val index = match.groups[2]
         if (name == "$" && index != null) return null
         val offset = index?.let {
-            ExpressionParser(document, trimmed(document, span.start + it.range.first, span.start + it.range.last + 1),
+            expressionParser(document, trimmed(document, span.start + it.range.first, span.start + it.range.last + 1),
                 allowOmittedClose = false).parse()
         }
         return name to offset
@@ -300,7 +425,7 @@ object BasicCompiler {
             if (itemText.isEmpty()) fail(item, "MISSING_PRINT_VALUE", "PRINT requires a value")
             if (itemText.startsWith("CSR")) {
                 if (position != null) fail(item, "CSR_SEPARATOR_REQUIRED", "PRINT CSR requires a value")
-                val column = ExpressionParser(document, trimmed(document, item.start + 3, item.endExclusive)).parse()
+                val column = expressionParser(document, trimmed(document, item.start + 3, item.endExclusive)).parse()
                 if (char == ';' && index < text.lastIndex) {
                     // Publish positioned output before evaluating the next position expression.
                     if (values.any { it.position != null }) emit(item.start - span.start, ';')
@@ -330,20 +455,24 @@ object BasicCompiler {
         val text = document.slice(span)
         if (text.startsWith('"') || text.startsWith('$') || Regex("^[A-Z]\\$.*").matches(text) ||
             text.startsWith("MID") || text.startsWith("STR$") || text.startsWith("KEY$")) {
-            return ExpressionParser(document, span, stringRoot = true).parseStringOutput(continuous, position)
+            return expressionParser(document, span, stringRoot = true).parseStringOutput(continuous, position)
         }
-        return Instruction.PrintExpression(ExpressionParser(document, span).parse(), continuous, position)
+        return Instruction.PrintExpression(expressionParser(document, span).parse(), continuous, position)
     }
 
     private fun stringExpression(document: SourceDocument, span: SourceSpan): StringExpression =
-        ExpressionParser(document, span, stringRoot = true).parseString()
+        expressionParser(document, span, stringRoot = true).parseString()
 
 }
 
 /** Same parser can be called by a future direct-command interface. */
 object BasicExpressions {
-    fun compile(document: SourceDocument, span: SourceSpan = document.span(0, document.text.length)): ExpressionCompilation = try {
-        ExpressionCompilation(ExpressionParser(document, span).parse(), emptyList())
+    fun compile(
+        document: SourceDocument,
+        span: SourceSpan = document.span(0, document.text.length),
+        mode: BasicMode = BasicMode.Extended,
+    ): ExpressionCompilation = try {
+        ExpressionCompilation(ExpressionParser(document, span, mode = mode).parse(), emptyList())
     } catch (failure: SyntaxFailure) { ExpressionCompilation(null, listOf(failure.diagnostic)) }
 }
 
@@ -356,6 +485,7 @@ private class ExpressionParser(
     private val allowOmittedClose: Boolean = true,
     private val stringRoot: Boolean = false,
     private val closeAtComparison: Boolean = false,
+    private val mode: BasicMode,
 ) {
     private val text = document.slice(range)
     private val resourceCode = if (stringRoot) "STRING_RESOURCE_LIMIT" else "EXPRESSION_RESOURCE_LIMIT"
@@ -364,6 +494,7 @@ private class ExpressionParser(
         "<>" to ComparisonOperator.NOT_EQUAL, "!=" to ComparisonOperator.NOT_EQUAL, PbSymbol.LESS_EQUAL.escape to ComparisonOperator.LESS_EQUAL, PbSymbol.GREATER_EQUAL.escape to ComparisonOperator.GREATER_EQUAL,
         PbSymbol.NOT_EQUAL.escape to ComparisonOperator.NOT_EQUAL, "≤" to ComparisonOperator.LESS_EQUAL, "≥" to ComparisonOperator.GREATER_EQUAL,
         "≠" to ComparisonOperator.NOT_EQUAL, "<" to ComparisonOperator.LESS, ">" to ComparisonOperator.GREATER, "=" to ComparisonOperator.EQUAL)
+    private val v2Functions = setOf("STR\$", "MID\$", "KEY\$")
     private val tokens = mutableListOf<Token>()
     private var at = 0
     private var depth = 0
@@ -394,6 +525,9 @@ private class ExpressionParser(
             } else if (power != null) {
                 tokens += Token("^", index, index + power.length); index += power.length
             } else if (special != null) {
+                if (mode == BasicMode.V1 && special in v2Functions) {
+                    fail(span(Token(special, index, index + special.length)), "V2_FUNCTION_IN_V1", "$special is unavailable on PB-100")
+                }
                 tokens += Token(if (special == PbSymbol.PI.escape || special == "π") "PI" else special, index, index + special.length)
                 index += special.length
             } else if (function != null) {

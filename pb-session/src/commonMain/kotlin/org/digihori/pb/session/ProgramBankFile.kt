@@ -1,5 +1,7 @@
 package org.digihori.pb.session
 
+import org.digihori.pb.core.ProgramRemark
+
 /** Atelier's text exchange format, using the legacy [P0]–[P9] bank headers. */
 object ProgramBankFile {
     private val header = Regex("\\[P([0-9])\\]") // Canonical form is uppercase.
@@ -13,11 +15,12 @@ object ProgramBankFile {
         val banks = linkedMapOf<Int, MutableMap<Int, String>>()
         var current = 0
         text.removePrefix("\uFEFF").lineSequence().forEachIndexed { index, physicalLine ->
-            val line = physicalLine.trim()
+            val line = physicalLine.trimStart()
+            if (line.isBlank()) return@forEachIndexed
             when (line.firstOrNull()) {
-                null, '\'', '"', '#' -> return@forEachIndexed
+                '\'', '"', '#' -> return@forEachIndexed
             }
-            val heading = header.matchEntire(line)
+            val heading = header.matchEntire(line.trimEnd())
             if (heading != null) {
                 val bank = heading.groupValues[1].toInt()
                 if (banks.containsKey(bank)) invalid(index, "バンク P$bank が重複しています。")
@@ -27,7 +30,8 @@ object ProgramBankFile {
             }
             val match = row.matchEntire(line) ?: invalid(index, "バンク見出しまたは行番号付きのソースが必要です。")
             val number = match.groupValues[1].toIntOrNull()
-            val body = match.groupValues[2]
+            val rawBody = match.groupValues[2]
+            val body = if (ProgramRemark.startsLine(rawBody)) rawBody else rawBody.trimEnd()
             if (number == null || number !in 1..9999 || body.isBlank()) {
                 invalid(index, "1〜9999の行番号とプログラムの本文が必要です。")
             }

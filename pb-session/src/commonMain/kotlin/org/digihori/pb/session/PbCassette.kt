@@ -1,5 +1,6 @@
 package org.digihori.pb.session
 
+import org.digihori.pb.core.PbCassetteModel
 import org.digihori.pb.core.ProgramCapacity
 
 data class CassetteProgram(val format: String, val name: String, val banks: Map<Int, String>)
@@ -12,7 +13,13 @@ object PbCassette {
 
     fun validWord(word: Int): Boolean = word == word((word shr 1) and 0xFF)
 
-    fun encode(source: String, filename: String?, wav: Boolean, allBanks: Boolean = true): List<ByteArray> {
+    fun encode(
+        source: String,
+        filename: String?,
+        wav: Boolean,
+        allBanks: Boolean = true,
+        model: PbCassetteModel = PbCassetteModel.PB100,
+    ): List<ByteArray> {
         val banks = ProgramBankFile.decode(source.removePrefix("\uFEFF").lineSequence()
             .joinToString("\n") { legacyLine.replaceFirst(it, "$1 ") })
         val body = mutableListOf<Byte>()
@@ -21,8 +28,8 @@ object PbCassette {
         for (bank in pages) {
             for (line in banks[bank].orEmpty().lineSequence().filter(String::isNotBlank)) {
                 val number = line.substringBefore(' ').toInt()
-                val encoded = ProgramCapacity.encodeCassetteLine(number, line.substringAfter(' '))
-                    ?: throw IllegalArgumentException("P$bank $number: Unsupported BASIC character or unterminated string")
+                val encoded = ProgramCapacity.encodeCassetteLine(number, line.substringAfter(' '), model)
+                    ?: throw IllegalArgumentException("P$bank $number: BASIC line cannot be encoded for ${model.label}")
                 if (firstLine == null) firstLine = encoded.copyOf(2)
                 require(body.size + encoded.size <= MAX_PAYLOAD) { "BASIC program is too large for transfer" }
                 body.addAll(encoded.asList())
@@ -50,7 +57,7 @@ object PbCassette {
         }
     }
 
-    fun decode(segments: List<List<Int>>): CassetteProgram {
+    fun decode(segments: List<List<Int>>, model: PbCassetteModel = PbCassetteModel.PB100): CassetteProgram {
         require(segments.size >= 2) { "No complete PB cassette header and data segments found" }
         val header = segments.first()
         require(header.size == 11) { "Expected an 11-byte PB cassette header, found ${header.size}" }
@@ -97,8 +104,8 @@ object PbCassette {
             var end = index + 2
             while (end < body.size && body[end].u8() != 0xFF) end++
             require(line > previousLine && end < body.size && end > index + 2) { "Invalid BASIC line $line in P$bank" }
-            val source = ProgramCapacity.decodeCassetteBody(body.copyOfRange(index + 2, end))
-            require(source != null) { "Unsupported BASIC byte in P$bank line $line" }
+            val source = ProgramCapacity.decodeCassetteBody(body.copyOfRange(index + 2, end), model)
+            require(source != null) { "Unsupported BASIC byte for ${model.label} in P$bank line $line" }
             lines += "$line $source"
             previousLine = line
             index = end + 1

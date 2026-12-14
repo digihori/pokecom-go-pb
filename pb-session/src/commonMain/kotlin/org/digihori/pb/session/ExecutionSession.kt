@@ -21,6 +21,7 @@ class ExecutionSession(
     private val outputIntervalMillis: Long = 300,
     initialRandomSeed: Int = 1,
     initialPbSpeedPercent: Int? = null,
+    private val onBeep: (PbBeep) -> Unit = {},
 ) {
     init {
         require(outputIntervalMillis > 0)
@@ -280,13 +281,18 @@ class ExecutionSession(
         return null
     }
 
-    private fun scheduleInstruction() {
+    internal fun playBeep(tone: PbBeep) {
+        // Audio output is a host effect. A host without an audio device can still run BASIC.
+        runCatching { onBeep(tone) }
+    }
+
+    private fun scheduleInstruction(minimumDelayMillis: Long = 0) {
         val snapshot = state.value
         instructionDue = if (activeInstruction()) {
             val delay = snapshot.pbSpeedPercent?.let { percent ->
                 machine?.nextInstruction()?.let { PbExecutionTiming.delayMillis(it, percent) }
             } ?: snapshot.instructionDelayMillis
-            clock.nowMillis() + delay
+            clock.nowMillis() + maxOf(delay, minimumDelayMillis)
         } else null
     }
 
@@ -386,10 +392,14 @@ class ExecutionSession(
                     waitingForOutput = waitForOutput, waitingForPrintConfirmation = stopNow))
                 if (!waitForOutput) scheduleInstruction()
             }
-            ExecutionEffect.DisplayCleared -> {
+            ExecutionEffect.DisplayCleared, is ExecutionEffect.Beep -> {
+                val minimumDelay = if (effect is ExecutionEffect.Beep) {
+                    playBeep(effect.tone)
+                    PbBeep.DURATION_MILLIS
+                } else 0L
                 resetPrintBuffer()
                 publishTraceBoundary(s.copy(lcd = LcdFrame.blank(), numberOutput = null, outputOffset = 0), s.nextInstruction)
-                scheduleInstruction()
+                scheduleInstruction(minimumDelay)
             }
             ExecutionEffect.Stopped -> {
                 instructionDue = null

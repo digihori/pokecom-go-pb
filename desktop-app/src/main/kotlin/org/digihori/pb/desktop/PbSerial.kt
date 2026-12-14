@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import org.digihori.pb.core.PbCassetteModel
 import org.digihori.pb.session.ProgramBankFile
 
 internal data class SerialTransmission(val source: String, val loadCommand: String, val bytes: ByteArray)
@@ -19,13 +20,13 @@ internal object PbSerial {
     // Include the 8N1 frame time so the extra millisecond is between frames.
     private const val WRITE_INTERVAL_NANOS = (10_000_000_000L + BAUD - 1) / BAUD + 1_000_000L
 
-    fun prepare(source: String): SerialTransmission {
+    fun prepare(source: String, model: PbCassetteModel = PbCassetteModel.PB100): SerialTransmission {
         val allBanks = ProgramBankFile.hasBankHeadings(source)
-        val segments = PbCassette.encode(source, filename = null, wav = false, allBanks = allBanks)
+        val segments = PbCassette.encode(source, filename = null, wav = false, allBanks = allBanks, model = model)
         return SerialTransmission(source, if (allBanks) "LOAD A" else "LOAD", encodeSegments(segments))
     }
 
-    fun encode(source: String): ByteArray = prepare(source).bytes
+    fun encode(source: String, model: PbCassetteModel = PbCassetteModel.PB100): ByteArray = prepare(source, model).bytes
 
     fun encodeSegments(segments: List<ByteArray>): ByteArray = ByteArrayOutputStream().apply {
         for ((index, segment) in segments.withIndex()) {
@@ -38,7 +39,8 @@ internal object PbSerial {
         }
     }.toByteArray()
 
-    fun decode(raw: ByteArray): CassetteProgram = PbCassette.decode(decodeSegments(raw))
+    fun decode(raw: ByteArray, model: PbCassetteModel = PbCassetteModel.PB100): CassetteProgram =
+        PbCassette.decode(decodeSegments(raw), model)
 
     fun decodeSegments(raw: ByteArray): List<List<Int>> {
         val segments = mutableListOf<MutableList<Int>>()

@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import org.digihori.pb.core.BasicMode
 import org.digihori.pb.core.PbMemorySize
 import org.digihori.pb.session.PbExecutionTiming
 
@@ -18,6 +19,9 @@ internal fun AtelierPreferences(
     speed: Int,
     fxSkin: Boolean,
     memorySize: PbMemorySize,
+    basicMode: BasicMode,
+    canChangeBasicMode: Boolean,
+    onBasicMode: (BasicMode) -> Unit,
     canChangeMemory: Boolean,
     onSpeed: (Int) -> Unit,
     onSkin: (Boolean) -> Unit,
@@ -33,6 +37,13 @@ internal fun AtelierPreferences(
             Text(t("表示言語", "Display Language"), style = MaterialTheme.typography.titleSmall)
             for (option in AtelierLanguage.entries) {
                 PreferenceOption(option.label(t), language == option) { onLanguage(option) }
+            }
+            HorizontalDivider()
+            Text(t("BASIC動作モード", "BASIC Mode"), style = MaterialTheme.typography.titleSmall)
+            for (mode in BasicMode.entries) {
+                PreferenceOption(t(mode.japaneseLabel, mode.englishLabel), basicMode == mode, canChangeBasicMode) {
+                    onBasicMode(mode)
+                }
             }
             HorizontalDivider()
             Text(t("実行速度", "Execution Speed"), style = MaterialTheme.typography.titleSmall)

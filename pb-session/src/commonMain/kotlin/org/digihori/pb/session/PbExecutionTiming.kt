@@ -21,6 +21,8 @@ object PbExecutionTiming {
         is Instruction.PrintSequence -> instruction.values.sumOf { extra(it) }
         is Instruction.IfCondition -> extra(instruction.condition)
         is Instruction.Jump -> extra(instruction.target)
+        is Instruction.SelectJump -> extra(instruction.selector)
+        is Instruction.Beep -> extra(instruction.value)
         is Instruction.For -> extra(instruction.initial) + extra(instruction.limit) + extra(instruction.increment)
         is Instruction.Input -> extra(instruction.offset)
         is Instruction.InputString -> extra(instruction.offset)

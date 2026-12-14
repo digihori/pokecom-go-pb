@@ -12,6 +12,192 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PbConsoleTest {
+    @Test fun readKeepsItsDataBankAcrossGosubUntilRestoreChangesIt() = runTest {
+        for (mode in listOf(BasicMode.Extended, BasicMode.V2)) {
+            val session = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime })
+            val console = PbConsole(session, initialBasicMode = mode)
+            console.restoreAreas(listOf(
+                "10 READ A:GOSUB #1:READ D:RESTORE:READ E:GOTO #2\n20 DATA 1,2",
+                "10 READ B:RESTORE:READ C:RETURN\n20 DATA 8,9",
+                "10 READ F:END\n20 DATA 99",
+            ))
+            console.replaceDraft("RUN")
+            console.press("EXE")
+            advanceTimeBy(5_000)
+            runCurrent()
+
+            val state = session.state.value
+            assertEquals(SessionStatus.COMPLETED, state.status)
+            for ((name, expected) in mapOf("A" to "1", "B" to "2", "C" to "8", "D" to "9", "E" to "1", "F" to "2")) {
+                assertEquals(expected, state.variables[VariableId(name)]?.text, name)
+            }
+            session.close()
+        }
+    }
+
+    @Test fun firstReadAfterBankJumpSelectsThatBankAndExhaustionDoesNotSwitchBanks() = runTest {
+        val session = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime })
+        val console = PbConsole(session)
+        console.restoreAreas(listOf(
+            "10 GOSUB #1:READ B:END\n30 DATA 90",
+            "10 READ A:RETURN\n30 DATA 8",
+        ))
+        console.replaceDraft("RUN")
+        console.press("EXE")
+        advanceTimeBy(1_000)
+        runCurrent()
+
+        val state = session.state.value
+        assertEquals(SessionStatus.FAILED, state.status)
+        assertEquals("OUT_OF_DATA", state.diagnostic?.code)
+        assertEquals("8", state.variables[VariableId("A")]?.text)
+        assertEquals("0", state.variables[VariableId("B")]?.text)
+        session.close()
+    }
+
+    @Test fun wrtKeepsDataItemsContainingKeywordPrefixes() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+        console.press("MODE")
+        console.press("1")
+        console.replaceDraft("""10 DATA PRINTCASE,REM,"A,B:  """")
+        console.press("EXE")
+        assertEquals("""10 DATA PRINTCASE,REM,"A,B:  """", console.programBanks().first())
+        session.close()
+    }
+
+    @Test fun beepReachesTheHostInProgramAndDirectMode() = runTest {
+        val tones = mutableListOf<Pair<Long, PbBeep>>()
+        val session = ExecutionSession(backgroundScope, clock = SessionClock { testScheduler.currentTime },
+            onBeep = { tones += testScheduler.currentTime to it })
+        val console = PbConsole(session)
+        console.restoreAreas(listOf("""10 PRINT "OLD";:ON 2 GOSUB 90,#1:BEEP 1:END""", "10 BEEP 0:RETURN"))
+        console.replaceDraft("RUN")
+        console.press("EXE")
+        advanceTimeBy(5_000)
+        runCurrent()
+
+        assertEquals(listOf(PbBeep.Low, PbBeep.High), tones.map { it.second })
+        assertTrue(tones[1].first - tones[0].first >= PbBeep.DURATION_MILLIS)
+        assertEquals(SessionStatus.COMPLETED, session.state.value.status)
+        assertEquals("", session.state.value.lcd.readable())
+        console.press("AC")
+        val cleared = console.state.value
+        for (argument in 0..1) {
+            console.replaceDraft("BEEP $argument")
+            console.press("EXE")
+            assertEquals(cleared.lcd.readable(), console.state.value.lcd.readable())
+            assertEquals(cleared.cursorColumn, console.state.value.cursorColumn)
+            assertEquals("", console.state.value.draft)
+        }
+        assertEquals(listOf(PbBeep.Low, PbBeep.High, PbBeep.Low, PbBeep.High), tones.map { it.second })
+
+        assertTrue(console.changeBasicMode(BasicMode.V1))
+        console.replaceDraft("BEEP 1")
+        console.press("EXE")
+        assertEquals("ERR2", console.state.value.lcd.readable())
+        assertEquals(4, tones.size)
+        session.close()
+    }
+
+    @Test fun beepWaveContainsTheRequestedFrequency() {
+        for (tone in PbBeep.entries) {
+            val wave = PbWav.read(PbBeepAudio.wave(tone))
+            val samples = wave.channels.single()
+            assertEquals(PbBeep.DURATION_MILLIS * wave.sampleRate / 1_000, samples.size.toLong())
+            val cycles = (1 until samples.size).count { i -> samples[i] > 0 && samples[i - 1] <= 0 }
+            assertEquals(tone.frequencyHz * PbBeep.DURATION_MILLIS / 1_000, cycles.toLong())
+        }
+    }
+
+    @Test fun directLetUsesTheCurrentModeAndReadsHeldKeys() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session)
+
+        suspend fun execute(text: String) {
+            console.replaceDraft(text)
+            console.press("EXE")
+        }
+
+        for (mode in listOf(BasicMode.Extended, BasicMode.V2)) {
+            assertTrue(console.changeBasicMode(mode))
+            execute("LET A=7")
+            assertEquals("7", console.state.value.lcd.readable())
+            session.submit(SessionCommand.KeyDown("host:K", PbKeyId("K")))
+            execute("LET K\$=KEY\$")
+            session.submit(SessionCommand.KeyUp("host:K"))
+            execute("LET B=K\$=\"K\"")
+            assertEquals("1", console.state.value.lcd.readable())
+            execute("LET K\$=KEY\$")
+            execute("LET B=K\$=\"\"")
+            assertEquals("1", console.state.value.lcd.readable())
+        }
+
+        assertTrue(console.changeBasicMode(BasicMode.V1))
+        execute("LET A=9")
+        assertEquals("ERR2", console.state.value.lcd.readable())
+        execute("A")
+        assertEquals("7", console.state.value.lcd.readable())
+        session.close()
+    }
+
+    @Test fun wrtAndBankFileKeepRemarkWhitespaceAndPunctuation() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        var saved = emptyList<String>()
+        val console = PbConsole(session) { banks -> saved = banks; true }
+        val source = "10 REM  A:\"  "
+        console.press("MODE")
+        console.press("1")
+        console.replaceDraft(source)
+        console.press("EXE")
+        assertEquals(source, saved.first())
+
+        val reopened = PbConsole(session)
+        reopened.restoreAreas(saved)
+        assertEquals(source, reopened.programBanks().first())
+        reopened.press("MODE")
+        reopened.press("1")
+        reopened.replaceDraft("LIST")
+        reopened.press("EXE")
+        assertEquals(source, reopened.state.value.draft)
+        reopened.press("EXE")
+        assertEquals(source, reopened.programBanks().first())
+        val bankFile = ProgramBankFile.encode(mapOf(0 to source))
+        assertEquals(source, ProgramBankFile.decode(bankFile)[0])
+        session.close()
+    }
+
+    @Test fun basicModeControlsThenPrintAndSwitchingEndsAPausedRun() = runTest {
+        val session = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime })
+        val console = PbConsole(session)
+        val source = "10 IF 1 THEN PRINT 7\n20 END"
+        console.restoreAreas(listOf(source))
+
+        suspend fun runBank() {
+            console.press("SHIFT")
+            console.press("0")
+            advanceTimeBy(1000)
+            runCurrent()
+        }
+
+        assertEquals(BasicMode.Extended, console.state.value.basicMode)
+        runBank()
+        assertTrue(session.state.value.waitingForPrintConfirmation)
+        assertTrue(console.changeBasicMode(BasicMode.V1))
+        assertEquals(SessionStatus.READY, session.state.value.status)
+        assertEquals("V1_THEN_TARGET_REQUIRED", console.state.value.compileFailure?.diagnostics?.single()?.code)
+        runBank()
+        val failure = checkNotNull(console.state.value.compileFailure)
+        assertEquals("PRINT 7", failure.source.slice(checkNotNull(failure.diagnostics.single().span)))
+        assertEquals(source, console.programBanks().first())
+
+        assertTrue(console.changeBasicMode(BasicMode.V2))
+        assertEquals(null, console.state.value.compileFailure)
+        runBank()
+        assertTrue(session.state.value.waitingForPrintConfirmation)
+        session.close()
+    }
+
     @Test fun confirmingWrtLineFormatsKeywordsAndPreservesQuotedSpaces() = runTest {
         val session = ExecutionSession(backgroundScope)
         val console = PbConsole(session)

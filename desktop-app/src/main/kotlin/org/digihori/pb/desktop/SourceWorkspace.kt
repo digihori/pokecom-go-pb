@@ -46,6 +46,21 @@ class SourceWorkspace(private val session: ExecutionSession, private val files: 
     private var loadedBanks: List<String>? = null
     private var observedClearCount = console?.state?.value?.clearAllCount
 
+    internal suspend fun changeBasicMode(mode: BasicMode): Boolean = operation.withLock {
+        val panel = console ?: return@withLock false
+        if (!panel.changeBasicMode(mode)) return@withLock false
+        val failed = state.value.failedSource
+        if (failed != null) {
+            val checked = BasicCompiler.compile(failed.document, mode = mode)
+            mutableState.value = state.value.copy(
+                failedSource = failed.copy(diagnostics = checked.diagnostics).takeIf { checked.diagnostics.isNotEmpty() },
+            )
+            failedFingerprint = null
+            observedFingerprint = null
+        }
+        true
+    }
+
     internal suspend fun reconcileProgramClear() = operation.withLock { detachAfterClear() }
 
     private fun detachAfterClear() {
@@ -73,7 +88,7 @@ class SourceWorkspace(private val session: ExecutionSession, private val files: 
             val read = withContext(Dispatchers.IO) { files.read(path, encoding) }
             val document = SourceDocument(SourceId(read.path.toUri().toString()), SourceRevision(++revision), read.text)
             val (compiled, estimatedSteps) = withContext(Dispatchers.Default) {
-                val compilation = BasicCompiler.compile(document)
+                val compilation = BasicCompiler.compile(document, mode = console?.state?.value?.basicMode ?: BasicMode.Extended)
                 compilation to compilation.program?.let(ProgramCapacity::estimate)
             }
             val program = compiled.program
@@ -237,7 +252,7 @@ class SourceWorkspace(private val session: ExecutionSession, private val files: 
         for ((bank, source) in replacements) {
             if (source.isBlank()) continue
             val document = SourceDocument(SourceId(read.path.toUri().toString()), SourceRevision(++revision), source)
-            val compilation = withContext(Dispatchers.Default) { BasicCompiler.compile(document, page = bank) }
+            val compilation = withContext(Dispatchers.Default) { BasicCompiler.compile(document, page = bank, mode = panel.state.value.basicMode) }
             if (compilation.program == null) {
                 mutableState.value = state.value.copy(failedSource = FailedSource(read.path, read.encoding, document, compilation.diagnostics))
                 return rejectLinked(read, compilation.diagnostics.first().message, previous != null)

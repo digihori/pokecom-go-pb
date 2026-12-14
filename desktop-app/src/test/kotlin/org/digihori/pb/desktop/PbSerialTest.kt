@@ -1,9 +1,21 @@
 package org.digihori.pb.desktop
 
 import kotlinx.coroutines.runBlocking
+import org.digihori.pb.core.PbCassetteModel
 import kotlin.test.*
 
 class PbSerialTest {
+    @Test fun serialProgramUsesTheSelectedTokenModel() {
+        val pb110 = PbCassetteModel.PB110
+        val source = "10 NEW\n20 REM  X:\"  "
+        val stream = PbSerial.prepare(source, pb110)
+        assertEquals(source, PbSerial.decode(stream.bytes, pb110).banks[0])
+        assertFailsWith<IllegalArgumentException> { PbSerial.decode(stream.bytes, PbCassetteModel.PB100) }
+
+        val clear = PbSerial.encode("10 CLEAR", PbCassetteModel.PB100)
+        assertEquals("10 NEW", PbSerial.decode(clear, pb110).banks[0])
+    }
+
     @Test fun moduleStreamUsesLeadersAndNoWavEndByte() {
         val source = "[P0]\n10 PRINT \"OK\"\n[P3]\n20 END"
         val bytes = PbSerial.encode(source)

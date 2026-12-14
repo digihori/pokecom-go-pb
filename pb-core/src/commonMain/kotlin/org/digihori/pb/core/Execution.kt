@@ -8,6 +8,8 @@ sealed interface Instruction {
     data class For(val variable: VariableId, val initial: Expression, val limit: Expression, val increment: Expression?) : Instruction
     data class Next(val variable: VariableId) : Instruction
     data class Jump(val target: Expression, val subroutine: Boolean, val bank: Boolean = false) : Instruction
+    data class SelectJump(val selector: Expression, val targets: List<Jump>) : Instruction
+    data class Beep(val value: Expression) : Instruction
     data class IfCondition(val condition: Expression) : Instruction
     data object ClearDisplay : Instruction
     data object ClearVariables : Instruction
@@ -28,17 +30,29 @@ sealed interface Instruction {
     data class PrintText(val text: LcdText) : Instruction
     data class VariableTransfer(val sending: Boolean, val name: String, val dedicated: Boolean,
         val first: VariableTransferTarget?, val last: VariableTransferTarget?) : Instruction
+    data class Data(val values: List<DataItem>) : Instruction
+    data class Read(val targets: List<ReadTarget>) : Instruction
+    data class Restore(val line: Expression? = null) : Instruction
+    data object Remark : Instruction
     data object DirectOnly : Instruction
     data object Stop : Instruction
     data object End : Instruction
 }
 
+data class DataItem(val text: LcdText, val number: DecimalValue?)
+data class ReadTarget(val target: InputTarget, val offset: Expression?, val span: SourceSpan)
+
 data class LocatedInstruction(val location: InstructionLocation, val instruction: Instruction)
 
-class CompiledProgram(val source: SourceDocument, instructions: List<LocatedInstruction>, initialValues: List<VariableValue> = emptyList()) {
+class CompiledProgram(
+    val source: SourceDocument,
+    instructions: List<LocatedInstruction>,
+    initialValues: List<VariableValue> = emptyList(),
+    val basicMode: BasicMode = BasicMode.Extended,
+) {
     val initialVariables = VariableSnapshot(initialValues)
     fun withInitialVariables(values: List<VariableValue>): CompiledProgram =
-        CompiledProgram(source, code, (initialVariables.entries() + values).associateBy { it.variable }.values.toList())
+        CompiledProgram(source, code, (initialVariables.entries() + values).associateBy { it.variable }.values.toList(), basicMode)
 
     private val code = instructions.toList()
     init {
@@ -50,6 +64,18 @@ class CompiledProgram(val source: SourceDocument, instructions: List<LocatedInst
     }
     private val lineStarts = code.mapIndexedNotNull { index, item -> item.location.lineNumber?.let { it to index } }
         .groupBy({ it.first }, { it.second }).mapValues { it.value.first() }
+    private val dataStarts = mutableListOf<Pair<Int, Int>>()
+    internal val dataItems = buildList {
+        for (located in code) {
+            val data = located.instruction as? Instruction.Data ?: continue
+            located.location.lineNumber?.let { dataStarts.add(it to size) }
+            addAll(data.values)
+        }
+    }
+
+    internal fun dataStart(line: Int): Int? =
+        if (line in lineStarts) dataStarts.firstOrNull { (number, _) -> number >= line }?.second else null
+
     private val nextLines = IntArray(code.size).also { destinations ->
         var next = code.size
         for (index in code.indices.reversed()) {
@@ -91,8 +117,17 @@ class CompiledProgram(val source: SourceDocument, instructions: List<LocatedInst
     operator fun get(index: Int): LocatedInstruction = code[index]
 }
 
+enum class PbBeep(val frequencyHz: Int) {
+    Low(1_200), High(2_400);
+
+    companion object {
+        const val DURATION_MILLIS = 100L
+    }
+}
+
 sealed interface ExecutionEffect {
     data object Advanced : ExecutionEffect
+    data class Beep(val tone: PbBeep) : ExecutionEffect
     data class TransferCompleted(val name: String) : ExecutionEffect
     data class TransferRequired(val request: VariableTransferRequest) : ExecutionEffect
     data class InputRequired(val target: InputTarget, val prompt: LcdText? = null) : ExecutionEffect
@@ -194,6 +229,45 @@ class ExecutionMachine(program: CompiledProgram, private val arithmetic: Decimal
     private fun assignAnswer(variable: VariableId, value: DecimalValue) {
         assignNumber(variable, value)
         lastAssignedNumber = value
+    }
+
+    // READ latches a single source bank until RESTORE explicitly changes or clears it.
+    private var dataProgram: CompiledProgram? = null
+    private var dataIndex = 0
+
+    private fun readData(targets: List<ReadTarget>) {
+        val source = dataProgram ?: program.also { dataProgram = it }
+        for ((target, offset, span) in targets) {
+            val item = source.dataItems.getOrNull(dataIndex)
+                ?: executionError("OUT_OF_DATA", "No more DATA in the selected bank", span)
+            when (target) {
+                is InputTarget.Numeric -> {
+                    val variable = resolve(target.variable, offset)
+                    val value = item.number ?: executionError("READ_DATA_TYPE", "READ requires numeric DATA for this variable", span)
+                    assignNumber(variable, arithmetic.validate(value))
+                }
+                is InputTarget.Text -> {
+                    val variable = resolve(target.variable, offset)
+                    if (item.text.length > variable.capacity) {
+                        executionError("STRING_CAPACITY", "String exceeds the variable cell capacity", span)
+                    }
+                    assignString(variable, item.text)
+                }
+            }
+            dataIndex++
+        }
+    }
+
+    private fun restoreData(line: Expression?) {
+        if (line == null) {
+            dataProgram = null
+            dataIndex = 0
+            return
+        }
+        val value = evaluator.evaluate(line, snapshot().variables, angle, stringSnapshot())
+        dataIndex = arithmetic.truncateToInt(value)?.let(program::dataStart)
+            ?: executionError("UNDEFINED_DATA_LINE", "RESTORE target has no DATA at or after the specified line", line.span)
+        dataProgram = program
     }
 
     private var input: InputTarget? = null
@@ -326,6 +400,32 @@ class ExecutionMachine(program: CompiledProgram, private val arithmetic: Decimal
         val current = program[position]
         var nextPosition = position + 1
         var nextProgram = program
+        fun jump(instruction: Instruction.Jump): ExecutionEffect {
+            val value = evaluator.evaluate(instruction.target, snapshot().variables, angle, stringSnapshot())
+            val target = arithmetic.truncateToInt(value)
+            val destination = if (instruction.bank) {
+                if (target == null || target !in 0..9) {
+                    executionError("INVALID_BANK", "Target bank must be P0 through P9", instruction.target.span)
+                }
+                val bank = banks[target]
+                nextProgram = if (entryProgram[0].location.page == target) entryProgram else
+                    bank?.program ?: run {
+                        bank?.diagnostics?.firstOrNull()?.let { throw EvaluationFailure(it) }
+                        executionError("UNDEFINED_BANK", "P$target is empty", instruction.target.span)
+                    }
+                0
+            } else {
+                target?.let(program::lineStart)
+                    ?: executionError("UNDEFINED_LINE", "Target line does not exist", instruction.target.span)
+            }
+            if (instruction.subroutine) {
+                if (calls.size == SUBROUTINE_LIMIT) executionError("SUBROUTINE_STACK_OVERFLOW", "Subroutine stack exceeds eight levels", current.location.span)
+                val returnTo = program.takeIf { nextPosition < it.size }?.get(nextPosition)?.location
+                calls += ActiveCall(SubroutineFrame(current.location, returnTo), program)
+            }
+            nextPosition = destination
+            return ExecutionEffect.Advanced
+        }
         val effect = try { when (val instruction = current.instruction) {
             is Instruction.SetFormat -> {
                 numberFormat = instruction.format
@@ -402,31 +502,21 @@ class ExecutionMachine(program: CompiledProgram, private val arithmetic: Decimal
                 }
                 ExecutionEffect.Advanced
             }
-            is Instruction.Jump -> {
-                val value = evaluator.evaluate(instruction.target, snapshot().variables, angle, stringSnapshot())
-                val target = arithmetic.truncateToInt(value)
-                val destination = if (instruction.bank) {
-                    if (target == null || target !in 0..9) {
-                        executionError("INVALID_BANK", "Target bank must be P0 through P9", instruction.target.span)
-                    }
-                    val bank = banks[target]
-                    nextProgram = if (entryProgram[0].location.page == target) entryProgram else
-                        bank?.program ?: run {
-                            bank?.diagnostics?.firstOrNull()?.let { throw EvaluationFailure(it) }
-                            executionError("UNDEFINED_BANK", "P$target is empty", instruction.target.span)
-                        }
-                    0
-                } else {
-                    target?.let(program::lineStart)
-                        ?: executionError("UNDEFINED_LINE", "Target line does not exist", instruction.target.span)
+            is Instruction.Jump -> jump(instruction)
+            is Instruction.SelectJump -> {
+                val value = evaluator.evaluate(instruction.selector, snapshot().variables, angle, stringSnapshot())
+                val selected = arithmetic.truncateToInt(value)
+                if (selected != null && selected in 1..instruction.targets.size) jump(instruction.targets[selected - 1])
+                else ExecutionEffect.Advanced
+            }
+            is Instruction.Beep -> {
+                val value = evaluator.evaluate(instruction.value, snapshot().variables, angle, stringSnapshot())
+                val tone = when {
+                    arithmetic.compare(value, checkNotNull(DecimalValue.parse("0"))) == 0 -> PbBeep.Low
+                    arithmetic.compare(value, checkNotNull(DecimalValue.parse("1"))) == 0 -> PbBeep.High
+                    else -> executionError("BEEP_ARGUMENT", "BEEP requires 0 or 1", instruction.value.span)
                 }
-                if (instruction.subroutine) {
-                    if (calls.size == SUBROUTINE_LIMIT) executionError("SUBROUTINE_STACK_OVERFLOW", "Subroutine stack exceeds eight levels", current.location.span)
-                    val returnTo = program.takeIf { nextPosition < it.size }?.get(nextPosition)?.location
-                    calls += ActiveCall(SubroutineFrame(current.location, returnTo), program)
-                }
-                nextPosition = destination
-                ExecutionEffect.Advanced
+                ExecutionEffect.Beep(tone)
             }
             is Instruction.IfCondition -> {
                 val value = evaluator.evaluate(instruction.condition, snapshot().variables, angle, stringSnapshot())
@@ -507,6 +597,15 @@ class ExecutionMachine(program: CompiledProgram, private val arithmetic: Decimal
                 transfer = request
                 return ExecutionEffect.TransferRequired(request)
             }
+            is Instruction.Read -> {
+                readData(instruction.targets)
+                ExecutionEffect.Advanced
+            }
+            is Instruction.Restore -> {
+                restoreData(instruction.line)
+                ExecutionEffect.Advanced
+            }
+            is Instruction.Data, Instruction.Remark -> ExecutionEffect.Advanced
             Instruction.DirectOnly -> executionError("DIRECT_ONLY", "SAVE and LOAD require direct mode", current.location.span)
             Instruction.Stop -> ExecutionEffect.Stopped
             Instruction.End -> { finished = true; ExecutionEffect.Finished }

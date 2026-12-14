@@ -47,7 +47,8 @@ fun main(args: Array<String>) {
 
 private fun launchAtelier(args: Array<String>) {
     val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val session = ExecutionSession(sessionScope, initialRandomSeed = kotlin.random.Random.nextInt(1, Int.MAX_VALUE))
+    val session = ExecutionSession(sessionScope, initialRandomSeed = kotlin.random.Random.nextInt(1, Int.MAX_VALUE),
+        onBeep = sessionScope::playBasicBeep)
     val settings = AtelierSettings()
     val windowCheck = "--window-check" in args
     val windowBounds = if (args.isEmpty() || windowCheck) AtelierWindowBoundsStore(settings) else null
@@ -93,7 +94,10 @@ private fun showAtelierWindows(
     val panelCheck = "--panel-check" in args
     val checking = "--source-check" in args || "--foundation-check" in args
     val console = remember {
-        PbConsole(session, scope, if (panelCheck || checking) PbMemorySize.Standard else settings.loadMemorySize()) { areas ->
+        PbConsole(session, scope,
+            initialMemorySize = if (panelCheck || checking) PbMemorySize.Standard else settings.loadMemorySize(),
+            initialBasicMode = if (panelCheck || checking) BasicMode.Extended else settings.loadBasicMode(),
+        ) { areas ->
             checking || panelCheck || withContext(Dispatchers.IO) { settings.saveProgramAreas(areas) }
         }
     }
@@ -113,6 +117,7 @@ private fun showAtelierWindows(
         if (args.isEmpty()) appearanceSaveError = !settings.saveDebugVisible(visible)
     }
     var cassetteMode by remember { mutableStateOf(settings.loadCassetteMode()) }
+    var cassetteModel by remember { mutableStateOf(settings.loadCassetteModel()) }
     var audioRequest by remember { mutableStateOf<DesktopCassetteRequest?>(null) }
     var serialRequest by remember { mutableStateOf<DesktopCassetteRequest?>(null) }
     var cassetteAudioOpen by remember { mutableStateOf(false) }
@@ -153,10 +158,26 @@ private fun showAtelierWindows(
             }
         }
     }
+    var basicModeError by remember { mutableStateOf<String?>(null) }
+    fun selectBasicMode(mode: BasicMode) {
+        scope.launch {
+            basicModeError = when {
+                !workspace.changeBasicMode(mode) ->
+                    t("BASIC動作モードを変更できませんでした。", "Could not change the BASIC mode.")
+                !settings.saveBasicMode(mode) ->
+                    t("BASIC動作モードを保存できませんでした。", "Could not save the BASIC mode.")
+                else -> null
+            }
+        }
+    }
     var settingsOpen by remember { mutableStateOf(false) }
     var aboutOpen by remember { mutableStateOf(false) }
     var helpOpen by remember { mutableStateOf(false) }
     val preferenceErrors: @Composable () -> Unit = {
+        basicModeError?.let { message ->
+            AlertDialog(onDismissRequest = { basicModeError = null }, text = { Text(message) },
+                confirmButton = { TextButton(onClick = { basicModeError = null }) { Text(t("閉じる", "Close")) } })
+        }
         memoryError?.let { message ->
             AlertDialog(onDismissRequest = { memoryError = null }, text = { Text(message) },
                 confirmButton = { TextButton(onClick = { memoryError = null }) { Text(t("閉じる", "Close")) } })
@@ -353,6 +374,7 @@ private fun showAtelierWindows(
 
         SideEffect {
             val directMode = cassetteMode
+            console.cassetteModel = cassetteModel
             console.cassetteDirect = if (directMode == DesktopCassetteMode.Wav) null else { transfer ->
                 val pending = DesktopCassetteRequest(transfer)
                 if (directMode == DesktopCassetteMode.Serial) {
@@ -397,12 +419,13 @@ private fun showAtelierWindows(
             if (wavExportBusy) return
             val sourcePath = treeFile ?: files.loadedPath ?: return
             val name = sourcePath.fileName.toString()
+            val model = cassetteModel
             wavExportBusy = true
             scope.launch {
                 try {
                     val source = if (treeFile != null) withContext(Dispatchers.IO) { SourceFiles().read(treeFile).text }
                     else workspace.sourceForTransfer() ?: return@launch
-                    val data = withContext(Dispatchers.Default) { PbWav.encode(source, name) }
+                    val data = withContext(Dispatchers.Default) { PbWav.encode(source, name, model) }
                     val dialog = FileDialog(window, t("WAV を保存", "Save WAV"), FileDialog.SAVE)
                     dialog.file = name.substringBeforeLast('.') + ".wav"
                     val target = try {
@@ -500,6 +523,15 @@ private fun showAtelierWindows(
                 Item(t("カセット音声入出力…", "Cassette Audio I/O…"), onClick = { cassetteAudioOpen = true })
                 Item(t("シリアル入出力…", "Serial I/O…"), onClick = { serialOpen = true })
                 Separator()
+                Menu(t("カセット変換の機種", "Cassette Model")) {
+                    val canChange = !running && !wavExportBusy && !cassetteAudioOpen && !serialOpen
+                    for (model in PbCassetteModel.entries) {
+                        RadioButtonItem(model.label, selected = cassetteModel == model, enabled = canChange, onClick = {
+                            cassetteModel = model
+                            appearanceSaveError = !settings.saveCassetteModel(model)
+                        })
+                    }
+                }
                 Menu(t("BASICの転送先", "BASIC Transfer")) {
                     for (option in DesktopCassetteMode.entries) {
                         RadioButtonItem(option.label(t), selected = cassetteMode == option,
@@ -692,6 +724,9 @@ private fun showAtelierWindows(
                         speed = snapshot.pbSpeedPercent ?: PbExecutionTiming.NORMAL_PERCENT,
                         fxSkin = fxSkin,
                         memorySize = panel.memorySize,
+                        basicMode = panel.basicMode,
+                        canChangeBasicMode = !files.busy && snapshot.status != SessionStatus.CLOSED,
+                        onBasicMode = ::selectBasicMode,
                         canChangeMemory = !running && !files.busy,
                         onSpeed = { speed -> scope.launch { settings.applyPbSpeed(session, speed) } },
                         onSkin = ::selectSkin,
@@ -724,7 +759,7 @@ private fun showAtelierWindows(
             }
         }
     }
-    if (cassetteAudioOpen) PbCassetteAudioWindow(t, canImport = !running && !files.busy,
+    if (cassetteAudioOpen) PbCassetteAudioWindow(t, model = cassetteModel, canImport = !running && !files.busy,
         atelierSource = workspace::sourceForTransfer,
         importProgram = { workspace.loadCassettePrograms(null, it) },
         request = audioRequest,
@@ -732,7 +767,7 @@ private fun showAtelierWindows(
             audioRequest?.completion?.complete(null)
             cassetteAudioOpen = false
         })
-    if (serialOpen) PbSerialWindow(t, canImport = !running && !files.busy,
+    if (serialOpen) PbSerialWindow(t, model = cassetteModel, canImport = !running && !files.busy,
         atelierSource = workspace::sourceForTransfer,
         importProgram = { workspace.loadCassettePrograms(null, it) },
         request = serialRequest,
@@ -745,7 +780,7 @@ private fun showAtelierWindows(
         })
     wavPath?.let { path ->
         key(path) {
-            PbWavWindow(path, t, canImport = !running && !files.busy,
+            PbWavWindow(path, t, model = cassetteModel, canImport = !running && !files.busy,
                 importProgram = { workspace.loadCassettePrograms(path, it) }, close = { wavPath = null })
         }
     }

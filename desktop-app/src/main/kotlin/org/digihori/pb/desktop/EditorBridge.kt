@@ -11,14 +11,14 @@ import org.digihori.pb.session.*
 internal fun runEditorBridge(path: Path) = runBlocking {
     val file = SourceFiles().read(path, SourceEncoding.Utf8)
     val document = SourceDocument(SourceId(file.path.toUri().toString()), SourceRevision(1), file.text)
-    val compilation = BasicCompiler.compile(document)
+    val compilation = BasicCompiler.compile(document, mode = AtelierSettings().loadBasicMode())
     val program = compilation.program
     if (program == null) {
         compilation.diagnostics.forEach { println(it.editorLine()) }
         return@runBlocking
     }
 
-    val session = ExecutionSession(this)
+    val session = ExecutionSession(this, onBeep = this::playBasicBeep)
     check(session.submit(SessionCommand.Load(program)).accepted)
     check(session.submit(SessionCommand.Start).accepted)
     val reader = System.`in`.bufferedReader(Charsets.UTF_8)

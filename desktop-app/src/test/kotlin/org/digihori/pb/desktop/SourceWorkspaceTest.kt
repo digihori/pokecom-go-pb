@@ -8,6 +8,33 @@ import org.digihori.pb.session.*
 import kotlin.test.*
 
 class SourceWorkspaceTest {
+    @Test fun linkedSourceUsesTheModeRestoredFromAtelierSettings() = runBlocking {
+        val directory = Files.createTempDirectory("pb-workspace-mode")
+        val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val session = ExecutionSession(owner)
+        try {
+            val path = directory.resolve("settings.properties")
+            val settings = AtelierSettings(path)
+            val source = "10 IF 1 THEN PRINT 7"
+            val file = Files.writeString(directory.resolve("sample.bas"), source)
+            val console = PbConsole(session, initialBasicMode = settings.loadBasicMode())
+            val workspace = SourceWorkspace(session, console = console)
+            assertTrue(workspace.openLinked(file).accepted)
+
+            assertTrue(workspace.changeBasicMode(BasicMode.V1))
+            assertTrue(settings.saveBasicMode(console.state.value.basicMode))
+            assertEquals(source, console.programBanks().first())
+            assertEquals("V1_THEN_TARGET_REQUIRED", console.state.value.compileFailure?.diagnostics?.single()?.code)
+
+            val reopened = PbConsole(session, initialBasicMode = AtelierSettings(path).loadBasicMode())
+            val reopenedWorkspace = SourceWorkspace(session, console = reopened)
+            assertFalse(reopenedWorkspace.openLinked(file).accepted)
+            assertEquals("V1_THEN_TARGET_REQUIRED", reopenedWorkspace.state.value.failedSource?.diagnostics?.single()?.code)
+            assertTrue(reopenedWorkspace.changeBasicMode(BasicMode.V2))
+            assertTrue(reopenedWorkspace.openLinked(file).accepted)
+        } finally { session.close(); owner.cancel(); directory.toFile().deleteRecursively() }
+    }
+
     @Test fun replacingAnEditedFileNeedsConfirmationAndClearAllDetachesTheFile() = runBlocking {
         val directory = Files.createTempDirectory("pb-load-confirmation")
         val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -142,7 +169,7 @@ class SourceWorkspaceTest {
             assertTrue(workspace.reload().accepted)
             assertNotEquals(old.revision, session.state.value.source!!.revision)
             assertEquals(original, old.text)
-            Files.writeString(path, "10 DATA1\n")
+            Files.writeString(path, "10 ERASE1\n")
             val current = session.state.value.source
             assertFalse(workspace.reload().accepted)
             assertEquals(current, session.state.value.source)
@@ -170,7 +197,7 @@ class SourceWorkspaceTest {
             assertEquals(original, Files.readString(copy))
 
             val rejected = directory.resolve("candidate.bas")
-            Files.writeString(rejected, "10 A=1\r20 DATA1\r")
+            Files.writeString(rejected, "10 A=1\r20 ERASE1\r")
             assertFalse(workspace.open(rejected).accepted)
             val failed = assertNotNull(workspace.state.value.failedSource)
             assertEquals(rejected.toRealPath(), failed.path)

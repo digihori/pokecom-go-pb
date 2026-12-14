@@ -52,7 +52,7 @@ internal suspend fun checkSourceFlow(session: ExecutionSession, workspace: Sourc
         session.submit(SessionCommand.SupplyInput(second.input!!.id, DecimalValue.parse("2")!!))
         val end = withTimeout(10000) { session.state.first { it.status == SessionStatus.COMPLETED } }
         check(end.variables[VariableId("C")]?.text == "5.2")
-        Files.writeString(path, "10 A=1\r20 DATA1\r")
+        Files.writeString(path, "10 A=1\r20 ERASE1\r")
         check(!workspace.reload().accepted)
         val failed = checkNotNull(workspace.state.value.failedSource)
         check(failed.path == path.toRealPath() && failed.document.revision != end.source?.revision)

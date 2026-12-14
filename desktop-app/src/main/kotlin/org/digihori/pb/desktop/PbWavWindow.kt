@@ -27,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.digihori.pb.session.ProgramBankFile
+import org.digihori.pb.core.PbCassetteModel
 
 private enum class View { Content, Raw, Waveform, Diagnostics }
 
@@ -34,11 +35,12 @@ private enum class View { Content, Raw, Waveform, Diagnostics }
 internal fun ApplicationScope.PbWavWindow(
     path: Path,
     t: AtelierText,
+    model: PbCassetteModel,
     canImport: Boolean,
     importProgram: suspend (CassetteProgram) -> SourceActionResult,
     close: () -> Unit,
 ) {
-    Window(title = t("WAV 解析", "WAV Analysis") + " — " + path.fileName,
+    Window(title = t("WAV 解析", "WAV Analysis") + " · ${model.label} — " + path.fileName,
         state = rememberWindowState(width = 920.dp, height = 655.dp), onCloseRequest = close) {
         val scope = rememberCoroutineScope()
         var error by remember { mutableStateOf<String?>(null) }
@@ -56,10 +58,10 @@ internal fun ApplicationScope.PbWavWindow(
             catch (failure: CancellationException) { throw failure }
             catch (failure: Exception) { error = failure.message }
         }
-        LaunchedEffect(audio, channel) {
+        LaunchedEffect(audio, channel, model) {
             val input = audio ?: return@LaunchedEffect
             analysis = null
-            try { analysis = withContext(Dispatchers.Default) { PbWav.analyze(input, channel) } }
+            try { analysis = withContext(Dispatchers.Default) { PbWav.analyze(input, channel, model) } }
             catch (failure: CancellationException) { throw failure }
             catch (failure: Exception) { error = failure.message }
         }

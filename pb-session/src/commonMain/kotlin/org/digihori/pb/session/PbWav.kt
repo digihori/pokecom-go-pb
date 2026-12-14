@@ -1,6 +1,7 @@
 package org.digihori.pb.session
 
 import kotlin.math.roundToInt
+import org.digihori.pb.core.PbCassetteModel
 
 data class WavAudio(val sampleRate: Int, val bitDepth: Int, val channels: List<FloatArray>)
 data class WavFrame(val value: Int, val start: Int, val end: Int, val valid: Boolean)
@@ -26,8 +27,8 @@ object PbWav {
     private val marks = ByteArray(CELL) { if (it % 9 < 5) 0xFF.toByte() else 0 }
     private val spaces = ByteArray(CELL) { if (it % 18 < 9) 0xFF.toByte() else 0 }
 
-    fun encode(source: String, filename: String): ByteArray {
-        val segments = PbCassette.encode(source, filename, wav = true)
+    fun encode(source: String, filename: String, model: PbCassetteModel = PbCassetteModel.PB100): ByteArray {
+        val segments = PbCassette.encode(source, filename, wav = true, model = model)
         return encodeSegments(segments)
     }
 
@@ -150,10 +151,10 @@ object PbWav {
         return WavAudio(rate, bits, tracks)
     }
 
-    fun decodeProgram(bytes: ByteArray, name: String = ""): CassetteProgram {
+    fun decodeProgram(bytes: ByteArray, name: String = "", model: PbCassetteModel = PbCassetteModel.PB100): CassetteProgram {
         val audio = read(bytes)
         for (channel in audio.channels.indices) {
-            val program = analyze(audio, channel).program ?: continue
+            val program = analyze(audio, channel, model).program ?: continue
             if (name.isEmpty() || program.name == name) return program
         }
         throw IllegalArgumentException("No matching BASIC cassette program found")
@@ -177,12 +178,12 @@ object PbWav {
         return trimmed.map { segment -> segment.map(WavFrame::value) }
     }
 
-    fun analyze(audio: WavAudio, channel: Int): WavAnalysis {
+    fun analyze(audio: WavAudio, channel: Int, model: PbCassetteModel = PbCassetteModel.PB100): WavAnalysis {
         val samples = audio.channels[channel]
         val nominalCell = audio.sampleRate * CELL.toDouble() / RATE
         val tones = detectTones(samples, nominalCell)
         val nominal = demodulate(tones, nominalCell)
-        val result = analyzeSegments(audio, channel, nominal)
+        val result = analyzeSegments(audio, channel, nominal, model)
         if (result.program != null || result.variables != null) return result
 
         // Some real units transmit a slightly different bit period. Estimate it from
@@ -196,14 +197,19 @@ object PbWav {
             val frame = intervals[intervals.size / 2]
             if (intervals.count { kotlin.math.abs(it - frame) <= nominalFrame * 0.01 } * 2 >= intervals.size &&
                 kotlin.math.abs(frame - nominalFrame) > nominalFrame * 0.005) {
-                val retried = analyzeSegments(audio, channel, demodulate(tones, frame / 12.0))
+                val retried = analyzeSegments(audio, channel, demodulate(tones, frame / 12.0), model)
                 if (retried.program != null || retried.variables != null) return retried
             }
         }
         return result
     }
 
-    private fun analyzeSegments(audio: WavAudio, channel: Int, segments: List<List<WavFrame>>): WavAnalysis {
+    private fun analyzeSegments(
+        audio: WavAudio,
+        channel: Int,
+        segments: List<List<WavFrame>>,
+        model: PbCassetteModel,
+    ): WavAnalysis {
         val decoded = decodedSegments(segments)
         val values = decoded ?: segments.map { segment -> segment.map(WavFrame::value) }
         val issues = mutableListOf<WavIssue>()
@@ -219,7 +225,7 @@ object PbWav {
                 val variables = PbVariableCassette.decode(values)
                 WavAnalysis(audio, channel, segments, null, issues, variables.takeIf { issues.isEmpty() })
             } else {
-                val program = PbCassette.decode(values)
+                val program = PbCassette.decode(values, model)
                 WavAnalysis(audio, channel, segments, program.takeIf { issues.isEmpty() }, issues)
             }
         } catch (failure: IllegalArgumentException) {

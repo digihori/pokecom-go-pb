@@ -45,6 +45,7 @@ data class PbConsoleState(
     val usedSteps: Int = 0,
     val wrtSource: PbWrtSource? = null,
     val clearAllCount: Long = 0,
+    val basicMode: BasicMode = BasicMode.Extended,
 ) {
     val remainingSteps: Int get() = (memorySize.steps - usedSteps).coerceAtLeast(0)
 
@@ -72,8 +73,11 @@ class PbConsole(
     private val session: ExecutionSession,
     private val scope: CoroutineScope? = null,
     initialMemorySize: PbMemorySize = PbMemorySize.Standard,
+    initialBasicMode: BasicMode = BasicMode.Extended,
     private val saveAreas: suspend (List<String>) -> Boolean = { true },
 ) {
+    var cassetteModel: PbCassetteModel = PbCassetteModel.PB100
+
     var cassetteFile: (suspend (suggestedName: String, data: ByteArray?) -> ByteArray?)? = null
 
     var cassetteDirect: (suspend (CassetteTransfer) -> List<List<Int>>?)? = null
@@ -104,7 +108,7 @@ class PbConsole(
         }
     }
 
-    private val mutableState = MutableStateFlow(PbConsoleState(memorySize = initialMemorySize))
+    private val mutableState = MutableStateFlow(PbConsoleState(memorySize = initialMemorySize, basicMode = initialBasicMode))
     val state = mutableState.asStateFlow()
     private val areas = List(10) { mutableMapOf<Int, String>() }
     private val zero = checkNotNull(DecimalValue.parse("0"))
@@ -146,6 +150,37 @@ class PbConsole(
         refreshMemory()
     }
 
+    suspend fun changeBasicMode(mode: BasicMode): Boolean = lock.withLock {
+        val snapshot = session.state.value
+        if (snapshot.status == SessionStatus.CLOSED) return@withLock false
+        if (mode == state.value.basicMode) return@withLock true
+        if (snapshot.status == SessionStatus.RUNNING) {
+            val ended = session.submit(SessionCommand.EndRun, expectedRunId = snapshot.runId)
+            if (!ended.accepted && session.state.value.status in setOf(SessionStatus.RUNNING, SessionStatus.CLOSED)) {
+                return@withLock false
+            }
+            rememberProgramValues(session.state.value)
+            displayReady()
+        }
+        val bank = state.value.area
+        val failure = checkBankSyntax(bank, mode)
+        mutableState.value = state.value.copy(basicMode = mode, compileFailure = failure,
+            message = if (state.value.compileFailure == null) state.value.message else null,
+            usedSteps = usedMemorySteps(mode))
+        true
+    }
+
+    private fun checkBankSyntax(bank: Int, mode: BasicMode): PbProgramCompileFailure? {
+        val lines = areas[bank]
+        if (lines.isEmpty()) return null
+        val source = bankDocument(bank, lines)
+        val diagnostics = BasicCompiler.compile(source, page = bank, mode = mode).diagnostics
+        return diagnostics.takeIf { it.isNotEmpty() }?.let { PbProgramCompileFailure(bank, source, it) }
+    }
+
+    private fun bankDocument(bank: Int, lines: Map<Int, String>) =
+        SourceDocument(SourceId("pb:P$bank"), SourceRevision(++revision), sourceFor(lines))
+
     suspend fun changeMemorySize(size: PbMemorySize): Boolean = lock.withLock {
         val snapshot = session.state.value
         if (snapshot.status == SessionStatus.RUNNING || snapshot.status == SessionStatus.CLOSED) return@withLock false
@@ -178,7 +213,7 @@ class PbConsole(
         if (current.mode != PbMode.WRT) return false
         val listed = wrtListing.getOrNull(wrtIndex)
         if ((listed?.bank ?: current.area) !in banks) return false
-        return if (listed == null) current.draft.isNotBlank() else current.draft.trim() != wrtLine(listed).text.trim()
+        return if (listed == null) current.draft.isNotBlank() else !sameWrtText(current.draft, wrtLine(listed).text)
     }
 
     suspend fun replaceProgramBanks(
@@ -230,7 +265,7 @@ class PbConsole(
     fun evaluateInput(text: String, snapshot: SessionSnapshot): DecimalValue? {
         DecimalValue.parse(text)?.let { return it }
         val document = SourceDocument(SourceId("pb:input"), SourceRevision(snapshot.revision), text)
-        val expression = BasicExpressions.compile(document).expression ?: return null
+        val expression = BasicExpressions.compile(document, mode = state.value.basicMode).expression ?: return null
         return try {
             ExpressionEvaluator().evaluate(expression, snapshot.variables, snapshot.angleUnit, snapshot.strings)
         } catch (_: EvaluationFailure) {
@@ -387,7 +422,11 @@ class PbConsole(
 
     private fun fitDraftLength(text: String, cursor: Int): PbInputEdit {
         val limited = takePbCells(text, PB_INPUT_LIMIT)
-        if (limited == text || state.value.mode != PbMode.WRT || !numbered.matches(text)) {
+        if (limited == text || state.value.mode != PbMode.WRT) {
+            return PbInputEdit(limited, cursor.coerceAtMost(limited.length))
+        }
+        val line = numbered.matchEntire(text)
+        if (line == null || ProgramRemark.startsLine(line.groupValues[2])) {
             return PbInputEdit(limited, cursor.coerceAtMost(limited.length))
         }
         val compact = compactProgramLine(text, cursor)
@@ -414,7 +453,7 @@ class PbConsole(
         val body = match.groups[2] ?: return candidate
         if (body.value.isEmpty()) return candidate
         val number = match.groupValues[1].toInt()
-        val credit = areas[state.value.area][number]?.let { ProgramCapacity.lineSteps(number, it) } ?: 0
+        val credit = areas[state.value.area][number]?.let { ProgramCapacity.lineSteps(number, it, state.value.basicMode) } ?: 0
         val free = state.value.memorySize.steps - usedMemorySteps() + credit - 3
         val previousBody = numbered.matchEntire(previousDraft)?.groupValues?.get(2).orEmpty()
         val available = maxOf(free, PbTextCodec.preview(previousBody).length)
@@ -458,7 +497,7 @@ class PbConsole(
         refreshMemory()
     }
 
-    private fun usedMemorySteps(): Int = programSteps() + strings.extraVariables * 8
+    private fun usedMemorySteps(mode: BasicMode = state.value.basicMode): Int = programSteps(mode) + strings.extraVariables * 8
 
     private fun refreshMemory() {
         val current = state.value
@@ -477,8 +516,8 @@ class PbConsole(
         return PbWrtSource(bank, lines, line)
     }
 
-    private fun programSteps(): Int = areas.sumOf { area ->
-        area.entries.sumOf { (line, body) -> ProgramCapacity.lineSteps(line, body) }
+    private fun programSteps(mode: BasicMode = state.value.basicMode): Int = areas.sumOf { area ->
+        area.entries.sumOf { (line, body) -> ProgramCapacity.lineSteps(line, body, mode) }
     }
 
     private suspend fun execute() {
@@ -511,8 +550,9 @@ class PbConsole(
         if (current.mode == PbMode.WRT && wrtListing.isNotEmpty()) {
             val line = wrtListing[wrtIndex]
             val displayed = wrtLine(line)
-            val modified = displayed.truncated || text != displayed.text.trim()
-            if (modified && storeLine(line.bank, text) == null) return
+            val remark = ProgramRemark.startsLine(areas[line.bank].getValue(line.number))
+            val modified = (!remark && displayed.truncated) || !sameWrtText(current.draft, displayed.text)
+            if (modified && storeLine(line.bank, current.draft.trimStart()) == null) return
             moveListing(1)
             if (modified) persistAreas()
             return
@@ -545,7 +585,7 @@ class PbConsole(
                 }
             }
             current.mode == PbMode.WRT -> {
-                val (number, body) = storeLine(current.area, text) ?: return
+                val (number, body) = storeLine(current.area, current.draft.trimStart()) ?: return
                 show(PbTextCodec.preview(wrtLine(number, body).text), showCursor = false, confirmedLine = number)
                 persistAreas()
             }
@@ -558,6 +598,7 @@ class PbConsole(
         val saving = match.groupValues[1].equals("SAVE", ignoreCase = true)
         val allBanks = match.groupValues[2].isNotEmpty()
         val name = match.groupValues[3]
+        val model = cassetteModel
         val currentBank = state.value.area
         val before = areas.map(::sourceFor)
         try {
@@ -567,18 +608,18 @@ class PbConsole(
             val segments = if (saving) {
                 val source = if (allBanks) ProgramBankFile.encode(before.withIndex().associate { it.index to it.value })
                     else before[currentBank]
-                PbCassette.encode(source, "$name.wav", wav = true, allBanks = allBanks)
+                PbCassette.encode(source, "$name.wav", wav = true, allBanks = allBanks, model = model)
             } else null
             val program = if (direct != null) {
                 val incoming = direct(CassetteTransfer(if (saving) "SAVE" else "LOAD", segments) { received ->
-                    runCatching { PbCassette.decode(received) }.getOrNull()?.let(::matches) == true
+                    runCatching { PbCassette.decode(received, model) }.getOrNull()?.let(::matches) == true
                 })
-                if (incoming == null || saving) null else PbCassette.decode(incoming)
+                if (incoming == null || saving) null else PbCassette.decode(incoming, model)
             } else {
                 val transfer = checkNotNull(cassetteFile) { "Cassette file I/O is unavailable" }
                 val bytes = segments?.let(PbWav::encodeSegments)
                 val result = transfer(name.ifEmpty { if (allBanks) "programs" else "P$currentBank" }, bytes)
-                if (saving || result == null) null else PbWav.decodeProgram(result, name)
+                if (saving || result == null) null else PbWav.decodeProgram(result, name, model)
             }
             if (program != null) {
                 require(matches(program)) { "Cassette program type or name does not match LOAD" }
@@ -606,18 +647,24 @@ class PbConsole(
             return null
         }
         val (number, draftBody) = line
-        val compact = compactProgramLine(draftBody, draftBody.length).text
+        val compact = if (ProgramRemark.startsLine(draftBody)) draftBody
+        else compactProgramLine(draftBody, draftBody.length).text
         val formatted = ProgramCapacity.formatSourceBody(compact)
         val spaced = "$number $formatted"
         val body = if (takePbCells(spaced, PB_INPUT_LIMIT) == spaced) formatted else compact
         if (body.isEmpty()) areas[bank].remove(number) else {
-            val previous = areas[bank][number]?.let { ProgramCapacity.lineSteps(number, it) } ?: 0
-            val steps = ProgramCapacity.lineSteps(number, body)
+            val previous = areas[bank][number]?.let { ProgramCapacity.lineSteps(number, it, state.value.basicMode) } ?: 0
+            val steps = ProgramCapacity.lineSteps(number, body, state.value.basicMode)
             if (steps > previous && usedMemorySteps() - previous + steps > state.value.memorySize.steps) {
                 error("プログラムメモリに空きがありません。", lcd = "ERR1 P$bank-$number")
                 return null
             }
             areas[bank][number] = body
+        }
+        val mode = state.value.basicMode
+        if (mode != BasicMode.Extended || state.value.compileFailure != null ||
+            body.contains(ProgramRemark.KEYWORD, ignoreCase = true)) {
+            mutableState.value = state.value.copy(compileFailure = checkBankSyntax(bank, mode))
         }
         return number to body
     }
@@ -628,7 +675,17 @@ class PbConsole(
 
     private fun wrtLine(line: BankLine): WrtLine = wrtLine(line.number, areas[line.bank].getValue(line.number))
 
+    private fun sameWrtText(draft: String, displayed: String): Boolean {
+        val body = numbered.matchEntire(displayed)?.groupValues?.get(2).orEmpty()
+        return if (ProgramRemark.startsLine(body)) draft.trimStart() == displayed else draft.trim() == displayed.trim()
+    }
+
     private fun wrtLine(number: Int, body: String): WrtLine {
+        if (ProgramRemark.startsLine(body)) {
+            val text = "$number $body"
+            val shown = takePbCells(text, PB_INPUT_LIMIT)
+            return WrtLine(shown, truncated = shown != text)
+        }
         val compact = compactProgramLine(body, body.length).text
         val expanded = "$number ${ProgramCapacity.formatSourceBody(compact)}"
         var excess = pbCellPosition(expanded, expanded.length) - 1 - PB_INPUT_LIMIT
@@ -701,12 +758,12 @@ class PbConsole(
     }
 
     private suspend fun calculate(command: String) {
-        if (directStatement.matches(command)) {
+        if (command.startsWith("LET") || command.startsWith("BEEP") || directStatement.matches(command)) {
             executeDirectStatement(command)
             return
         }
         val document = SourceDocument(SourceId("pb:direct"), SourceRevision(++revision), command)
-        val compiled = BasicExpressions.compile(document)
+        val compiled = BasicExpressions.compile(document, mode = state.value.basicMode)
         val expression = compiled.expression
         if (expression == null) { error(compiled.diagnostics.first().message); return }
         try {
@@ -721,12 +778,12 @@ class PbConsole(
 
     private suspend fun executeDirectStatement(command: String) {
         val document = SourceDocument(SourceId("pb:direct"), SourceRevision(++revision), "1 " + command)
-        val result = BasicCompiler.compile(document)
+        val result = BasicCompiler.compile(document, mode = state.value.basicMode)
         val program = result.program
         if (program == null) { error(result.diagnostics.first().message); return }
         val machine = ExecutionMachine(program.withInitialVariables(variables.map { VariableValue(it.key, it.value) }),
-            initialAngle = state.value.angle, initialStrings = strings, initialFormat = numberFormat, programSteps = programSteps(),
-            memorySize = state.value.memorySize)
+            initialAngle = state.value.angle, initialKeys = session.state.value.keys, initialStrings = strings,
+            initialFormat = numberFormat, programSteps = programSteps(), memorySize = state.value.memorySize)
         val first = machine.step()
         val effect = if (first !is ExecutionEffect.TransferRequired) first else {
             try {
@@ -744,12 +801,14 @@ class PbConsole(
             error(effect.diagnostic.message, lcd = effect.diagnostic.pbErrorText())
             return
         }
+        if (effect is ExecutionEffect.Beep) session.playBeep(effect.tone)
         val view = machine.snapshot()
         rememberVariables(view.variables, view.strings)
         numberFormat = view.numberFormat
         val numericResult = view.lastAssignedNumber
         numericResult?.let { answer = it }
         when {
+            effect is ExecutionEffect.Beep -> display("")
             effect is ExecutionEffect.Output -> show(effect.text)
             effect is ExecutionEffect.TransferCompleted -> display("VF:${effect.name}")
             numericResult != null && !command.equals("VAC", true) ->
@@ -764,9 +823,9 @@ class PbConsole(
         if (area.isEmpty()) { display("P$index"); return }
         mutableState.value = state.value.copy(compileFailure = null)
         val sources = areas.withIndex().filter { it.value.isNotEmpty() }.associate { (bank, lines) ->
-            bank to SourceDocument(SourceId("pb:P$bank"), SourceRevision(++revision), sourceFor(lines))
+            bank to bankDocument(bank, lines)
         }
-        val banks = sources.mapValues { (bank, source) -> BasicCompiler.compile(source, page = bank) }
+        val banks = sources.mapValues { (bank, source) -> BasicCompiler.compile(source, page = bank, mode = state.value.basicMode) }
         val result = banks.getValue(index)
         val program = result.program
         if (program == null) {
@@ -844,7 +903,9 @@ class PbConsole(
         val listCommand = Regex("LIST\\s*([0-9]{0,4}|A)", RegexOption.IGNORE_CASE)
         fun numberedLine(match: MatchResult): Pair<Int, String>? {
             val number = match.groupValues[1].toInt()
-            return if (number in 1..9999) number to match.groupValues[2].trim() else null
+            if (number !in 1..9999) return null
+            val body = match.groupValues[2]
+            return number to if (ProgramRemark.startsLine(body)) body else body.trimEnd()
         }
     }
 }

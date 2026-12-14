@@ -34,12 +34,16 @@ private fun PbPanelRegion.asPlayerRegion() = PlayerRegion(left, top, right - lef
 /** Swift calls this controller on the main thread. The execution actor owns the BASIC machine. */
 class PlayerController(preferencesSuite: String?) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private val defaults = preferencesSuite?.let(::NSUserDefaults) ?: NSUserDefaults.standardUserDefaults
+    private val defaults = preferencesSuite?.let { NSUserDefaults(suiteName = it) } ?: NSUserDefaults.standardUserDefaults
+    private var beepObserver: ((String) -> Unit)? = null
     private val session = ExecutionSession(CoroutineScope(scope.coroutineContext + Dispatchers.Default),
         initialPbSpeedPercent = defaults.integerForKey("pbSpeedPercent").toInt()
-            .takeIf { it in PbExecutionTiming.speedOptions } ?: PbExecutionTiming.NORMAL_PERCENT)
+            .takeIf { it in PbExecutionTiming.speedOptions } ?: PbExecutionTiming.NORMAL_PERCENT,
+        onBeep = { tone -> scope.launch { beepObserver?.invoke(Base64.encode(PbBeepAudio.wave(tone))) } })
     private val initialMemorySize = if (defaults.boolForKey("expandedMemory")) PbMemorySize.Expanded else PbMemorySize.Standard
-    private val console = PbConsole(session, scope, initialMemorySize) { banks ->
+    private val console = PbConsole(session, scope, initialMemorySize,
+        initialBasicMode = BasicMode.fromPreference(defaults.stringForKey(BasicMode.PREFERENCE_KEY)),
+    ) { banks ->
         defaults.setObject(banks, forKey = "programBanks")
         true
     }
@@ -60,6 +64,7 @@ class PlayerController(preferencesSuite: String?) {
     val fxSkin: Boolean get() = defaults.boolForKey("fx700pSkin")
 
     init {
+        console.cassetteModel = PbCassetteModel.fromPreference(defaults.stringForKey(PbCassetteModel.PREFERENCE_KEY))
         @Suppress("UNCHECKED_CAST")
         console.restoreAreas((defaults.arrayForKey("programBanks") as? List<String>).orEmpty())
         scope.launch {
@@ -81,13 +86,43 @@ class PlayerController(preferencesSuite: String?) {
         publish()
     }
 
+    fun observeBeep(observer: (String) -> Unit) {
+        beepObserver = observer
+    }
+
     fun close() {
+        beepObserver = null
         observer = null
         errorObserver = null
         scope.cancel()
     }
 
     fun saveSkin(enabled: Boolean) = defaults.setBool(enabled, forKey = "fx700pSkin")
+
+    val basicModeOptions: List<String> get() = BasicMode.entries.map { it.preferenceValue }
+    val basicMode: String get() = console.state.value.basicMode.preferenceValue
+
+    fun basicModeLabel(value: String): String {
+        val mode = BasicMode.fromPreference(value)
+        return tr(mode.japaneseLabel, mode.englishLabel)
+    }
+
+    fun changeBasicMode(value: String) {
+        val mode = BasicMode.entries.firstOrNull { it.preferenceValue == value } ?: return
+        scope.launch {
+            if (console.changeBasicMode(mode)) defaults.setObject(mode.preferenceValue, forKey = BasicMode.PREFERENCE_KEY)
+            else errorObserver?.invoke(tr("BASIC動作モードを変更できませんでした。", "Could not change the BASIC mode."))
+        }
+    }
+
+    val cassetteModelOptions: List<String> get() = PbCassetteModel.entries.map { it.label }
+    val cassetteModel: String get() = console.cassetteModel.label
+
+    fun changeCassetteModel(label: String) {
+        val model = PbCassetteModel.entries.firstOrNull { it.label == label } ?: return
+        console.cassetteModel = model
+        defaults.setObject(model.name, forKey = PbCassetteModel.PREFERENCE_KEY)
+    }
 
     fun changeMemory(expanded: Boolean) {
         scope.launch {

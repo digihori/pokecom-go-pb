@@ -8,6 +8,162 @@ import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CassetteTransferTest {
+    @Test fun pb110ProgramRunsAfterCassetteLoadOnlyInV2EnabledModes() = runTest {
+        val source = ProgramBankFile.encode(mapOf(
+            0 to """
+                10 REM  V2: "TEST"
+                20 READ A,$:LET B$=MID$(2,2):LET C$=STR$(A):LET D$=KEY$
+                30 ON 1 GOSUB #1:ON 1 GOTO 50
+                40 A=99:END
+                50 RESTORE:READ E:END
+                90 DATA 1,"ABCD"
+            """.trimIndent(),
+            1 to "10 BEEP 0:BEEP 1:RETURN",
+        ))
+        val model = PbCassetteModel.PB110
+        val wave = PbWav.encode(source, "V2", model)
+        assertFailsWith<IllegalArgumentException> { PbWav.decodeProgram(wave, model = PbCassetteModel.PB100) }
+
+        val tones = mutableListOf<PbBeep>()
+        val session = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime }, onBeep = { tones += it })
+        val console = PbConsole(session).apply {
+            cassetteModel = model
+            cassetteFile = { _, outgoing ->
+                assertNull(outgoing)
+                wave
+            }
+        }
+        console.replaceDraft("""LOAD A "V2"""")
+        console.press("EXE")
+        assertTrue(console.programBanks().first().startsWith("""10 REM  V2: "TEST""""))
+
+        for (mode in listOf(BasicMode.Extended, BasicMode.V2, BasicMode.V1)) {
+            tones.clear()
+            assertTrue(console.changeBasicMode(mode))
+            console.replaceDraft("RUN")
+            console.press("EXE")
+            advanceTimeBy(5_000)
+            runCurrent()
+            if (mode == BasicMode.V1) {
+                assertEquals("V2_REM_IN_V1", console.state.value.compileFailure?.diagnostics?.first()?.code)
+                assertTrue(tones.isEmpty())
+            } else {
+                val result = session.state.value
+                assertEquals(SessionStatus.COMPLETED, result.status, mode.name)
+                assertEquals("1", result.variables[VariableId("A")]?.text)
+                assertEquals("1", result.variables[VariableId("E")]?.text)
+                assertEquals("BC", result.strings[StringVariableId("B\$")].escaped())
+                assertEquals("1", result.strings[StringVariableId("C\$")].escaped())
+                assertEquals("", result.strings[StringVariableId("D\$")].escaped())
+                assertEquals(listOf(PbBeep.Low, PbBeep.High), tones)
+            }
+        }
+        session.close()
+    }
+
+    @Test fun pb110DataTextSurvivesCassetteRoundTrip() {
+        val source = """10 DATA PRINTCASE,REM,HELLO WORLD,"A,B:C":READ A$"""
+        val model = PbCassetteModel.PB110
+        val segments = programSegments(source, model)
+        assertEquals(source, PbCassette.decode(segments, model).banks[0])
+        assertFalse(0xAF in segments.last())
+        assertFalse(0xA6 in segments.last())
+    }
+
+    @Test fun cassetteTokenC6DependsOnTheSelectedModel() {
+        val pb100 = PbCassetteModel.PB100
+        val pb110 = PbCassetteModel.PB110
+        val clearV1 = programSegments("10 CLEAR", pb100)
+        assertEquals(listOf(0x02, 0x10, 0x00, 0xC6, 0xFF, 0xF0), clearV1.last())
+        assertEquals("10 CLEAR", PbCassette.decode(clearV1, pb100).banks[0])
+        assertEquals("10 NEW", PbCassette.decode(clearV1, pb110).banks[0])
+        assertEquals(clearV1, programSegments("10 NEW", pb110))
+        assertEquals(listOf(0x02, 0x10, 0x00, 0xB4, 0xFF, 0xF0), programSegments("10 CLEAR", pb110).last())
+        assertFailsWith<IllegalArgumentException> { PbCassette.decode(programSegments("10 CLEAR", pb110), pb100) }
+        assertFailsWith<IllegalArgumentException> { programSegments("10 NEW", pb100) }
+    }
+
+    @Test fun pb110KeepsMidVariantsAndEncodesKeyDollarAsTwoBytes() {
+        val model = PbCassetteModel.PB110
+        val source = "10 A\$=MID(1,2):B\$=MID\$(3):C\$=KEY\$"
+        val segments = programSegments(source, model)
+        assertEquals(listOf(
+            0x02, 0x10, 0x00,
+            0x20, 0x09, 0x0C, 0x92, 0x11, 0x5D, 0x12, 0x1C, 0xFE,
+            0x21, 0x09, 0x0C, 0x9C, 0x13, 0x1C, 0xFE,
+            0x22, 0x09, 0x0C, 0x93, 0x09,
+            0xFF, 0xF0,
+        ), segments.last())
+        assertEquals(source, PbCassette.decode(segments, model).banks[0])
+        assertEquals(segments, programSegments(source.replace("MID\$(", "MID\$ ("), model))
+        assertFailsWith<IllegalArgumentException> { programSegments(source, PbCassetteModel.PB100) }
+
+        val mid = "10 A\$=MID(1,2):B\$=KEY"
+        val pb100 = PbCassetteModel.PB100
+        assertEquals(mid, PbCassette.decode(programSegments(mid, pb100), pb100).banks[0])
+    }
+
+    @Test fun pb110RemarkSurvivesCassetteAndWavRoundTripsLiterally() {
+        val model = PbCassetteModel.PB110
+        val source = "10 REM  A:\"  \n20 PRINT \"REM:  \""
+        val segments = programSegments(source, model)
+        assertEquals(listOf(0x02, 0x10, 0x00, 0xAF, 0, 0, 0x20, 0x5F, 0x07, 0, 0, 0xFF), segments.last().take(12))
+        assertEquals(source, PbCassette.decode(segments, model).banks[0])
+        assertEquals(segments, programSegments(checkNotNull(PbCassette.decode(segments, model).banks[0]), model))
+        assertEquals(source, PbWav.decodeProgram(PbWav.encode(source, "REM", model), model = model).banks[0])
+
+        assertFailsWith<IllegalArgumentException> { programSegments("10 PRINT 1:REM comment", model) }
+        assertFailsWith<IllegalArgumentException> { programSegments("10 IF 1 THEN REM comment", model) }
+        assertFailsWith<IllegalArgumentException> { programSegments(source, PbCassetteModel.PB100) }
+        val misplaced = listOf(0x02, 0x10, 0x00, 0xAA, 0xFE, 0xAF, 0xFF, 0xF0)
+        assertFailsWith<IllegalArgumentException> { PbCassette.decode(listOf(segments.first(), misplaced), model) }
+    }
+
+    @Test fun pb110KeepsDataBankSuffixBytesAndTheVerifySpelling() {
+        val model = PbCassetteModel.PB110
+        val source = "10 SAVE#:LOAD#:READ#:LIST#:NEW#:RESTORE#:WRITE#:VERIFY"
+        val segments = programSegments(source, model)
+        assertEquals(listOf(0x02, 0x10, 0x00,
+            0xC1, 0x08, 0xFE, 0xC2, 0x08, 0xFE, 0xAC, 0x08, 0xFE, 0xC4, 0x08, 0xFE,
+            0xC6, 0x08, 0xFE, 0xAD, 0x08, 0xFE, 0xCA, 0xFE, 0xC3, 0xFF, 0xF0), segments.last())
+        assertEquals(source, PbCassette.decode(segments, model).banks[0])
+        val compactRestore = programSegments("10 RESTOREM", model)
+        assertEquals("10 RESTORE M", PbCassette.decode(compactRestore, model).banks[0])
+        assertEquals("10 VER", PbCassette.decode(programSegments("10 VERIFY", model)).banks[0])
+    }
+
+    @Test fun consoleSaveAndLoadUseTheCassetteModel() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val source = "10 CLEAR\n20 REM  A:\"  "
+        val model = PbCassetteModel.PB110
+        val writer = PbConsole(session).apply {
+            cassetteModel = model
+            restoreAreas(listOf(source))
+        }
+        var wave: ByteArray? = null
+        writer.cassetteFile = { _, bytes ->
+            wave = checkNotNull(bytes)
+            byteArrayOf()
+        }
+        writer.replaceDraft("SAVE \"PB110\"")
+        writer.press("EXE")
+        val saved = checkNotNull(wave)
+        assertFailsWith<IllegalArgumentException> { PbWav.decodeProgram(saved, model = PbCassetteModel.PB100) }
+
+        val reader = PbConsole(session).apply {
+            cassetteModel = model
+            cassetteFile = { _, bytes -> if (bytes == null) saved else null }
+        }
+        reader.replaceDraft("LOAD \"PB110\"")
+        reader.press("EXE")
+        assertEquals(source, reader.programBanks()[0])
+        session.close()
+    }
+
+    private fun programSegments(source: String, model: PbCassetteModel) =
+        PbCassette.encode(source, null, wav = false, allBanks = false, model = model)
+            .map { segment -> segment.map { it.toInt() and 0xFF } }
+
     @Test
     fun realVariableHeadersAndSlotsDecode() {
         val negativeFraction = PbVariableCassette.decode(listOf(

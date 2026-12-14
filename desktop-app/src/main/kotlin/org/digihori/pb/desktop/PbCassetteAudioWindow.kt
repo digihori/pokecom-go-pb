@@ -49,6 +49,7 @@ import org.digihori.pb.core.escaped
 import org.digihori.pb.session.ProgramBankFile
 import org.digihori.pb.session.prepareOpenedCassetteWave
 import org.digihori.pb.session.PbWav as CassetteWav
+import org.digihori.pb.core.PbCassetteModel
 
 private val playbackFormat = AudioFormat(22050f, 8, 1, false, false)
 private const val maxRecordedSamples = 8_000_000
@@ -88,6 +89,7 @@ private class AudioRecordingState {
 @Composable
 internal fun ApplicationScope.PbCassetteAudioWindow(
     t: AtelierText,
+    model: PbCassetteModel,
     canImport: Boolean,
     atelierSource: suspend () -> String?,
     importProgram: suspend (CassetteProgram) -> SourceActionResult,
@@ -219,9 +221,9 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
                     val segments = if (transfer != null) checkNotNull(transfer.transfer.outgoing) else {
                         require(!source.isNullOrBlank()) { t("送信するプログラムがありません。", "There is no program to send.") }
                         PbCassette.encode(source, file?.name ?: "ATELIER", wav = true,
-                            allBanks = file == null || ProgramBankFile.hasBankHeadings(source))
+                            allBanks = file == null || ProgramBankFile.hasBankHeadings(source), model = model)
                     }
-                    prepareCassettePlayback(label, segments, transfer)
+                    prepareCassettePlayback(label, segments, model, transfer)
                 }
             }
         }
@@ -248,7 +250,7 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
                 if (test) testProgress = 0f else playbackProgress = 0f
                 val uiContext = currentCoroutineContext().minusKey(Job)
                 val playback = preview ?: withContext(Dispatchers.Default) {
-                    prepareCassettePlayback("TEST", PbCassette.encode("10 END", "TEST", wav = true, allBanks = false))
+                    prepareCassettePlayback("TEST", PbCassette.encode("10 END", "TEST", wav = true, allBanks = false, model = model), model)
                 }.also { testPlayback = it }
                 withContext(Dispatchers.IO) {
                     playCassetteAudio(playback.audio, device, gain, stop) { progress ->
@@ -401,7 +403,7 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
                                 Button(enabled = !busy, onClick = {
                                     runAudio(request) {
                                         receive.analysis = withContext(Dispatchers.Default) {
-                                            analyzeCapture(recording, request?.transfer?.accepts)
+                                            analyzeCapture(recording, model, request?.transfer?.accepts)
                                         }
                                         if (receive.analysis?.frames.isNullOrEmpty()) {
                                             status = t("カセットリーダーを検出できませんでした。", "No cassette leader detected.")
@@ -552,11 +554,12 @@ private fun audioLine(device: Mixer.Info?, info: DataLine.Info) =
 private fun prepareCassettePlayback(
     label: String,
     segments: List<ByteArray>,
+    model: PbCassetteModel,
     request: DesktopCassetteRequest? = null,
 ): PreparedPlayback {
     val wave = CassetteWav.encodeSegments(segments)
     val audio = PbWav.read(wave)
-    return PreparedPlayback(label, audio, wave, PbWav.analyze(audio, 0), request)
+    return PreparedPlayback(label, audio, wave, PbWav.analyze(audio, 0, model), request)
 }
 
 private fun safeCassetteName(name: String): String =
@@ -847,7 +850,11 @@ private suspend fun CoroutineScope.recordCassette(
     return CassetteRecording(captured.toByteArray(), format)
 }
 
-private fun analyzeCapture(recording: CassetteRecording, accepts: ((List<List<Int>>) -> Boolean)?): WavAnalysis {
+private fun analyzeCapture(
+    recording: CassetteRecording,
+    model: PbCassetteModel,
+    accepts: ((List<List<Int>>) -> Boolean)?,
+): WavAnalysis {
     val (pcm, format) = recording
     val tracks = List(format.channels) { channel ->
         FloatArray(pcm.size / format.frameSize) { frame ->
@@ -855,7 +862,7 @@ private fun analyzeCapture(recording: CassetteRecording, accepts: ((List<List<In
         }
     }
     val audio = WavAudio(format.sampleRate.toInt(), 16, tracks)
-    val analyses = tracks.indices.map { PbWav.analyze(audio, it) }
+    val analyses = tracks.indices.map { PbWav.analyze(audio, it, model) }
     val matching = accepts?.let { match ->
         analyses.firstOrNull { CassetteWav.decodedSegments(it.segments)?.let(match) == true }
     }
