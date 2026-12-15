@@ -292,6 +292,7 @@ private fun showAtelierWindows(
         TrackAtelierBounds(window, windowBounds, ::captureBounds)
         var pendingOverwrite by remember { mutableStateOf<AtelierOverwrite?>(null) }
         var pendingProgramSave by remember { mutableStateOf<PreparedProgramSave?>(null) }
+        var confirmCloseProgram by remember { mutableStateOf(false) }
         var preparedProgramLoad by remember { mutableStateOf<PreparedProgramLoad?>(null) }
         var confirmProgramLoad by remember { mutableStateOf<(() -> Unit)?>(null) }
         var programFileError by remember { mutableStateOf<String?>(null) }
@@ -446,6 +447,20 @@ private fun showAtelierWindows(
             }
         }
 
+        suspend fun applyProgramLoad(load: PreparedProgramLoad, confirmed: Boolean = false) {
+            val outcome = if (confirmed) workspace.loadPreparedPrograms(load)
+                else workspace.applyPreparedProgramLoad(load, protectDraft = files.programSavePath != null)
+            if (outcome.accepted) lastProgramPath = load.path else programFileError = outcome.message
+        }
+
+        fun closeProgram(discardLocal: Boolean = false) {
+            scope.launch {
+                val outcome = workspace.closeProgramFile(discardLocal)
+                if (outcome.requiresDiscardConfirmation) confirmCloseProgram = true
+                else if (!outcome.accepted) programFileError = outcome.message
+            }
+        }
+
         fun chooseProgramFile(mode: Int, bank: Int? = null) {
             if (workspace.state.value.busy) return
             val loading = mode == FileDialog.LOAD
@@ -464,7 +479,9 @@ private fun showAtelierWindows(
                 val path = Paths.get(dialog.directory, file)
                 if (loading) scope.launch {
                     try {
-                        preparedProgramLoad = workspace.prepareProgramLoad(path, target)
+                        val load = workspace.prepareProgramLoad(path, target)
+                        if (workspace.needsProgramLoadConfirmation(load)) preparedProgramLoad = load
+                        else applyProgramLoad(load)
                     } catch (failure: CancellationException) {
                         throw failure
                     } catch (failure: Exception) {
@@ -484,6 +501,8 @@ private fun showAtelierWindows(
             Menu(t("ファイル", "File")) {
                 Item(t("開く（.bas）…", "Open (.bas)…"), shortcut = KeyShortcut(Key.O, meta = true), enabled = canRead,
                     onClick = { chooseProgramFile(FileDialog.LOAD) })
+                Item(t("閉じる", "Close"), enabled = canRead && files.programSavePath != null,
+                    onClick = { closeProgram() })
                 Item(t("上書き保存", "Save"), shortcut = KeyShortcut(Key.S, meta = true),
                     enabled = canRead && files.programSavePath != null, onClick = ::saveOpenFile)
                 Menu(t("名前をつけて保存（.bas）", "Save As (.bas)"), enabled = canRead) {
@@ -653,12 +672,21 @@ private fun showAtelierWindows(
             MaterialTheme {
                 AtelierProgramLoadConfirmation(load, t, dismiss = { preparedProgramLoad = null }) {
                     preparedProgramLoad = null
-                    scope.launch {
-                        val outcome = workspace.loadPreparedPrograms(load)
-                        if (outcome.accepted) lastProgramPath = load.path else programFileError = outcome.message
-                    }
+                    scope.launch { applyProgramLoad(load, confirmed = true) }
                 }
             }
+        }
+        if (confirmCloseProgram) MaterialTheme {
+            AlertDialog(
+                onDismissRequest = { confirmCloseProgram = false },
+                title = { Text(t("未保存の変更があります。ファイルを閉じますか？", "Close the file with unsaved changes?")) },
+                text = { Text(t("バンク内のプログラムは残ります。", "Programs will remain in the banks.")) },
+                dismissButton = { TextButton(onClick = { confirmCloseProgram = false }) { Text(t("キャンセル", "Cancel")) } },
+                confirmButton = { TextButton(onClick = {
+                    confirmCloseProgram = false
+                    closeProgram(discardLocal = true)
+                }) { Text(t("閉じる", "Close")) } },
+            )
         }
         confirmProgramLoad?.let { load ->
             MaterialTheme {
@@ -787,7 +815,7 @@ private fun showAtelierWindows(
         }
     }
     if (cassetteAudioOpen) PbCassetteAudioWindow(t, model = cassetteModel, canImport = !running && !files.busy,
-        selectedBank = panel.area,
+        panel = panel,
         playbackFile = cassettePlaybackFile,
         atelierSource = workspace::cassetteSource,
         prepareImport = workspace::prepareCassetteLoad,

@@ -47,6 +47,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 import org.digihori.pb.core.CassetteVariable
 import org.digihori.pb.core.escaped
+import org.digihori.pb.session.PbConsoleState
 import org.digihori.pb.session.ProgramBankFile
 import org.digihori.pb.session.prepareOpenedCassetteWave
 import org.digihori.pb.session.PbWav as CassetteWav
@@ -76,6 +77,8 @@ internal class CassettePlaybackFile(val path: Path)
 
 private data class PlaybackBasicFile(val file: File, val banks: Map<Int, String>)
 
+private data class EncodedPlayback(val source: String, val playback: PreparedPlayback)
+
 private class AudioTabResult {
     var status by mutableStateOf("")
     var error by mutableStateOf<String?>(null)
@@ -97,7 +100,7 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
     t: AtelierText,
     model: PbCassetteModel,
     canImport: Boolean,
-    selectedBank: Int,
+    panel: PbConsoleState,
     playbackFile: CassettePlaybackFile?,
     atelierSource: suspend (Int?) -> String?,
     prepareImport: suspend (Path?, CassetteProgram, Int) -> PreparedProgramLoad,
@@ -139,6 +142,9 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
         var playing by remember { mutableStateOf(false) }
         var playbackProgress by remember { mutableFloatStateOf(0f) }
         var testProgress by remember { mutableFloatStateOf(0f) }
+        val selectedBank = panel.area
+        val atelierPreviews = remember(model) { mutableMapOf<Int?, EncodedPlayback>() }
+        val filePreviews = remember(model) { mutableMapOf<Int?, EncodedPlayback>() }
         var basicFile by remember { mutableStateOf<PlaybackBasicFile?>(null) }
         var handledFile by remember { mutableStateOf<CassettePlaybackFile?>(null) }
         var analysisPath by remember { mutableStateOf<Path?>(null) }
@@ -231,6 +237,33 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
             playbackProgress = 0f
         }
 
+        suspend fun encodeBasic(file: PlaybackBasicFile?, bank: Int?, mayEncode: Boolean) {
+            val cache = if (file == null) atelierPreviews else filePreviews
+            val source = when {
+                file == null -> atelierSource(bank)
+                bank == null -> ProgramBankFile.encode(file.banks)
+                else -> file.banks[bank].orEmpty()
+            }
+            val cached = cache[bank]
+            if (cached != null && source == cached.source) {
+                prepared = cached.playback
+                return
+            }
+            if (!mayEncode) {
+                status = t("この範囲を再生するには、AtelierのBASICをエンコードしてください。",
+                    "Encode Atelier BASIC to play this selection.")
+                return
+            }
+            require(!source.isNullOrBlank()) { t("送信するプログラムがありません。", "There is no program to send.") }
+            val name = file?.file?.name
+            val preview = withContext(Dispatchers.Default) {
+                val segments = PbCassette.encode(source, name ?: "ATELIER", wav = true, allBanks = bank == null, model = model)
+                prepareCassettePlayback(name ?: t("AtelierのBASIC", "Atelier BASIC"), segments, model)
+            }
+            cache[bank] = EncodedPlayback(source, preview)
+            prepared = preview
+        }
+
         fun openBasicFile(file: File) {
             resetPlayback()
             runAudio(destination = tabResults.getValue(AudioTab.Playback)) {
@@ -238,9 +271,37 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
                     val source = SourceFiles().read(file.toPath()).text
                     ProgramBankFile.decode(source) to ProgramBankFile.hasBankHeadings(source)
                 }
-                basicFile = PlaybackBasicFile(file, banks)
+                val opened = PlaybackBasicFile(file, banks)
+                basicFile = opened
+                filePreviews.clear()
                 allBanks = headed
                 bankOverride = null
+                encodeBasic(opened, if (headed) null else 0, mayEncode = true)
+            }
+        }
+
+        fun selectBasicScope(bank: Int?) {
+            resetPlayback()
+            val file = basicFile
+            runAudio { encodeBasic(file, bank, mayEncode = file != null) }
+        }
+
+        LaunchedEffect(panel, request, busy, prepared) {
+            val preview = prepared ?: return@LaunchedEffect
+            if (busy || request != null || basicFile != null) return@LaunchedEffect
+            val bank = activeBank.takeUnless { allBanks }
+            val wasEncoded = atelierPreviews.values.any { it.playback === preview }
+            if (!wasEncoded) return@LaunchedEffect
+            val cached = atelierPreviews[bank]
+            val current = try {
+                atelierSource(bank)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+            if (cached?.playback !== preview || cached.source != current) {
+                resetPlayback()
+                tabResults.getValue(AudioTab.Playback).status = t(
+                    "AtelierのBASICをエンコードしてください。", "Encode Atelier BASIC to update the preview.")
             }
         }
 
@@ -259,25 +320,19 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
             runAudio { pendingImport = prepareImport(path, program, bank) }
         }
 
-        fun encode(transfer: DesktopCassetteRequest? = null) {
+        fun encodeAtelier() {
+            val bank = (bankOverride.takeIf { basicFile == null } ?: selectedBank).takeUnless { allBanks }
+            if (basicFile != null) bankOverride = null
+            basicFile = null
             resetPlayback()
-            val file = basicFile
-            val bank = activeBank.takeUnless { allBanks }
+            runAudio { encodeBasic(null, bank, mayEncode = true) }
+        }
+
+        fun encodeTransfer(transfer: DesktopCassetteRequest) {
+            resetPlayback()
             runAudio(transfer) {
-                val source = when {
-                    transfer != null -> null
-                    file == null -> atelierSource(bank)
-                    bank == null -> ProgramBankFile.encode(file.banks)
-                    else -> file.banks[bank].orEmpty()
-                }
                 prepared = withContext(Dispatchers.Default) {
-                    val label = transfer?.transfer?.command ?: file?.file?.name ?: t("AtelierのBASIC", "Atelier BASIC")
-                    val segments = if (transfer != null) checkNotNull(transfer.transfer.outgoing) else {
-                        require(!source.isNullOrBlank()) { t("送信するプログラムがありません。", "There is no program to send.") }
-                        PbCassette.encode(source, file?.file?.name ?: "ATELIER", wav = true,
-                            allBanks = bank == null, model = model)
-                    }
-                    prepareCassettePlayback(label, segments, model, transfer)
+                    prepareCassettePlayback(transfer.transfer.command, checkNotNull(transfer.transfer.outgoing), model, transfer)
                 }
             }
         }
@@ -287,6 +342,8 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
             playbackProgress = 0f
             runAudio {
                 val audio = withContext(Dispatchers.IO) { PbWav.read(file.toPath()) }
+                basicFile = null
+                bankOverride = null
                 prepared = withContext(Dispatchers.Default) {
                     val opened = prepareOpenedCassetteWave(audio, model)
                     PreparedPlayback(file.name, opened.audio, analysis = opened.analysis,
@@ -536,9 +593,8 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
                         } else {
                             if (request == null) {
                                 AtelierHorizontalScroll(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(enabled = !busy, onClick = { encode() }) {
-                                        Text(if (basicFile == null) t("AtelierのBASICをエンコード", "Encode Atelier BASIC")
-                                            else t("ファイルをエンコード", "Encode File"))
+                                    OutlinedButton(enabled = !busy, onClick = ::encodeAtelier) {
+                                        Text(t("AtelierのBASICをエンコード", "Encode Atelier BASIC"))
                                     }
                                     OutlinedButton(enabled = !busy, onClick = {
                                         pickAudioFile(t("BASICソースを開く", "Open BASIC Source"), ".bas")?.let(::openBasicFile)
@@ -547,22 +603,15 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
                                         pickAudioFile(t("WAVを開く", "Open WAV"), ".wav")?.let(::openPlaybackWave)
                                     }) { Text(t("WAVを開く…", "Open WAV…")) }
                                 }
-                                basicFile?.let { file ->
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(file.file.name)
-                                        TextButton(enabled = !busy, onClick = {
-                                            basicFile = null
-                                            bankOverride = null
-                                            resetPlayback()
-                                        }) { Text(t("AtelierのBASICを使う", "Use Atelier BASIC")) }
-                                    }
-                                }
+                                basicFile?.let { Text(it.file.name) }
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf(false to "SAVE", true to "SAVE A").forEach { (all, label) ->
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             RadioButton(selected = allBanks == all, enabled = !busy, onClick = {
-                                                allBanks = all
-                                                resetPlayback()
+                                                if (allBanks != all) {
+                                                    allBanks = all
+                                                    selectBasicScope(activeBank.takeUnless { all })
+                                                }
                                             })
                                             Text(label)
                                         }
@@ -576,14 +625,14 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
                                                 DropdownMenuItem(text = { Text("P$bank") }, onClick = {
                                                     bankOverride = bank
                                                     bankMenu = false
-                                                    resetPlayback()
+                                                    if (bank != activeBank) selectBasicScope(bank)
                                                 })
                                             }
                                         }
                                     }
                                 }
                             } else if (request.transfer.outgoing != null) {
-                                Button(enabled = !busy, onClick = { encode(transfer = request) }) {
+                                Button(enabled = !busy, onClick = { encodeTransfer(request) }) {
                                     Text(t("${request.transfer.command} をエンコード", "Encode ${request.transfer.command}"))
                                 }
                             }

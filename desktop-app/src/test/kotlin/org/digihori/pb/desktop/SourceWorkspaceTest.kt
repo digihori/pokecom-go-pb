@@ -301,6 +301,36 @@ class SourceWorkspaceTest {
         } finally { session.close(); owner.cancel(); directory.toFile().deleteRecursively() }
     }
 
+    @Test fun openingAndClosingOnlyPromptForUnsavedChangesToAnOpenFile() = runBlocking {
+        val directory = Files.createTempDirectory("pb-open-close-file")
+        val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val session = ExecutionSession(owner)
+        try {
+            val first = Files.writeString(directory.resolve("first.bas"), "[P3]\n30 END\n")
+            val second = Files.writeString(directory.resolve("second.bas"), "[P5]\n50 END\n")
+            val console = PbConsole(session)
+            val workspace = SourceWorkspace(session, console = console)
+            console.importSource("10 END")
+            val initialLoad = workspace.prepareProgramLoad(first, 0)
+            assertFalse(workspace.needsProgramLoadConfirmation(initialLoad))
+            assertTrue(workspace.loadPreparedPrograms(initialLoad).accepted)
+            assertFalse(workspace.needsProgramLoadConfirmation(workspace.prepareProgramLoad(second, 0)))
+
+            console.importSource("20 END")
+            val edited = console.programBanks()
+            assertTrue(workspace.needsProgramLoadConfirmation(workspace.prepareProgramLoad(second, 0)))
+            assertTrue(workspace.closeProgramFile().requiresDiscardConfirmation)
+            assertEquals(first.toRealPath(), workspace.state.value.programSavePath)
+
+            assertTrue(workspace.overwritePrograms(workspace.prepareProgramSave(0)).accepted)
+            assertFalse(workspace.needsProgramLoadConfirmation(workspace.prepareProgramLoad(second, 0)))
+            assertTrue(workspace.closeProgramFile().accepted)
+            assertNull(workspace.state.value.programSavePath)
+            assertEquals(edited, console.programBanks())
+            assertFalse(workspace.needsProgramLoadConfirmation(workspace.prepareProgramLoad(second, 0)))
+        } finally { session.close(); owner.cancel(); directory.toFile().deleteRecursively() }
+    }
+
     @Test fun overwritingAnOpenFileUsesItsFormatAndTheSelectedBank() = runBlocking {
         val directory = Files.createTempDirectory("pb-overwrite-open-file")
         val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)

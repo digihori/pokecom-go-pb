@@ -32,8 +32,8 @@ tasks.processResources {
     }
 }
 
-val atelierVersion = "1.0.0"
-val macBuildVersion = "10"
+val atelierVersion = "1.1.0"
+val macBuildVersion = "11"
 val atelierName = "PokecomPBAtelier"
 tasks.jar { manifest.attributes("Implementation-Version" to atelierVersion) }
 

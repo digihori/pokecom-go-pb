@@ -94,7 +94,7 @@ class SourceWorkspace(private val session: ExecutionSession, private val files: 
         observedClearCount = count
         linked = null
         opened = null
-        loadedBanks = null
+        if (programSaveTarget == null) loadedBanks = null
         singleProgramLoaded = false
         observedFingerprint = null
         failedFingerprint = null
@@ -155,6 +155,33 @@ class SourceWorkspace(private val session: ExecutionSession, private val files: 
         PreparedProgramLoad(source.path, bank.takeIf { replacements.size == 1 }, replacements, expected, source)
     }
 
+    internal suspend fun needsProgramLoadConfirmation(load: PreparedProgramLoad): Boolean = operation.withLock {
+        val panel = checkNotNull(console)
+        val banks = panel.programBanks()
+        val baseline = linked?.banks ?: loadedBanks?.withIndex()?.associate { it.index to it.value }.orEmpty()
+        currentProgramSaveTarget() != null && (
+            load.replacements.keys.any { bank -> baseline[bank]?.let { it != banks[bank] } == true } ||
+                panel.hasProgramDraft(load.replacements.keys)
+            )
+    }
+
+    internal suspend fun closeProgramFile(discardLocal: Boolean = false): SourceActionResult = operation.withLock {
+        detachAfterClear()
+        if (currentProgramSaveTarget() == null) return@withLock result(false, "開いているファイルがありません。")
+        val panel = checkNotNull(console)
+        val banks = panel.programBanks()
+        if (!discardLocal && (hasLocalChanges(panel, banks) || panel.hasProgramDraft(banks.indices.toSet()))) {
+            return@withLock confirmDiscard()
+        }
+        linked = null
+        programSaveTarget = null
+        loadedBanks = null
+        failedFingerprint = null
+        observedFingerprint = null
+        mutableState.value = WorkspaceSnapshot()
+        result(true, "ファイルを閉じました。")
+    }
+
     internal suspend fun prepareCassetteLoad(path: Path?, program: CassetteProgram, bank: Int): PreparedProgramLoad =
         operation.withLock {
             prepareLoad(path, bank.takeIf { program.format == "SAVE" }, program.banks, checkNotNull(console).programBanks())
@@ -166,10 +193,13 @@ class SourceWorkspace(private val session: ExecutionSession, private val files: 
         return PreparedProgramLoad(path, bank, replacements, expected)
     }
 
-    internal suspend fun loadPreparedPrograms(load: PreparedProgramLoad): SourceActionResult = operation.withLock {
+    internal suspend fun loadPreparedPrograms(load: PreparedProgramLoad): SourceActionResult =
+        applyPreparedProgramLoad(load, protectDraft = false)
+
+    internal suspend fun applyPreparedProgramLoad(load: PreparedProgramLoad, protectDraft: Boolean): SourceActionResult = operation.withLock {
         detachAfterClear()
         val panel = checkNotNull(console)
-        val installed = panel.replaceProgramBanks(load.replacements, load.expected)
+        val installed = panel.replaceProgramBanks(load.replacements, load.expected, protectDraft = protectDraft)
             ?: return@withLock result(false, "実行状態やバンクが変わったか、プログラムメモリを保存できませんでした。")
         recordLoadedBanks(load.path, installed, load.targetBank != null)
         load.source?.let { setProgramSaveTarget(ProgramSaveTarget(it, load.targetBank)) }
@@ -399,15 +429,16 @@ class SourceWorkspace(private val session: ExecutionSession, private val files: 
             val source = save.target.source
             val document = SourceDocument(SourceId(source.path.toUri().toString()), SourceRevision(++revision), save.text)
             val current = linked
-            val linkedBanks = current?.let {
-                if (save.bank == null) ProgramBankFile.decode(save.text)
+            val savedBanks = if (save.bank == null) ProgramBankFile.decode(save.text)
                 else mapOf(save.bank to save.text.removeSuffix("\n"))
-            }
             val saved = withContext(Dispatchers.IO) { files.saveCopy(document, source.path, source) }
             if (current != null) {
-                linked = current.copy(source = saved, banks = checkNotNull(linkedBanks))
+                linked = current.copy(source = saved, banks = savedBanks)
                 setSync(SourceSync.Current)
             } else {
+                loadedBanks = loadedBanks?.mapIndexed { bank, previous ->
+                    savedBanks[bank] ?: previous
+                }
                 setProgramSaveTarget(save.target.copy(source = saved))
             }
             result(true, "プログラムを保存しました。")
