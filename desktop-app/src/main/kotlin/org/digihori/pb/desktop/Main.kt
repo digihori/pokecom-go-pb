@@ -34,7 +34,7 @@ private const val ATELIER_NAME = "Pokecom PB Atelier"
 private const val ATELIER_REPOSITORY = "https://github.com/digihori/pokecom-go-pb"
 private class AtelierBuildInfo
 
-private data class AtelierOverwrite(val path: java.nio.file.Path, val confirmation: SourceOverwrite)
+private data class AtelierOverwrite(val path: java.nio.file.Path, val confirmation: SourceOverwrite, val bank: Int?)
 
 fun main(args: Array<String>) {
     if (args.size == 2 && args[0] == "--editor-run") {
@@ -123,8 +123,7 @@ private fun showAtelierWindows(
     var cassetteAudioOpen by remember { mutableStateOf(false) }
     var serialOpen by remember { mutableStateOf(false) }
     var serialFileRequest by remember { mutableStateOf<SerialFileRequest?>(null) }
-    var wavPath by remember { mutableStateOf<java.nio.file.Path?>(null) }
-    var wavExportBusy by remember { mutableStateOf(false) }
+    var cassettePlaybackFile by remember { mutableStateOf<CassettePlaybackFile?>(null) }
     var programQrDisplay by remember { mutableStateOf<ProgramQrDisplay?>(null) }
     var main by remember { mutableStateOf<ComposeWindow?>(null) }
     var inspector by remember { mutableStateOf<ComposeWindow?>(null) }
@@ -278,7 +277,7 @@ private fun showAtelierWindows(
         store.latest = AtelierWindowBounds(bounds.x, bounds.y, bounds.width, storedHeight)
         return true
     }
-    Window(title = ATELIER_NAME, icon = painterResource("atelier-icon.png"), state = mainState, onCloseRequest = {
+    Window(title = files.programSavePath?.let { "$ATELIER_NAME — ${it.fileName}" } ?: ATELIER_NAME, icon = painterResource("atelier-icon.png"), state = mainState, onCloseRequest = {
         main?.let {
             splitSizes?.latest = currentSplitSizes(it.height)
             captureBounds(it, windowBounds)
@@ -292,6 +291,8 @@ private fun showAtelierWindows(
         }
         TrackAtelierBounds(window, windowBounds, ::captureBounds)
         var pendingOverwrite by remember { mutableStateOf<AtelierOverwrite?>(null) }
+        var pendingProgramSave by remember { mutableStateOf<PreparedProgramSave?>(null) }
+        var preparedProgramLoad by remember { mutableStateOf<PreparedProgramLoad?>(null) }
         var confirmProgramLoad by remember { mutableStateOf<(() -> Unit)?>(null) }
         var programFileError by remember { mutableStateOf<String?>(null) }
         var lastProgramPath by remember { mutableStateOf<java.nio.file.Path?>(null) }
@@ -363,15 +364,6 @@ private fun showAtelierWindows(
             }
         }
 
-        fun chooseWav() {
-            val dialog = FileDialog(window, t("WAV を開く", "Open WAV"), FileDialog.LOAD)
-            dialog.setFilenameFilter { _, name -> name.endsWith(".wav", ignoreCase = true) }
-            try {
-                dialog.isVisible = true
-                dialog.file?.let { wavPath = Paths.get(dialog.directory, it) }
-            } finally { dialog.dispose() }
-        }
-
         SideEffect {
             val directMode = cassetteMode
             console.cassetteModel = cassetteModel
@@ -415,72 +407,70 @@ private fun showAtelierWindows(
             }
         }
 
-        fun exportWav(treeFile: java.nio.file.Path? = null) {
-            if (wavExportBusy) return
-            val sourcePath = treeFile ?: files.loadedPath ?: return
-            val name = sourcePath.fileName.toString()
-            val model = cassetteModel
-            wavExportBusy = true
+        suspend fun applyProgramSave(save: PreparedProgramSave) {
+            val result = workspace.overwritePrograms(save)
+            if (!result.accepted) programFileError = result.message
+        }
+
+        fun saveOpenFile() {
+            val bank = panel.area
             scope.launch {
                 try {
-                    val source = if (treeFile != null) withContext(Dispatchers.IO) { SourceFiles().read(treeFile).text }
-                    else workspace.sourceForTransfer() ?: return@launch
-                    val data = withContext(Dispatchers.Default) { PbWav.encode(source, name, model) }
-                    val dialog = FileDialog(window, t("WAV を保存", "Save WAV"), FileDialog.SAVE)
-                    dialog.file = name.substringBeforeLast('.') + ".wav"
-                    val target = try {
-                        dialog.isVisible = true
-                        dialog.file?.let { Paths.get(dialog.directory, it) }
-                    } finally { dialog.dispose() } ?: return@launch
-                    withContext(Dispatchers.IO) { java.nio.file.Files.write(target, data) }
-                } catch (failure: CancellationException) {
-                    throw failure
+                    val save = workspace.prepareProgramSave(bank)
+                    if (save.needsConfirmation) pendingProgramSave = save else applyProgramSave(save)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (failure: Exception) {
-                    programFileError = t("WAV を保存できませんでした。", "Could not save WAV.") + " " + failure.message.orEmpty()
-                } finally { wavExportBusy = false }
+                    programFileError = failure.message
+                }
             }
         }
 
-        fun saveLinkedFile() {
+        fun savePrograms(path: java.nio.file.Path, bank: Int?, confirmation: SourceOverwrite? = null) {
             scope.launch {
-                val result = workspace.saveLinked()
-                if (!result.accepted) programFileError = result.message
-            }
-        }
-
-        fun savePrograms(path: java.nio.file.Path, confirmation: SourceOverwrite? = null) {
-            scope.launch {
-                val outcome = workspace.savePrograms(path, confirmation)
+                val outcome = workspace.savePrograms(path, confirmation, bank)
                 val required = outcome.overwrite
-                if (required != null) pendingOverwrite = AtelierOverwrite(path, required)
+                if (required != null) pendingOverwrite = AtelierOverwrite(path, required, bank)
                 else if (outcome.accepted) lastProgramPath = path
                 else programFileError = outcome.message
             }
         }
 
-        fun loadProgramFile(path: java.nio.file.Path, linkedFile: Boolean, discardLocal: Boolean = false) {
+        fun loadLinkedProgramFile(path: java.nio.file.Path, discardLocal: Boolean = false) {
             scope.launch {
-                val outcome = if (linkedFile) workspace.openLinked(path, discardLocal)
-                    else workspace.loadPrograms(path, discardLocal)
+                val outcome = workspace.openLinked(path, discardLocal)
                 when {
-                    outcome.requiresDiscardConfirmation -> confirmProgramLoad = { loadProgramFile(path, linkedFile, discardLocal = true) }
+                    outcome.requiresDiscardConfirmation -> confirmProgramLoad = { loadLinkedProgramFile(path, discardLocal = true) }
                     !outcome.accepted -> programFileError = outcome.message
-                    !linkedFile -> lastProgramPath = path
                 }
             }
         }
 
-        fun chooseProgramFile(mode: Int) {
+        fun chooseProgramFile(mode: Int, bank: Int? = null) {
             if (workspace.state.value.busy) return
             val loading = mode == FileDialog.LOAD
-            val dialog = FileDialog(window, if (loading) t("全バンクを読み込む", "Load All Banks") else t("全バンクを保存", "Save All Banks"), mode)
+            val target = panel.area
+            val dialog = FileDialog(window, when {
+                loading -> t("開く（.bas）", "Open (.bas)")
+                bank == null -> t("全バンクを保存", "Save All Banks")
+                else -> t("P${bank}を保存", "Save P$bank")
+            }, mode)
             lastProgramPath?.let { dialog.directory = it.parent.toString() }
-            dialog.file = lastProgramPath?.fileName?.toString() ?: if (loading) null else "programs.bas"
+            dialog.file = if (!loading && bank != null) "P$bank.bas"
+                else lastProgramPath?.fileName?.toString() ?: if (loading) null else "programs.bas"
             try {
                 dialog.isVisible = true
                 val file = dialog.file ?: return
                 val path = Paths.get(dialog.directory, file)
-                if (loading) loadProgramFile(path, linkedFile = false) else savePrograms(path)
+                if (loading) scope.launch {
+                    try {
+                        preparedProgramLoad = workspace.prepareProgramLoad(path, target)
+                    } catch (failure: CancellationException) {
+                        throw failure
+                    } catch (failure: Exception) {
+                        programFileError = failure.message
+                    }
+                } else savePrograms(path, bank)
             } finally { dialog.dispose() }
         }
         val canRead = !files.busy && snapshot.status != SessionStatus.RUNNING && snapshot.status != SessionStatus.CLOSED
@@ -492,16 +482,16 @@ private fun showAtelierWindows(
                 }
             }
             Menu(t("ファイル", "File")) {
-                Item(t("全バンクを読み込む（LOAD）…", "Load All Banks…"), shortcut = KeyShortcut(Key.O, meta = true), enabled = canRead,
+                Item(t("開く（.bas）…", "Open (.bas)…"), shortcut = KeyShortcut(Key.O, meta = true), enabled = canRead,
                     onClick = { chooseProgramFile(FileDialog.LOAD) })
-                if (files.sync != null) Item(t("開いているファイルに保存", "Save Open File"),
-                    enabled = canRead, onClick = ::saveLinkedFile)
-                Item(t("全バンクを保存（SAVE）…", "Save All Banks…"), shortcut = KeyShortcut(Key.S, meta = true), enabled = !files.busy,
-                    onClick = { chooseProgramFile(FileDialog.SAVE) })
-                Separator()
-                Item(t("WAV を開く（LOAD・解析）…", "Open WAV (Load and Analyze)…"), onClick = ::chooseWav)
-                Item(t("開いているソースを WAV に保存…", "Save Open Source as WAV…"),
-                    enabled = !wavExportBusy && !files.busy && files.loadedPath != null, onClick = { exportWav() })
+                Item(t("上書き保存", "Save"), shortcut = KeyShortcut(Key.S, meta = true),
+                    enabled = canRead && files.programSavePath != null, onClick = ::saveOpenFile)
+                Menu(t("名前をつけて保存（.bas）", "Save As (.bas)"), enabled = canRead) {
+                    Item(t("全バンク…", "All Banks…"),
+                        onClick = { chooseProgramFile(FileDialog.SAVE) })
+                    val selectedBank = panel.area
+                    Item("P$selectedBank…", onClick = { chooseProgramFile(FileDialog.SAVE, selectedBank) })
+                }
                 Separator()
                 Item(t("PlayerへQRで送る…", "Send to Player via QR…"), enabled = !files.busy, onClick = {
                     scope.launch {
@@ -524,7 +514,7 @@ private fun showAtelierWindows(
                 Item(t("シリアル入出力…", "Serial I/O…"), onClick = { serialOpen = true })
                 Separator()
                 Menu(t("カセット変換の機種", "Cassette Model")) {
-                    val canChange = !running && !wavExportBusy && !cassetteAudioOpen && !serialOpen
+                    val canChange = !running && !cassetteAudioOpen && !serialOpen
                     for (model in PbCassetteModel.entries) {
                         RadioButtonItem(model.label, selected = cassetteModel == model, enabled = canChange, onClick = {
                             cassetteModel = model
@@ -582,15 +572,18 @@ private fun showAtelierWindows(
                         canLoad = canRead,
                         debugOpen = inspectorOpen,
                         onChooseRoot = ::chooseTreeRoot,
-                        onLoad = { path -> loadProgramFile(path, linkedFile = true) },
+                        onLoad = { path -> loadLinkedProgramFile(path) },
                         onEdit = ::openExternalEditor,
                         onQr = ::showFileQr,
-                        onWav = { exportWav(it) },
+                        onWav = { path ->
+                            cassettePlaybackFile = CassettePlaybackFile(path)
+                            cassetteAudioOpen = true
+                        },
                         onSerial = {
                             serialFileRequest = SerialFileRequest(it)
                             serialOpen = true
                         },
-                        onSave = ::saveLinkedFile,
+                        onSave = ::saveOpenFile,
                         onReload = { confirmReload = true },
                         onStopAndApply = { scope.launch { workspace.syncLinked(endRun = true) } },
                         onDebugToggle = { setDebugVisible(!inspectorOpen) },
@@ -656,6 +649,17 @@ private fun showAtelierWindows(
                 )
             }
         }
+        preparedProgramLoad?.let { load ->
+            MaterialTheme {
+                AtelierProgramLoadConfirmation(load, t, dismiss = { preparedProgramLoad = null }) {
+                    preparedProgramLoad = null
+                    scope.launch {
+                        val outcome = workspace.loadPreparedPrograms(load)
+                        if (outcome.accepted) lastProgramPath = load.path else programFileError = outcome.message
+                    }
+                }
+            }
+        }
         confirmProgramLoad?.let { load ->
             MaterialTheme {
                 AlertDialog(
@@ -689,6 +693,29 @@ private fun showAtelierWindows(
                 )
             }
         }
+        pendingProgramSave?.let { save ->
+            val name = save.target.source.path.fileName.toString()
+            MaterialTheme {
+                AlertDialog(
+                    onDismissRequest = { pendingProgramSave = null },
+                    title = { Text(t("上書き保存の確認", "Confirm Save")) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(t("P${save.bank}の内容で「$name」を上書きしますか？",
+                                "Replace $name with the contents of P${save.bank}?"))
+                            if (save.text.isEmpty()) Text(t("上書きするとファイルは空になります。", "Saving will make the file empty."))
+                        }
+                    },
+                    dismissButton = { TextButton(onClick = { pendingProgramSave = null }) { Text(t("キャンセル", "Cancel")) } },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            pendingProgramSave = null
+                            scope.launch { applyProgramSave(save) }
+                        }) { Text(t("上書き保存", "Save")) }
+                    },
+                )
+            }
+        }
         pendingOverwrite?.let { overwrite ->
             MaterialTheme {
                 AlertDialog(
@@ -699,7 +726,7 @@ private fun showAtelierWindows(
                     confirmButton = {
                         TextButton(onClick = {
                             pendingOverwrite = null
-                            savePrograms(overwrite.path, overwrite.confirmation)
+                            savePrograms(overwrite.path, overwrite.bank, overwrite.confirmation)
                         }) { Text(t("上書き", "Overwrite")) }
                     },
                 )
@@ -760,11 +787,15 @@ private fun showAtelierWindows(
         }
     }
     if (cassetteAudioOpen) PbCassetteAudioWindow(t, model = cassetteModel, canImport = !running && !files.busy,
-        atelierSource = workspace::sourceForTransfer,
-        importProgram = { workspace.loadCassettePrograms(null, it) },
+        selectedBank = panel.area,
+        playbackFile = cassettePlaybackFile,
+        atelierSource = workspace::cassetteSource,
+        prepareImport = workspace::prepareCassetteLoad,
+        importProgram = workspace::loadPreparedPrograms,
         request = audioRequest,
         close = {
             audioRequest?.completion?.complete(null)
+            cassettePlaybackFile = null
             cassetteAudioOpen = false
         })
     if (serialOpen) PbSerialWindow(t, model = cassetteModel, canImport = !running && !files.busy,
@@ -778,12 +809,6 @@ private fun showAtelierWindows(
             serialOpen = false
             serialFileRequest = null
         })
-    wavPath?.let { path ->
-        key(path) {
-            PbWavWindow(path, t, model = cassetteModel, canImport = !running && !files.busy,
-                importProgram = { workspace.loadCassettePrograms(path, it) }, close = { wavPath = null })
-        }
-    }
     programQrDisplay?.let { display -> ProgramQrWindow(display, t) { programQrDisplay = null } }
 
     val initialInspectorBounds = remember(inspectorBounds) { inspectorBounds?.initial?.fitTo(atelierUsableScreens()) }

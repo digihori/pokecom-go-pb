@@ -1,5 +1,6 @@
 package org.digihori.pb.session
 
+import org.digihori.pb.core.PbCassetteModel
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -9,10 +10,13 @@ data class OpenedCassetteWave(
     val levelRaised: Boolean = false,
 )
 
-fun prepareOpenedCassetteWave(audio: WavAudio): OpenedCassetteWave {
+fun prepareOpenedCassetteWave(
+    audio: WavAudio,
+    model: PbCassetteModel = PbCassetteModel.PB100,
+): OpenedCassetteWave {
     val decoded = audio.channels.indices.firstNotNullOfOrNull { channel ->
         try {
-            PbWav.analyze(audio, channel).takeIf { it.program != null || it.variables != null }
+            PbWav.analyze(audio, channel, model).takeIf { it.program != null || it.variables != null }
         } catch (_: IllegalArgumentException) {
             // A WAV can be playable even if it contains too many cassette-like frames to analyze.
             null

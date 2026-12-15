@@ -55,9 +55,12 @@ internal fun ApplicationScope.ProgramQrWindow(display: ProgramQrDisplay, text: A
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(text("Playerの「プログラム」→「QR読込」を選びます。", "In Player, choose Programs → Scan QR."), textAlign = TextAlign.Center)
-                    display.filename?.let { name ->
-                        Text(name, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
-                    }
+                    Text(
+                        display.filename?.let { name -> text("送信元ファイル　$name", "Source file: $name") }
+                            ?: text("送信対象　全バンク（P0〜P9）", "Sending all banks (P0–P9)"),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.titleSmall,
+                    )
                     Canvas(Modifier.fillMaxWidth().weight(1f)) {
                         val scale = floor(size.minDimension / matrix.width)
                         if (scale < 1f) return@Canvas

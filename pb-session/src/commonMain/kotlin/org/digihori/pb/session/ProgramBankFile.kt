@@ -44,6 +44,17 @@ object ProgramBankFile {
         }
     }
 
+    fun replacementsForOpen(text: String, selectedBank: Int): Map<Int, String> {
+        val source = text.removePrefix("\uFEFF")
+        val banks = if (source.isBlank()) emptyMap() else decode(source)
+        return if (hasBankHeadings(source)) (0..9).associateWith { banks[it].orEmpty() }
+        else mapOf(selectedBank to banks[0].orEmpty())
+    }
+
+    fun encodeSelection(banks: List<String>, bank: Int?): String =
+        if (bank == null) encode(banks.withIndex().associate { it.index to it.value })
+        else banks[bank].let { if (it.isEmpty()) "" else "$it\n" }
+
     fun encode(banks: Map<Int, String>): String = buildString {
         banks.entries.sortedBy { it.key }.forEach { (bank, source) ->
             appendLine("[P$bank]")

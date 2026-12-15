@@ -244,6 +244,105 @@ class SourceWorkspaceTest {
         } finally { session.close(); owner.cancel(); directory.toFile().deleteRecursively() }
     }
 
+    @Test fun atelierOpenAndSaveUseTheConfirmedBankScope() = runBlocking {
+        val directory = Files.createTempDirectory("pb-atelier-file-scope")
+        val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val session = ExecutionSession(owner)
+        try {
+            val console = PbConsole(session)
+            val workspace = SourceWorkspace(session, console = console)
+            console.importSource("10 END")
+            val original = console.programBanks()
+            val single = Files.writeString(directory.resolve("single.bas"), "20 PRINT 2")
+            val singleLoad = workspace.prepareProgramLoad(single, 2)
+            assertEquals(2, singleLoad.targetBank)
+            assertEquals(original, console.programBanks())
+            assertTrue(workspace.loadPreparedPrograms(singleLoad).accepted)
+            val updated = original.toMutableList().apply { this[2] = "20 PRINT 2" }
+            assertEquals(updated, console.programBanks())
+
+            for (model in PbCassetteModel.entries) {
+                for (bank in listOf(2, null)) {
+                    val source = assertNotNull(workspace.cassetteSource(bank))
+                    val segments = PbCassette.encode(source, "TEST", wav = true, allBanks = bank == null, model = model)
+                    val wave = PbWav.read(org.digihori.pb.session.PbWav.encodeSegments(segments))
+                    val program = assertNotNull(prepareOpenedCassetteWave(wave, model).analysis?.program)
+                    if (bank == null) {
+                        assertEquals("SAVE A", program.format)
+                        assertEquals(updated, (0..9).map { program.banks[it].orEmpty() })
+                    } else {
+                        assertEquals("SAVE", program.format)
+                        assertEquals(mapOf(0 to updated[bank]), program.banks)
+                    }
+                }
+            }
+
+            val singleSave = directory.resolve("P2.bas")
+            assertTrue(workspace.savePrograms(singleSave, bank = 2).accepted)
+            assertEquals("20 PRINT 2\n", Files.readString(singleSave))
+            val allSave = directory.resolve("all.bas")
+            assertTrue(workspace.savePrograms(allSave).accepted)
+            assertEquals(updated, ProgramBankFile.decode(Files.readString(allSave)).values.toList())
+
+            val emptySave = directory.resolve("empty.bas")
+            assertTrue(workspace.savePrograms(emptySave, bank = 9).accepted)
+            val emptyLoad = workspace.prepareProgramLoad(emptySave, 2)
+            assertEquals(2, emptyLoad.targetBank)
+            assertTrue(workspace.loadPreparedPrograms(emptyLoad).accepted)
+            assertEquals(original, console.programBanks())
+
+            val headed = Files.writeString(directory.resolve("headed.bas"), "[P3]\n30 END\n")
+            val allLoad = workspace.prepareProgramLoad(headed, 2)
+            assertNull(allLoad.targetBank)
+            assertEquals(original, console.programBanks())
+            assertTrue(workspace.loadPreparedPrograms(allLoad).accepted)
+            assertEquals(List(10) { if (it == 3) "30 END" else "" }, console.programBanks())
+            assertFalse(workspace.loadPreparedPrograms(allLoad).accepted)
+        } finally { session.close(); owner.cancel(); directory.toFile().deleteRecursively() }
+    }
+
+    @Test fun overwritingAnOpenFileUsesItsFormatAndTheSelectedBank() = runBlocking {
+        val directory = Files.createTempDirectory("pb-overwrite-open-file")
+        val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val session = ExecutionSession(owner)
+        try {
+            val console = PbConsole(session)
+            val workspace = SourceWorkspace(session, console = console)
+            val source = Files.writeString(directory.resolve("single.bas"), "10 END")
+            assertTrue(workspace.loadPreparedPrograms(workspace.prepareProgramLoad(source, 3)).accepted)
+            assertEquals(source.toRealPath(), workspace.state.value.programSavePath)
+            assertFalse(workspace.prepareProgramSave(3).needsConfirmation)
+
+            val emptyBank = workspace.prepareProgramSave(5)
+            assertTrue(emptyBank.needsConfirmation)
+            assertEquals("", emptyBank.text)
+            assertEquals("10 END", Files.readString(source))
+            val before = console.programBanks()
+            assertNotNull(console.replaceProgramBanks(mapOf(5 to "20 END"), before))
+            assertFalse(workspace.overwritePrograms(emptyBank).accepted)
+            val otherBank = workspace.prepareProgramSave(5)
+            assertTrue(otherBank.needsConfirmation)
+            assertTrue(workspace.overwritePrograms(otherBank).accepted)
+            assertEquals("20 END\n", Files.readString(source))
+
+            assertTrue(workspace.overwritePrograms(workspace.prepareProgramSave(8)).accepted)
+            assertEquals("", Files.readString(source))
+            Files.writeString(source, "90 END")
+            assertFalse(workspace.overwritePrograms(workspace.prepareProgramSave(3)).accepted)
+            assertEquals("90 END", Files.readString(source))
+
+            val headed = Files.writeString(directory.resolve("all.bas"), "[P3]\n30 END\n")
+            assertTrue(workspace.loadPreparedPrograms(workspace.prepareProgramLoad(headed, 5)).accepted)
+            val allBanks = workspace.prepareProgramSave(5)
+            assertNull(allBanks.bank)
+            assertFalse(allBanks.needsConfirmation)
+            assertTrue(workspace.overwritePrograms(allBanks).accepted)
+            val savedBanks = ProgramBankFile.decode(Files.readString(headed))
+            assertEquals((0..9).toSet(), savedBanks.keys)
+            assertEquals("30 END", savedBanks[3])
+        } finally { session.close(); owner.cancel(); directory.toFile().deleteRecursively() }
+    }
+
     @Test fun bankLoadClearsOmittedBanksAndRejectsMalformedFilesBeforeChangingMemory() = runBlocking {
         val directory = Files.createTempDirectory("pb-bank-load")
         val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)

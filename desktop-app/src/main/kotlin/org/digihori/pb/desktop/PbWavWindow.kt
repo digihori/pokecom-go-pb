@@ -15,9 +15,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.ApplicationScope
-import androidx.compose.ui.window.Window
-import androidx.compose.ui.window.rememberWindowState
 import java.awt.FileDialog
 import java.nio.file.Files
 import java.nio.file.Path
@@ -32,166 +29,170 @@ import org.digihori.pb.core.PbCassetteModel
 private enum class View { Content, Raw, Waveform, Diagnostics }
 
 @Composable
-internal fun ApplicationScope.PbWavWindow(
+internal fun PbWavAnalysis(
+    window: java.awt.Frame,
     path: Path,
     t: AtelierText,
     model: PbCassetteModel,
     canImport: Boolean,
-    importProgram: suspend (CassetteProgram) -> SourceActionResult,
-    close: () -> Unit,
+    importProgram: (CassetteProgram) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Window(title = t("WAV 解析", "WAV Analysis") + " · ${model.label} — " + path.fileName,
-        state = rememberWindowState(width = 920.dp, height = 655.dp), onCloseRequest = close) {
-        val scope = rememberCoroutineScope()
-        var error by remember { mutableStateOf<String?>(null) }
-        var audio by remember { mutableStateOf<WavAudio?>(null) }
-        var channel by remember { mutableIntStateOf(0) }
-        var analysis by remember { mutableStateOf<WavAnalysis?>(null) }
-        var view by remember { mutableStateOf(View.Content) }
-        var cursor by remember { mutableIntStateOf(0) }
-        var selectedRange by remember { mutableStateOf<IntRange?>(null) }
-        var rawPage by remember { mutableIntStateOf(0) }
-        var waveFocus by remember { mutableIntStateOf(0) }
-        var importing by remember { mutableStateOf(false) }
-        LaunchedEffect(path) {
-            try { audio = withContext(Dispatchers.IO) { PbWav.read(path) } }
+    val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
+    var audio by remember { mutableStateOf<WavAudio?>(null) }
+    var channel by remember { mutableIntStateOf(0) }
+    var analysis by remember { mutableStateOf<WavAnalysis?>(null) }
+    var view by remember { mutableStateOf(View.Content) }
+    var cursor by remember { mutableIntStateOf(0) }
+    var selectedRange by remember { mutableStateOf<IntRange?>(null) }
+    var rawPage by remember { mutableIntStateOf(0) }
+    var waveFocus by remember { mutableIntStateOf(0) }
+    LaunchedEffect(path) {
+        try { audio = withContext(Dispatchers.IO) { PbWav.read(path) } }
+        catch (failure: CancellationException) { throw failure }
+        catch (failure: Exception) { error = failure.message }
+    }
+    LaunchedEffect(audio, channel, model) {
+        val input = audio ?: return@LaunchedEffect
+        analysis = null
+        try { analysis = withContext(Dispatchers.Default) { PbWav.analyze(input, channel, model) } }
+        catch (failure: CancellationException) { throw failure }
+        catch (failure: Exception) { error = failure.message }
+    }
+    fun save(name: String, data: () -> ByteArray) {
+        val dialog = FileDialog(window, t("解析結果を保存", "Save Analysis Output"), FileDialog.SAVE)
+        dialog.file = name
+        val destination = try {
+            dialog.isVisible = true
+            dialog.file?.let { Path.of(dialog.directory, it) }
+        } finally { dialog.dispose() } ?: return
+        scope.launch {
+            try { withContext(Dispatchers.IO) { Files.write(destination, data()) } }
             catch (failure: CancellationException) { throw failure }
             catch (failure: Exception) { error = failure.message }
         }
-        LaunchedEffect(audio, channel, model) {
-            val input = audio ?: return@LaunchedEffect
-            analysis = null
-            try { analysis = withContext(Dispatchers.Default) { PbWav.analyze(input, channel, model) } }
-            catch (failure: CancellationException) { throw failure }
-            catch (failure: Exception) { error = failure.message }
+    }
+    Column(modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        val input = audio
+        val result = analysis
+        if (input == null || result == null) {
+            if (error == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            return@Column
         }
-        fun save(name: String, data: () -> ByteArray) {
-            val dialog = FileDialog(window, t("解析結果を保存", "Save Analysis Output"), FileDialog.SAVE)
-            dialog.file = name
-            val destination = try {
-                dialog.isVisible = true
-                dialog.file?.let { Path.of(dialog.directory, it) }
-            } finally { dialog.dispose() } ?: return
-            scope.launch {
-                try { withContext(Dispatchers.IO) { Files.write(destination, data()) } }
-                catch (failure: CancellationException) { throw failure }
-                catch (failure: Exception) { error = failure.message }
+        val program = result.program
+        val source = remember(program) { program?.let { if (it.format == "SAVE A") ProgramBankFile.encode(it.banks) else it.banks[0].orEmpty() } }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("${input.sampleRate} Hz · ${input.bitDepth} bit · ${input.channels.size} ch · ${input.channels[0].size} " +
+                t("サンプル", "samples") + " · ${result.frames.size} " + t("バイト", "bytes"))
+            if (input.channels.size > 1) {
+                TextButton(onClick = {
+                    channel = 1 - channel
+                    rawPage = 0
+                }) { Text("CH ${channel + 1}") }
             }
         }
-        MaterialTheme {
-            Surface(Modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    val input = audio
-                    val result = analysis
-                    if (input == null || result == null) {
-                        if (error == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-                        return@Column
-                    }
-                    val program = result.program
-                    val source = remember(program) { program?.let { ProgramBankFile.encode(it.banks) } }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("${input.sampleRate} Hz · ${input.bitDepth} bit · ${input.channels.size} ch · ${input.channels[0].size} " +
-                            t("サンプル", "samples") + " · ${result.frames.size} " + t("バイト", "bytes"))
-                        if (input.channels.size > 1) {
-                            TextButton(onClick = {
-                                channel = 1 - channel
-                                rawPage = 0
-                            }) { Text("CH ${channel + 1}") }
-                        }
-                    }
-                    val validated = program != null || result.variables != null
-                    Text(if (validated) t("検証済み", "Validated") else t("未検証", "Unvalidated"),
-                        color = if (validated) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-                    result.variables?.let { file ->
-                        Text(listOf("VF", file.name, t("変数 ${file.variables.slots.size} 枠", "${file.variables.slots.size} variable slots"))
-                            .filter(String::isNotEmpty).joinToString(" · "))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Button(enabled = canImport && program != null && !importing, onClick = {
-                            if (program != null) scope.launch {
-                                importing = true
-                                try {
-                                    val outcome = importProgram(program)
-                                    if (outcome.accepted) close() else error = outcome.message
-                                } finally { importing = false }
-                            }
-                        }) { Text(t("Atelier に読み込む", "Load into Atelier")) }
-                        TextButton(enabled = source != null, onClick = {
-                            if (source != null) save(path.fileName.toString().substringBeforeLast('.') + ".bas", { source.encodeToByteArray() })
-                        }) { Text(t("BASIC を保存", "Save BASIC")) }
-                        TextButton(enabled = result.frames.isNotEmpty(), onClick = { save("wav-raw.bin", result::raw) }) {
-                            Text(t("Raw を保存", "Save Raw"))
-                        }
-                        TextButton(onClick = { save("wav-analysis.txt") { report(path, result).encodeToByteArray() } }) {
-                            Text(t("レポートを保存", "Save Report"))
-                        }
-                    }
-                    SecondaryTabRow(selectedTabIndex = view.ordinal) {
-                        listOf(t("内容", "Content"), "Raw", t("波形", "Waveform"), t("診断", "Diagnostics")).forEachIndexed { index, title ->
-                            Tab(selected = view.ordinal == index, onClick = { view = View.entries[index] }, text = { Text(title) })
-                        }
-                    }
-                    when (view) {
-                        View.Content -> AtelierVerticalScroll(Modifier.fillMaxSize()) {
-                            if (program != null) {
-                                Text(listOf(program.format, program.name).filter(String::isNotBlank).joinToString(" · "))
-                                Text(result.segments.joinToString(" · ") { "${it.size} B @ ${it.first().start}" })
-                                SelectionContainer { Text(source.orEmpty(), fontFamily = FontFamily.Monospace) }
-                            } else if (result.variables == null) {
-                                Text(t("診断タブで復元できなかった箇所を確認できます。",
-                                    "See Diagnostics for details on the failed decode."))
-                            }
-                        }
-                        View.Raw -> {
-                            val from = (rawPage * 256).coerceAtMost(result.frames.size)
-                            val to = (from + 256).coerceAtMost(result.frames.size)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(enabled = rawPage > 0, onClick = { rawPage-- }) { Text(t("前へ", "Previous")) }
-                                TextButton(enabled = to < result.frames.size, onClick = { rawPage++ }) { Text(t("次へ", "Next")) }
-                                Text("$from–$to / ${result.frames.size}")
-                            }
-                            AtelierLazyColumn(Modifier.fillMaxSize()) {
-                                items((from until to).step(16).toList()) { index ->
-                                    val frames = result.frames.subList(index, (index + 16).coerceAtMost(to))
-                                    Row {
-                                        Text("%06X  ".format(index), fontFamily = FontFamily.Monospace)
-                                        for (frame in frames) {
-                                            Text("%02X".format(frame.value),
-                                                modifier = Modifier.clickable {
-                                                    cursor = frame.start
-                                                    selectedRange = frame.start until frame.end
-                                                    waveFocus++
-                                                    view = View.Waveform
-                                                }.padding(horizontal = 6.dp, vertical = 8.dp),
-                                                fontFamily = FontFamily.Monospace,
-                                                color = if (frame.valid) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        View.Waveform -> WavSignalView(result, cursor, selectedRange, waveFocus, t,
-                            onSelection = { point, range -> cursor = point; selectedRange = range },
-                            onRaw = { index -> rawPage = index / 256; view = View.Raw })
-                        View.Diagnostics -> AtelierLazyColumn(Modifier.fillMaxSize()) {
-                            if (result.issues.isEmpty()) item { Text(t("診断事項はありません。", "No diagnostic issues.")) }
-                            items(result.issues) { issue ->
-                                val sample = issue.sample
-                                if (sample == null) Text(issue.message)
-                                else TextButton(onClick = {
-                                    cursor = sample
-                                    selectedRange = null
-                                    waveFocus++
-                                    view = View.Waveform
-                                }) { Text("@ ${issue.sample} · ${issue.message}") }
+        val validated = program != null || result.variables != null
+        Text(if (validated) t("検証済み", "Validated") else t("未検証", "Unvalidated"),
+            color = if (validated) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+        result.variables?.let { file ->
+            Text(listOf("VF", file.name, t("変数 ${file.variables.slots.size} 枠", "${file.variables.slots.size} variable slots"))
+                .filter(String::isNotEmpty).joinToString(" · "))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Button(enabled = canImport && program != null, onClick = {
+                program?.let(importProgram)
+            }) { Text(t("Atelier に読み込む", "Load into Atelier")) }
+            TextButton(enabled = source != null, onClick = {
+                if (source != null) save(path.fileName.toString().substringBeforeLast('.') + ".bas", { source.encodeToByteArray() })
+            }) { Text(t("BASIC を保存", "Save BASIC")) }
+            TextButton(enabled = result.frames.isNotEmpty(), onClick = { save("wav-raw.bin", result::raw) }) {
+                Text(t("Raw を保存", "Save Raw"))
+            }
+            TextButton(onClick = { save("wav-analysis.txt") { report(path, result).encodeToByteArray() } }) {
+                Text(t("レポートを保存", "Save Report"))
+            }
+        }
+        SecondaryTabRow(selectedTabIndex = view.ordinal) {
+            listOf(t("内容", "Content"), "Raw", t("波形", "Waveform"), t("診断", "Diagnostics")).forEachIndexed { index, title ->
+                Tab(selected = view.ordinal == index, onClick = { view = View.entries[index] }, text = { Text(title) })
+            }
+        }
+        when (view) {
+            View.Content -> AtelierVerticalScroll(Modifier.fillMaxSize()) {
+                if (program != null) {
+                    Text(listOf(program.format, program.name).filter(String::isNotBlank).joinToString(" · "))
+                    Text(result.segments.joinToString(" · ") { "${it.size} B @ ${it.first().start}" })
+                    SelectionContainer { Text(source.orEmpty(), fontFamily = FontFamily.Monospace) }
+                } else if (result.variables == null) {
+                    Text(t("診断タブで復元できなかった箇所を確認できます。",
+                        "See Diagnostics for details on the failed decode."))
+                }
+            }
+            View.Raw -> {
+                val from = (rawPage * 256).coerceAtMost(result.frames.size)
+                val to = (from + 256).coerceAtMost(result.frames.size)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(enabled = rawPage > 0, onClick = { rawPage-- }) { Text(t("前へ", "Previous")) }
+                    TextButton(enabled = to < result.frames.size, onClick = { rawPage++ }) { Text(t("次へ", "Next")) }
+                    Text("$from–$to / ${result.frames.size}")
+                }
+                AtelierLazyColumn(Modifier.fillMaxSize()) {
+                    items((from until to).step(16).toList()) { index ->
+                        val frames = result.frames.subList(index, (index + 16).coerceAtMost(to))
+                        Row {
+                            Text("%06X  ".format(index), fontFamily = FontFamily.Monospace)
+                            for (frame in frames) {
+                                Text("%02X".format(frame.value),
+                                    modifier = Modifier.clickable {
+                                        cursor = frame.start
+                                        selectedRange = frame.start until frame.end
+                                        waveFocus++
+                                        view = View.Waveform
+                                    }.padding(horizontal = 6.dp, vertical = 8.dp),
+                                    fontFamily = FontFamily.Monospace,
+                                    color = if (frame.valid) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
                             }
                         }
                     }
                 }
             }
+            View.Waveform -> WavSignalView(result, cursor, selectedRange, waveFocus, t,
+                onSelection = { point, range -> cursor = point; selectedRange = range },
+                onRaw = { index -> rawPage = index / 256; view = View.Raw })
+            View.Diagnostics -> AtelierLazyColumn(Modifier.fillMaxSize()) {
+                if (result.issues.isEmpty()) item { Text(t("診断事項はありません。", "No diagnostic issues.")) }
+                items(result.issues) { issue ->
+                    val sample = issue.sample
+                    if (sample == null) Text(issue.message)
+                    else TextButton(onClick = {
+                        cursor = sample
+                        selectedRange = null
+                        waveFocus++
+                        view = View.Waveform
+                    }) { Text("@ ${issue.sample} · ${issue.message}") }
+                }
+            }
         }
     }
+}
+
+@Composable
+internal fun AtelierProgramLoadConfirmation(load: PreparedProgramLoad, t: AtelierText, dismiss: () -> Unit, confirm: () -> Unit) {
+    val bank = load.targetBank
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(t("読み込み範囲の確認", "Confirm Load Scope")) },
+        text = {
+            Text(if (bank == null) {
+                t("全バンクを置き換えます。ファイルにないバンクは空になります。",
+                    "All banks will be replaced. Banks omitted from the file will be cleared.")
+            } else t("P$bank だけを置き換えます。", "Only P$bank will be replaced."))
+        },
+        dismissButton = { TextButton(onClick = dismiss) { Text(t("キャンセル", "Cancel")) } },
+        confirmButton = { TextButton(onClick = confirm) { Text(t("読み込む", "Load")) } },
+    )
 }
 
 private fun report(path: Path, analysis: WavAnalysis): String = buildString {

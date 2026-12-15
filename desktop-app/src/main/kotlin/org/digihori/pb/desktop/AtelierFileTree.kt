@@ -61,7 +61,7 @@ internal fun ColumnScope.AtelierFileTree(
         if (canLoad) add(t("Atelier に読み込む", "Load into Atelier") to { onLoad(path) })
         add(t("編集", "Edit") to { onEdit(path) })
         add(t("QRコード表示", "Show QR Code") to { onQr(path) })
-        add(t("WAV に変換…", "Export WAV…") to { onWav(path) })
+        add(t("カセット音声入出力で開く…", "Open in Cassette Audio I/O…") to { onWav(path) })
         add(t("シリアル送信…", "Send via Serial…") to { onSerial(path) })
     }
 

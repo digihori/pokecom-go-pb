@@ -24,9 +24,16 @@ class PlayerDisplay(
     val blockCursor: Boolean,
     val running: Boolean,
     val sourceInfo: String,
+    val bank: Int,
     val memorySize: Int,
     val remainingSteps: Int,
     val memorySegments: List<PlayerRegion>,
+)
+
+class PlayerProgramOpen internal constructor(
+    val bank: Int,
+    internal val replacements: Map<Int, String>,
+    internal val expected: List<String>,
 )
 
 private fun PbPanelRegion.asPlayerRegion() = PlayerRegion(left, top, right - left, bottom - top)
@@ -214,14 +221,40 @@ class PlayerController(preferencesSuite: String?) {
         }
     }
 
-    fun exportPrograms(onReady: (String) -> Unit) {
+    fun exportPrograms(bank: Int, onReady: (String?) -> Unit) {
         scope.launch {
-            val banks = console.programBanks().withIndex().associate { it.index to it.value }
-            onReady(ProgramBankFile.encode(banks))
+            val banks = console.programBanks()
+            val selection = bank.takeIf { it >= 0 }
+            if (console.hasProgramDraft(selection?.let(::setOf) ?: banks.indices.toSet())) {
+                onReady(null)
+                return@launch
+            }
+            onReady(ProgramBankFile.encodeSelection(banks, selection))
         }
     }
 
-    fun load(text: String, name: String) {
+    fun prepareProgramOpen(text: String, bank: Int, onReady: (PlayerProgramOpen?) -> Unit) {
+        scope.launch {
+            val expected = console.programBanks()
+            val replacements = withContext(Dispatchers.Default) {
+                runCatching { ProgramBankFile.replacementsForOpen(text, bank) }.getOrNull()
+            }
+            onReady(replacements?.let { PlayerProgramOpen(if (it.size == 1) bank else -1, it, expected) })
+        }
+    }
+
+    fun openProgram(prepared: PlayerProgramOpen, name: String, onComplete: (Boolean) -> Unit) {
+        scope.launch {
+            val accepted = console.replaceProgramBanks(prepared.replacements, prepared.expected) != null
+            if (accepted) {
+                sourceInfo = name
+                publish()
+            }
+            onComplete(accepted)
+        }
+    }
+
+    fun load(text: String, name: String, onComplete: (Boolean) -> Unit) {
         scope.launch {
             try {
                 require(text.length <= BasicCompiler.MAX_SOURCE_CHARACTERS) { tr("ファイルが読込上限を超えています。", "The program file is too large.") }
@@ -229,11 +262,14 @@ class PlayerController(preferencesSuite: String?) {
                 val banks = withContext(Dispatchers.Default) { ProgramBankFile.decode(text) }
                 if (!console.loadProgramBanks(banks, previous)) {
                     errorObserver?.invoke(tr("実行を終えてから読み込んでください。", "End the running program before loading."))
+                    onComplete(false)
                     return@launch
                 }
                 sourceInfo = name
                 publish()
+                onComplete(true)
             } catch (failure: IllegalArgumentException) {
+                onComplete(false)
                 errorObserver?.invoke(failure.message.takeIf { japanese } ?: tr("読込に失敗しました。", "Could not read the program file."))
             }
         }
@@ -279,7 +315,7 @@ class PlayerController(preferencesSuite: String?) {
             panel.mode.name, snapshot.angleUnit.name, panel.shifted, panel.extended, panel.stopped || snapshot.programStopped,
             panel.trace, lcd.blockCursor,
             snapshot.status == SessionStatus.RUNNING,
-            sourceInfo, panel.memorySize.steps, panel.remainingSteps,
+            sourceInfo, panel.area, panel.memorySize.steps, panel.remainingSteps,
             remaining?.let(::pbMemorySegments).orEmpty().map { it.asPlayerRegion() }))
     }
 }

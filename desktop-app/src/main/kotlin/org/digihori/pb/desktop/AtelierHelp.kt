@@ -36,13 +36,13 @@ internal fun ApplicationScope.AtelierHelpWindow(title: String, t: AtelierText, c
                                     t("「ウィンドウ」メニューでコンパクトモードと開発モードを切り替えます。デバッグはコンパクトモードでは別ウィンドウに、開発モードでは下部に表示されます。開発モードでは区切り線をドラッグして各領域の大きさを調整できます。",
                                         "Switch between Compact Mode and Development Mode from the Window menu. The debugger opens in a separate window in Compact Mode and below the emulator in Development Mode. Drag the dividers in Development Mode to resize the panes."))
                                 HelpSection(t("BASIC ファイルと外部編集", "BASIC files and external editing"),
-                                    t("開発モードで「フォルダを開く…」を選びます。ツリーの .bas ファイルを右クリックすると、Atelier への読み込み、編集、QR コード表示、WAV 変換、シリアル送信が選べます。",
-                                        "In Development Mode, choose Open Folder. Right-click a .bas file to load it into Atelier, open it in an editor, show its QR code, export WAV, or send it over serial."),
+                                    t("開発モードで「フォルダを開く…」を選びます。ツリーの .bas ファイルを右クリックすると、Atelier への読み込み、編集、QR コード表示、カセット音声入出力で開く操作、シリアル送信が選べます。",
+                                        "In Development Mode, choose Open Folder. Right-click a .bas file to load it into Atelier, open it in an editor, show its QR code, open it in Cassette Audio I/O, or send it over serial."),
                                     t("外部エディタで保存した変更は停止中に反映されます。Atelier の編集を元ファイルに反映するには「ファイルに保存」を選びます。両方に変更がある場合は反映を保留します。",
                                         "Changes saved in an external editor are applied while the program is stopped. Choose Save to File to write edits from Atelier back to the source file. When both copies have changes, Atelier waits for you to resolve them."))
                                 HelpSection(t("WAV の保存と解析", "WAV export and analysis"),
-                                    t("「ファイル」メニューから開いているソースを WAV に保存できます。「WAV を開く（LOAD・解析）…」では BASIC、波形、Raw データ、診断を確認できます。検証済みの BASIC は Atelier に読み込むか、.bas ファイルに保存できます。",
-                                        "Use the File menu to save the open source as WAV. Open WAV (Load and Analyze) shows the BASIC source, waveform, raw bytes, and diagnostics. You can load validated BASIC into Atelier or save it as a .bas file."),
+                                    t("「ツール」→「カセット音声入出力」の「再生」で SAVE（対象バンクを選択）または SAVE A（全バンク）を選び、BASIC をエンコードして WAV に保存できます。「解析」では WAV の BASIC、波形、Raw データ、診断を確認できます。検証済みの BASIC は Atelier に読み込むか、.bas ファイルに保存できます。",
+                                        "In Tools → Cassette Audio I/O → Playback, select SAVE and a bank, or SAVE A for all banks, then encode BASIC and save it as WAV. The Analysis tab shows the BASIC source, waveform, raw bytes, and diagnostics. You can load validated BASIC into Atelier or save it as a .bas file."),
                                     t("WAV の書き出しは 22,050 Hz です。実機の音声を PC で録音する場合は、48,000 Hz・16 ビット・モノラル PCM を使用できます。",
                                         "WAV export uses 22,050 Hz. For recording audio from a pocket computer, use 48,000 Hz, 16-bit mono PCM."))
                                 HelpSection(t("シリアル転送", "Serial transfer"),

@@ -15,6 +15,12 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate, AV
     private let menu = UIButton(type: .system)
     private var display: PlayerDisplay?
     private var loading = false
+    private struct OpenProgram {
+        let url: URL
+        let bank: Int32
+        var text: String
+    }
+    private var openProgram: OpenProgram?
     private var exportDirectory: URL?
     private weak var cassettePicker: UIDocumentPickerViewController?
     private weak var wavePlaybackPicker: UIDocumentPickerViewController?
@@ -97,8 +103,9 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate, AV
         let actions = UIAlertController(title: playerText("ソースファイル", "Source Files"), message: nil,
                                         preferredStyle: .actionSheet)
         let ready = !loading && display?.running == false
-        add(to: actions, playerText("開く（.bas）", "Open (.bas)"), enabled: ready) { [weak self] in self?.openDocument() }
-        add(to: actions, playerText("保存（.bas）", "Save (.bas)"), enabled: !loading) { [weak self] in self?.saveDocument() }
+        add(to: actions, playerText("開く（.bas）…", "Open (.bas)…"), enabled: ready) { [weak self] in self?.openDocument() }
+        add(to: actions, playerText("上書き保存", "Save"), enabled: ready && openProgram != nil) { [weak self] in self?.overwriteProgram() }
+        add(to: actions, playerText("名前をつけて保存（.bas）", "Save As (.bas)"), enabled: ready) { [weak self] in self?.chooseSaveAs() }
         add(to: actions, playerText("QR読込", "Scan QR"), enabled: ready) { [weak self] in self?.openQrScanner() }
         add(to: actions, playerText("WAV再生", "Play WAV"), enabled: ready) { [weak self] in self?.pickWaveForPlayback() }
         presentMenu(actions)
@@ -457,26 +464,39 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate, AV
             message: playerText("現在の全バンクをQRの内容で置き換えますか？", "Replace all program banks with the QR contents?"), preferredStyle: .alert)
         confirmation.addAction(UIAlertAction(title: playerText("キャンセル", "Cancel"), style: .cancel))
         confirmation.addAction(UIAlertAction(title: playerText("読み込む", "Load"), style: .default) { [weak self] _ in
-            self?.player.load(text: source, name: playerText("QRから読み込み", "Loaded from QR"))
+            self?.player.load(text: source, name: playerText("QRから読み込み", "Loaded from QR")) { [weak self] accepted in
+                if accepted.boolValue { self?.openProgram = nil }
+            }
         })
         present(confirmation, animated: true)
     }
 
     private func openDocument() {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.data], asCopy: true)
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.data], asCopy: false)
         picker.delegate = self
         present(picker, animated: true)
     }
 
-    private func saveDocument() {
+    private func chooseSaveAs() {
+        guard let bank = display?.bank else { return }
+        let actions = UIAlertController(title: playerText("名前をつけて保存（.bas）", "Save As (.bas)"),
+                                        message: nil, preferredStyle: .actionSheet)
+        add(to: actions, playerText("全バンク…", "All Banks…")) { [weak self] in self?.saveDocument(bank: -1) }
+        add(to: actions, "P\(bank)…") { [weak self] in self?.saveDocument(bank: bank) }
+        presentMenu(actions)
+    }
+
+    private func saveDocument(bank: Int32) {
         guard !loading else { return }
-        player.exportPrograms { [weak self] text in
+        player.exportPrograms(bank: bank) { [weak self] text in
             guard let self else { return }
+            guard let text else { showUnconfirmedLine(); return }
             let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
             exportDirectory = directory
             do {
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
-                let file = directory.appendingPathComponent("programs.bas")
+                let name = bank < 0 ? "programs.bas" : "P\(bank).bas"
+                let file = directory.appendingPathComponent(name)
                 try text.write(to: file, atomically: true, encoding: .utf8)
                 let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
                 picker.delegate = self
@@ -486,6 +506,78 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate, AV
                 showError(playerText("ファイルを保存できませんでした。", "Could not save the program file."))
             }
         }
+    }
+
+    private func showUnconfirmedLine() {
+        showError(playerText("EXEで編集中の行を確定してから保存してください。", "Confirm the edited line with EXE before saving."))
+    }
+
+    private func overwriteProgram() {
+        guard !loading, let target = openProgram, let display else { return }
+        let bank = target.bank < 0 ? -1 : display.bank
+        player.exportPrograms(bank: bank) { [weak self] text in
+            guard let self else { return }
+            guard let text else { showUnconfirmedLine(); return }
+            if bank == target.bank && !text.isEmpty {
+                writeProgram(target, bank: bank, confirmed: text)
+                return
+            }
+            let name = target.url.lastPathComponent
+            var message = playerText("P\(bank) の内容で「\(name)」を上書きしますか？",
+                                     "Replace \(name) with the contents of P\(bank)?")
+            if text.isEmpty {
+                message += "\n" + playerText("上書きするとファイルは空になります。", "Saving will make the file empty.")
+            }
+            let alert = UIAlertController(title: playerText("上書き保存の確認", "Confirm Save"), message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: playerText("キャンセル", "Cancel"), style: .cancel))
+            alert.addAction(UIAlertAction(title: playerText("上書き保存", "Save"), style: .destructive) { [weak self] _ in
+                self?.writeProgram(target, bank: bank, confirmed: text)
+            })
+            present(alert, animated: true)
+        }
+    }
+
+    private func writeProgram(_ target: OpenProgram, bank: Int32, confirmed: String) {
+        guard !loading else { return }
+        loading = true
+        player.exportPrograms(bank: bank) { [weak self] text in
+            guard let self else { return }
+            guard let text else { loading = false; showUnconfirmedLine(); return }
+            guard text == confirmed, openProgram?.url == target.url, openProgram?.text == target.text else {
+                loading = false
+                showError(playerText("保存対象が変わりました。もう一度保存してください。", "The save contents changed. Try saving again."))
+                return
+            }
+            Task {
+                defer { self.loading = false }
+                do {
+                    try await Task.detached {
+                        try Self.writeSource(text, to: target.url, replacing: target.text)
+                    }.value
+                    self.openProgram?.text = text
+                } catch {
+                    self.showError(error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    nonisolated private static func writeSource(_ text: String, to url: URL, replacing original: String) throws {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+        let coordinator = NSFileCoordinator()
+        var coordinationError: NSError?
+        var writeError: Error?
+        coordinator.coordinate(writingItemAt: url, options: .forReplacing, error: &coordinationError) { destination in
+            do {
+                guard try readSourceContents(destination).utf8.elementsEqual(original.utf8) else {
+                    throw CocoaError(.fileWriteFileExists)
+                }
+                try text.write(to: destination, atomically: true, encoding: .utf8)
+            } catch { writeError = error }
+        }
+        if let error = coordinationError { throw error }
+        if let error = writeError { throw error }
     }
 
     private func pickCassette(name: String, data: String?) {
@@ -570,7 +662,9 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate, AV
             return
         }
         if exportDirectory != nil { clearExport() }
-        else if let url = urls.first { readProgram(url) }
+        else if let url = urls.first {
+            afterDismissal(controller) { [weak self] in self?.readProgram(url) }
+        }
     }
 
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
@@ -586,15 +680,41 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate, AV
     }
 
     private func readProgram(_ url: URL) {
-        guard !loading, display?.running == false else { return }
+        guard !loading, let display, !display.running else { return }
+        let bank = display.bank
         loading = true
         Task { [weak self] in
             guard let self else { return }
-            defer { loading = false }
             do {
                 let text = try await Task.detached { try Self.readSource(url) }.value
-                player.load(text: text, name: url.lastPathComponent)
+                player.prepareProgramOpen(text: text, bank: bank) { [weak self] prepared in
+                    guard let self else { return }
+                    loading = false
+                    guard let prepared else {
+                        showError(playerText("ファイルを読み込めませんでした。", "Could not read the program file."))
+                        return
+                    }
+                    let message = prepared.bank < 0
+                        ? playerText("全バンクを置き換えます。ファイルにないバンクは空になります。",
+                                     "Replace all banks? Banks missing from the file will be cleared.")
+                        : playerText("P\(bank) の内容を置き換えますか？", "Replace the contents of P\(bank)?")
+                    let alert = UIAlertController(title: playerText("読み込み範囲の確認", "Confirm Load Scope"),
+                                                  message: message, preferredStyle: .alert)
+                    alert.addAction(UIAlertAction(title: playerText("キャンセル", "Cancel"), style: .cancel))
+                    alert.addAction(UIAlertAction(title: playerText("開く", "Open"), style: .default) { [weak self] _ in
+                        guard let self else { return }
+                        loading = true
+                        player.openProgram(prepared: prepared, name: url.lastPathComponent) { [weak self] accepted in
+                            guard let self else { return }
+                            loading = false
+                            if accepted.boolValue { openProgram = OpenProgram(url: url, bank: prepared.bank, text: text) }
+                            else { showError(playerText("読み込めませんでした。", "Could not load the program.")) }
+                        }
+                    })
+                    present(alert, animated: true)
+                }
             } catch {
+                loading = false
                 showError(error.localizedDescription)
             }
         }
@@ -603,6 +723,18 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate, AV
     nonisolated private static func readSource(_ url: URL) throws -> String {
         let accessed = url.startAccessingSecurityScopedResource()
         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+        let coordinator = NSFileCoordinator()
+        var coordinationError: NSError?
+        var result: Result<String, Error>?
+        coordinator.coordinate(readingItemAt: url, options: [], error: &coordinationError) { source in
+            result = Result { try readSourceContents(source) }
+        }
+        if let error = coordinationError { throw error }
+        guard let result else { throw CocoaError(.fileReadUnknown) }
+        return try result.get()
+    }
+
+    nonisolated private static func readSourceContents(_ url: URL) throws -> String {
         let limit = 1_048_576
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }

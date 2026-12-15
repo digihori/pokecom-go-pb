@@ -49,6 +49,9 @@ class PlayerActivity : Activity() {
     private lateinit var skin: PlayerSkin
     private lateinit var input: EditText
     private var sourceInfo = ""
+    private data class OpenProgram(val uri: android.net.Uri, val name: String, val bank: Int?, val text: String)
+    private var openProgram: OpenProgram? = null
+    private var exportBank: Int? = null
     private var request: InputRequest? = null
     private var cassettePicker: CompletableDeferred<android.net.Uri?>? = null
     private var wavePlayer: MediaPlayer? = null
@@ -194,12 +197,11 @@ class PlayerActivity : Activity() {
         }
         PopupMenu(this, anchor).apply {
             val programs = menu.addSubMenu(tr("ソースファイル", "Source Files"))
-            programs.action(tr("開く（.bas）", "Open (.bas)"), ready) {
+            programs.action(tr("開く（.bas）…", "Open (.bas)…"), ready) {
                 pickProgramFile(Intent.ACTION_OPEN_DOCUMENT, OPEN_SOURCE)
             }
-            programs.action(tr("保存（.bas）", "Save (.bas)"), !loading) {
-                pickProgramFile(Intent.ACTION_CREATE_DOCUMENT, SAVE_SOURCE)
-            }
+            programs.action(tr("上書き保存", "Save"), ready && openProgram != null, ::overwriteProgram)
+            programs.action(tr("名前をつけて保存（.bas）", "Save As (.bas)"), ready, ::chooseSaveAs)
             programs.action(tr("QR読込", "Scan QR"), ready) {
                 val options = ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
                     .setPrompt(tr("AtelierのプログラムQRを読み取ってください。", "Scan the program QR code shown in Atelier."))
@@ -317,7 +319,9 @@ class PlayerActivity : Activity() {
         startActivityForResult(Intent(action).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = if (action == Intent.ACTION_CREATE_DOCUMENT) "text/plain" else "*/*"
-            if (action == Intent.ACTION_CREATE_DOCUMENT) putExtra(Intent.EXTRA_TITLE, "programs.bas")
+            if (action == Intent.ACTION_CREATE_DOCUMENT) {
+                putExtra(Intent.EXTRA_TITLE, exportBank?.let { "P$it.bas" } ?: "programs.bas")
+            } else addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         }, requestCode)
     }
 
@@ -585,10 +589,8 @@ class PlayerActivity : Activity() {
         if (resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         when (requestCode) {
-            OPEN_SOURCE -> load(tr("ファイルから読み込み", "Loaded from file")) {
-                checkNotNull(contentResolver.openInputStream(uri))
-            }
-            SAVE_SOURCE -> save(uri)
+            OPEN_SOURCE -> openProgram(uri)
+            SAVE_SOURCE -> saveProgram(uri, exportBank)
             OPEN_WAVE_PLAYBACK -> showWavePlayback(uri)
         }
     }
@@ -607,6 +609,7 @@ class PlayerActivity : Activity() {
             .setPositiveButton(tr("読み込む", "Load")) { _, _ ->
                 scope.launch {
                     if (console.loadProgramBanks(banks, console.programBanks())) {
+                        openProgram = null
                         sourceInfo = tr("QRから読み込み", "Loaded from QR")
                         render(session.state.value)
                     } else notifyPlayer(tr("プログラムを読み込めませんでした。", "Could not load the program."))
@@ -614,55 +617,117 @@ class PlayerActivity : Activity() {
             }.show()
     }
 
-    private fun load(name: String, openStream: () -> java.io.InputStream) {
+    private fun readProgramText(uri: android.net.Uri): String =
+        checkNotNull(contentResolver.openInputStream(uri)).bufferedReader(Charsets.UTF_8).use { reader ->
+            val buffer = CharArray(4096)
+            buildString {
+                while (true) {
+                    val count = reader.read(buffer)
+                    if (count < 0) break
+                    require(length + count <= BasicCompiler.MAX_SOURCE_CHARACTERS)
+                    append(buffer, 0, count)
+                }
+            }
+        }
+
+    private fun openProgram(uri: android.net.Uri) {
         if (loading || session.state.value.status == SessionStatus.RUNNING) return
         loading = true
+        val bank = console.state.value.area
         scope.launch {
             try {
                 val before = console.programBanks()
-                val banks = withContext(Dispatchers.IO) {
-                    val text = openStream().bufferedReader(Charsets.UTF_8).use { reader ->
-                        val buffer = CharArray(4096)
-                        buildString {
-                            while (true) {
-                                val count = reader.read(buffer)
-                                if (count < 0) break
-                                require(length + count <= BasicCompiler.MAX_SOURCE_CHARACTERS)
-                                append(buffer, 0, count)
-                            }
-                        }
-                    }
-                    ProgramBankFile.decode(text)
+                val (name, text) = withContext(Dispatchers.IO) {
+                    val name = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                        null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+                    (name ?: "program.bas") to readProgramText(uri)
                 }
-                if (console.loadProgramBanks(banks, before)) sourceInfo = name
-                else notifyPlayer(tr("ロードできませんでした。", "Could not load the program."))
+                val replacements = ProgramBankFile.replacementsForOpen(text, bank)
+                val target = OpenProgram(uri, name, bank.takeIf { replacements.size == 1 }, text)
+                val message = if (target.bank == null)
+                    tr("全バンクを置き換えます。ファイルにないバンクは空になります。", "Replace all banks? Banks missing from the file will be cleared.")
+                else tr("P$bank の内容を置き換えますか？", "Replace the contents of P$bank?")
+                AlertDialog.Builder(this@PlayerActivity).setTitle(tr("読み込み範囲の確認", "Confirm Load Scope"))
+                    .setMessage(message).setNegativeButton(tr("キャンセル", "Cancel"), null)
+                    .setPositiveButton(tr("開く", "Open")) { _, _ ->
+                        scope.launch {
+                            if (console.replaceProgramBanks(replacements, before) != null) {
+                                openProgram = target
+                                sourceInfo = name
+                                render(session.state.value)
+                            } else notifyPlayer(tr("読み込めませんでした。", "Could not load the program."))
+                        }
+                    }.show()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 notifyPlayer(tr("ファイルを読み込めませんでした。", "Could not read the program file."))
             } finally {
                 loading = false
-                render(session.state.value)
             }
         }
     }
 
-    private fun save(uri: android.net.Uri) {
+    private fun chooseSaveAs() {
+        val bank = console.state.value.area
+        AlertDialog.Builder(this)
+            .setTitle(tr("名前をつけて保存（.bas）", "Save As (.bas)"))
+            .setItems(arrayOf(tr("全バンク", "All Banks"), "P$bank")) { _, selected ->
+                exportBank = bank.takeIf { selected == 1 }
+                pickProgramFile(Intent.ACTION_CREATE_DOCUMENT, SAVE_SOURCE)
+            }
+            .setNegativeButton(tr("キャンセル", "Cancel"), null)
+            .show()
+    }
+
+    private fun overwriteProgram() {
+        val target = openProgram ?: return
+        val bank = console.state.value.area.takeIf { target.bank != null }
+        scope.launch {
+            val text = ProgramBankFile.encodeSelection(console.programBanks(), bank)
+            if (bank == target.bank && text.isNotEmpty()) {
+                saveProgram(target.uri, bank, target, text)
+                return@launch
+            }
+            val message = tr("P$bank の内容で「${target.name}」を上書きしますか？",
+                "Replace ${target.name} with the contents of P$bank?") +
+                if (text.isEmpty()) "\n" + tr("上書きするとファイルは空になります。", "Saving will make the file empty.") else ""
+            AlertDialog.Builder(this@PlayerActivity).setTitle(tr("上書き保存の確認", "Confirm Save"))
+                .setMessage(message).setNegativeButton(tr("キャンセル", "Cancel"), null)
+                .setPositiveButton(tr("上書き保存", "Save")) { _, _ -> saveProgram(target.uri, bank, target, text) }
+                .show()
+        }
+    }
+
+    private fun saveProgram(uri: android.net.Uri, bank: Int?, target: OpenProgram? = null, confirmedText: String? = null) {
         if (loading) return
         loading = true
         scope.launch {
             try {
-                val banks = console.programBanks().withIndex().associate { it.index to it.value }
-                val text = ProgramBankFile.encode(banks)
+                val banks = console.programBanks()
+                val selection = bank?.let(::setOf) ?: banks.indices.toSet()
+                if (console.hasProgramDraft(selection)) {
+                    notifyPlayer(tr("EXEで編集中の行を確定してから保存してください。", "Confirm the edited line with EXE before saving."))
+                    return@launch
+                }
+                val text = ProgramBankFile.encodeSelection(banks, bank)
+                if (target != null && (openProgram != target || confirmedText != text)) {
+                    notifyPlayer(tr("保存対象が変わりました。もう一度保存してください。", "The save contents changed. Try saving again."))
+                    return@launch
+                }
                 withContext(Dispatchers.IO) {
+                    if (target != null && readProgramText(uri) != target.text) {
+                        throw java.io.IOException(tr("ファイルが外部で変更されました。", "The file was changed externally."))
+                    }
                     checkNotNull(contentResolver.openOutputStream(uri, "wt")).bufferedWriter(Charsets.UTF_8)
                         .use { it.write(text) }
                 }
-                notifyPlayer(tr("全バンクを保存しました。", "Saved all program banks."))
+                if (target != null) openProgram = target.copy(text = text)
+                notifyPlayer(tr("プログラムを保存しました。", "Saved the program."))
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
-                notifyPlayer(tr("ファイルを保存できませんでした。", "Could not save the program file."))
+            } catch (failure: Exception) {
+                notifyPlayer(failure.message ?: tr("ファイルを保存できませんでした。", "Could not save the program file."))
             } finally {
                 loading = false
             }

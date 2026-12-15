@@ -24,6 +24,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.rememberWindowState
 import java.awt.FileDialog
 import java.io.File
+import java.nio.file.Path
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import java.io.ByteArrayInputStream
@@ -61,14 +62,19 @@ private const val inputPreference = "cassette.input.device"
 private const val outputPreference = "cassette.output.device"
 
 private enum class AudioTab {
-    Record, Playback, Test;
+    Record, Playback, Analysis, Test;
 
     fun label(t: AtelierText): String = when (this) {
         Record -> t("録音", "Record")
         Playback -> t("再生", "Playback")
+        Analysis -> t("解析", "Analysis")
         Test -> t("接続テスト", "Connection Test")
     }
 }
+
+internal class CassettePlaybackFile(val path: Path)
+
+private data class PlaybackBasicFile(val file: File, val banks: Map<Int, String>)
 
 private class AudioTabResult {
     var status by mutableStateOf("")
@@ -91,8 +97,11 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
     t: AtelierText,
     model: PbCassetteModel,
     canImport: Boolean,
-    atelierSource: suspend () -> String?,
-    importProgram: suspend (CassetteProgram) -> SourceActionResult,
+    selectedBank: Int,
+    playbackFile: CassettePlaybackFile?,
+    atelierSource: suspend (Int?) -> String?,
+    prepareImport: suspend (Path?, CassetteProgram, Int) -> PreparedProgramLoad,
+    importProgram: suspend (PreparedProgramLoad) -> SourceActionResult,
     request: DesktopCassetteRequest?,
     close: () -> Unit,
 ) {
@@ -130,6 +139,16 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
         var playing by remember { mutableStateOf(false) }
         var playbackProgress by remember { mutableFloatStateOf(0f) }
         var testProgress by remember { mutableFloatStateOf(0f) }
+        var basicFile by remember { mutableStateOf<PlaybackBasicFile?>(null) }
+        var handledFile by remember { mutableStateOf<CassettePlaybackFile?>(null) }
+        var analysisPath by remember { mutableStateOf<Path?>(null) }
+        var analysisRevision by remember { mutableIntStateOf(0) }
+        var pendingImport by remember { mutableStateOf<PreparedProgramLoad?>(null) }
+        var allBanks by remember { mutableStateOf(true) }
+        var bankOverride by remember { mutableStateOf<Int?>(null) }
+        var bankMenu by remember { mutableStateOf(false) }
+        val availableBanks = basicFile?.banks?.keys?.sorted() ?: (0..9).toList()
+        val activeBank = bankOverride ?: selectedBank.takeIf { it in availableBanks } ?: availableBanks.first()
         val bodyScroll = rememberScrollState()
 
         LaunchedEffect(refresh) {
@@ -173,11 +192,11 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
 
         LaunchedEffect(tab) { bodyScroll.scrollTo(0) }
 
-        fun runAudio(transfer: DesktopCassetteRequest? = null, operation: suspend () -> Unit) {
+        fun runAudio(transfer: DesktopCassetteRequest? = null, destination: AudioTabResult = result, operation: suspend () -> Unit) {
             busy = true
             stop.set(false)
-            status = ""
-            error = null
+            destination.status = ""
+            destination.error = null
             activeRequest = transfer
             task = scope.launch {
                 try {
@@ -185,7 +204,7 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
-                    error = generateSequence(failure as Throwable) { it.cause }
+                    destination.error = generateSequence(failure as Throwable) { it.cause }
                         .joinToString("\n") { cause ->
                             listOfNotNull(cause.javaClass.simpleName, cause.message).joinToString(": ")
                         }
@@ -207,21 +226,56 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
             } finally { dialog.dispose() }
         }
 
-        fun encode(file: File? = null, transfer: DesktopCassetteRequest? = null) {
+        fun resetPlayback() {
             prepared = null
             playbackProgress = 0f
+        }
+
+        fun openBasicFile(file: File) {
+            resetPlayback()
+            runAudio(destination = tabResults.getValue(AudioTab.Playback)) {
+                val (banks, headed) = withContext(Dispatchers.IO) {
+                    val source = SourceFiles().read(file.toPath()).text
+                    ProgramBankFile.decode(source) to ProgramBankFile.hasBankHeadings(source)
+                }
+                basicFile = PlaybackBasicFile(file, banks)
+                allBanks = headed
+                bankOverride = null
+            }
+        }
+
+        LaunchedEffect(playbackFile, request, busy) {
+            val file = playbackFile ?: return@LaunchedEffect
+            if (file === handledFile || request != null || busy) return@LaunchedEffect
+            handledFile = file
+            tab = AudioTab.Playback
+            window.toFront()
+            window.requestFocus()
+            openBasicFile(file.path.toFile())
+        }
+
+        fun requestImport(path: Path?, program: CassetteProgram) {
+            val bank = selectedBank
+            runAudio { pendingImport = prepareImport(path, program, bank) }
+        }
+
+        fun encode(transfer: DesktopCassetteRequest? = null) {
+            resetPlayback()
+            val file = basicFile
+            val bank = activeBank.takeUnless { allBanks }
             runAudio(transfer) {
                 val source = when {
                     transfer != null -> null
-                    file == null -> atelierSource()
-                    else -> withContext(Dispatchers.IO) { SourceFiles().read(file.toPath()).text }
+                    file == null -> atelierSource(bank)
+                    bank == null -> ProgramBankFile.encode(file.banks)
+                    else -> file.banks[bank].orEmpty()
                 }
                 prepared = withContext(Dispatchers.Default) {
-                    val label = transfer?.transfer?.command ?: file?.name ?: t("AtelierのBASIC", "Atelier BASIC")
+                    val label = transfer?.transfer?.command ?: file?.file?.name ?: t("AtelierのBASIC", "Atelier BASIC")
                     val segments = if (transfer != null) checkNotNull(transfer.transfer.outgoing) else {
                         require(!source.isNullOrBlank()) { t("送信するプログラムがありません。", "There is no program to send.") }
-                        PbCassette.encode(source, file?.name ?: "ATELIER", wav = true,
-                            allBanks = file == null || ProgramBankFile.hasBankHeadings(source), model = model)
+                        PbCassette.encode(source, file?.file?.name ?: "ATELIER", wav = true,
+                            allBanks = bank == null, model = model)
                     }
                     prepareCassettePlayback(label, segments, model, transfer)
                 }
@@ -234,7 +288,7 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
             runAudio {
                 val audio = withContext(Dispatchers.IO) { PbWav.read(file.toPath()) }
                 prepared = withContext(Dispatchers.Default) {
-                    val opened = prepareOpenedCassetteWave(audio)
+                    val opened = prepareOpenedCassetteWave(audio, model)
                     PreparedPlayback(file.name, opened.audio, analysis = opened.analysis,
                         automaticLevel = opened.levelRaised)
                 }
@@ -315,7 +369,24 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
                             }
                         }
                     }
-                    AtelierVerticalScroll(Modifier.weight(1f).fillMaxWidth(), state = bodyScroll,
+                    if (tab == AudioTab.Analysis) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedButton(enabled = !busy, onClick = {
+                                pickAudioFile(t("解析するWAVを開く", "Open WAV for Analysis"), ".wav")?.let {
+                                    analysisPath = it.toPath()
+                                    analysisRevision++
+                                }
+                            }) { Text(t("WAVを開く…", "Open WAV…")) }
+                            analysisPath?.let { Text(it.fileName.toString()) }
+                        }
+                        AudioResultReport(t, status, error, emptyList())
+                        analysisPath?.let { path ->
+                            key(path, analysisRevision) {
+                                PbWavAnalysis(window, path, t, model, canImport && !busy,
+                                    { requestImport(path, it) }, Modifier.weight(1f).fillMaxWidth())
+                            }
+                        }
+                    } else AtelierVerticalScroll(Modifier.weight(1f).fillMaxWidth(), state = bodyScroll,
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (tab != AudioTab.Record) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -451,7 +522,7 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
                                         } else if (request == null) {
                                             receive.analysis?.program?.let { program ->
                                                 Button(enabled = canImport && !busy, onClick = {
-                                                    runAudio { status = importProgram(program).message.orEmpty() }
+                                                    requestImport(null, program)
                                                 }) { Text(t("Atelierに読み込む", "Load into Atelier")) }
                                             }
                                         }
@@ -466,14 +537,50 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
                             if (request == null) {
                                 AtelierHorizontalScroll(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(enabled = !busy, onClick = { encode() }) {
-                                        Text(t("AtelierのBASICをエンコード", "Encode Atelier BASIC"))
+                                        Text(if (basicFile == null) t("AtelierのBASICをエンコード", "Encode Atelier BASIC")
+                                            else t("ファイルをエンコード", "Encode File"))
                                     }
                                     OutlinedButton(enabled = !busy, onClick = {
-                                        pickAudioFile(t("BASICソースを開く", "Open BASIC Source"), ".bas")?.let { encode(file = it) }
+                                        pickAudioFile(t("BASICソースを開く", "Open BASIC Source"), ".bas")?.let(::openBasicFile)
                                     }) { Text(t("BASICソースを開く…", "Open BASIC Source…")) }
                                     OutlinedButton(enabled = !busy, onClick = {
                                         pickAudioFile(t("WAVを開く", "Open WAV"), ".wav")?.let(::openPlaybackWave)
                                     }) { Text(t("WAVを開く…", "Open WAV…")) }
+                                }
+                                basicFile?.let { file ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(file.file.name)
+                                        TextButton(enabled = !busy, onClick = {
+                                            basicFile = null
+                                            bankOverride = null
+                                            resetPlayback()
+                                        }) { Text(t("AtelierのBASICを使う", "Use Atelier BASIC")) }
+                                    }
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf(false to "SAVE", true to "SAVE A").forEach { (all, label) ->
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            RadioButton(selected = allBanks == all, enabled = !busy, onClick = {
+                                                allBanks = all
+                                                resetPlayback()
+                                            })
+                                            Text(label)
+                                        }
+                                    }
+                                    if (!allBanks) Box {
+                                        OutlinedButton(enabled = !busy, onClick = { bankMenu = true }) {
+                                            Text("P$activeBank")
+                                        }
+                                        DropdownMenu(expanded = bankMenu, onDismissRequest = { bankMenu = false }) {
+                                            availableBanks.forEach { bank ->
+                                                DropdownMenuItem(text = { Text("P$bank") }, onClick = {
+                                                    bankOverride = bank
+                                                    bankMenu = false
+                                                    resetPlayback()
+                                                })
+                                            }
+                                        }
+                                    }
                                 }
                             } else if (request.transfer.outgoing != null) {
                                 Button(enabled = !busy, onClick = { encode(transfer = request) }) {
@@ -516,6 +623,12 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
                             AudioResultReport(t, status, error, prepared?.analysis?.issues.orEmpty())
                         }
                     }
+                }
+                pendingImport?.let { load ->
+                    AtelierProgramLoadConfirmation(load, t, dismiss = { pendingImport = null }, confirm = {
+                        pendingImport = null
+                        runAudio { status = importProgram(load).message.orEmpty() }
+                    })
                 }
             }
         }
