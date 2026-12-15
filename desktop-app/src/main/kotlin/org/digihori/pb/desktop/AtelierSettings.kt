@@ -11,7 +11,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.digihori.pb.core.BasicMode
-import org.digihori.pb.core.PbCassetteModel
 import org.digihori.pb.core.PbMemorySize
 import org.digihori.pb.session.ExecutionSession
 import org.digihori.pb.session.PbExecutionTiming
@@ -67,11 +66,6 @@ internal class AtelierSettings(
 
     fun saveMemorySize(size: PbMemorySize): Boolean =
         write(path.resolveSibling("memory.properties")) { Files.writeString(it, size.name + "\n") }
-
-    fun loadCassetteModel(): PbCassetteModel = readChoice("cassette-model", PbCassetteModel.PB100)
-
-    fun saveCassetteModel(model: PbCassetteModel): Boolean =
-        write(path.resolveSibling("cassette-model")) { Files.writeString(it, model.name + "\n") }
 
     fun loadCassetteMode(): DesktopCassetteMode = readChoice("cassette-mode", DesktopCassetteMode.Wav)
 

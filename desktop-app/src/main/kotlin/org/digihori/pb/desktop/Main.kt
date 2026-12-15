@@ -117,7 +117,6 @@ private fun showAtelierWindows(
         if (args.isEmpty()) appearanceSaveError = !settings.saveDebugVisible(visible)
     }
     var cassetteMode by remember { mutableStateOf(settings.loadCassetteMode()) }
-    var cassetteModel by remember { mutableStateOf(settings.loadCassetteModel()) }
     var audioRequest by remember { mutableStateOf<DesktopCassetteRequest?>(null) }
     var serialRequest by remember { mutableStateOf<DesktopCassetteRequest?>(null) }
     var cassetteAudioOpen by remember { mutableStateOf(false) }
@@ -128,6 +127,7 @@ private fun showAtelierWindows(
     var main by remember { mutableStateOf<ComposeWindow?>(null) }
     var inspector by remember { mutableStateOf<ComposeWindow?>(null) }
     val panel by console.state.collectAsState()
+    val cassetteModel = panel.basicMode.cassetteModel
     LaunchedEffect(panel.clearAllCount) { workspace.reconcileProgramClear() }
     val snapshot by session.state.collectAsState()
     val files by workspace.state.collectAsState()
@@ -367,7 +367,6 @@ private fun showAtelierWindows(
 
         SideEffect {
             val directMode = cassetteMode
-            console.cassetteModel = cassetteModel
             console.cassetteDirect = if (directMode == DesktopCassetteMode.Wav) null else { transfer ->
                 val pending = DesktopCassetteRequest(transfer)
                 if (directMode == DesktopCassetteMode.Serial) {
@@ -532,15 +531,6 @@ private fun showAtelierWindows(
                 Item(t("カセット音声入出力…", "Cassette Audio I/O…"), onClick = { cassetteAudioOpen = true })
                 Item(t("シリアル入出力…", "Serial I/O…"), onClick = { serialOpen = true })
                 Separator()
-                Menu(t("カセット変換の機種", "Cassette Model")) {
-                    val canChange = !running && !cassetteAudioOpen && !serialOpen
-                    for (model in PbCassetteModel.entries) {
-                        RadioButtonItem(model.label, selected = cassetteModel == model, enabled = canChange, onClick = {
-                            cassetteModel = model
-                            appearanceSaveError = !settings.saveCassetteModel(model)
-                        })
-                    }
-                }
                 Menu(t("BASICの転送先", "BASIC Transfer")) {
                     for (option in DesktopCassetteMode.entries) {
                         RadioButtonItem(option.label(t), selected = cassetteMode == option,

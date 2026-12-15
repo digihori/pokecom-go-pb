@@ -27,7 +27,6 @@ class CassetteTransferTest {
         val tones = mutableListOf<PbBeep>()
         val session = ExecutionSession(backgroundScope, SessionClock { testScheduler.currentTime }, onBeep = { tones += it })
         val console = PbConsole(session).apply {
-            cassetteModel = model
             cassetteFile = { _, outgoing ->
                 assertNull(outgoing)
                 wave
@@ -80,7 +79,7 @@ class CassetteTransferTest {
         assertEquals(clearV1, programSegments("10 NEW", pb110))
         assertEquals(listOf(0x02, 0x10, 0x00, 0xB4, 0xFF, 0xF0), programSegments("10 CLEAR", pb110).last())
         assertFailsWith<IllegalArgumentException> { PbCassette.decode(programSegments("10 CLEAR", pb110), pb100) }
-        assertFailsWith<IllegalArgumentException> { programSegments("10 NEW", pb100) }
+        assertEquals(clearV1, programSegments("10 NEW", pb100))
     }
 
     @Test fun pb110KeepsMidVariantsAndEncodesKeyDollarAsTwoBytes() {
@@ -96,7 +95,7 @@ class CassetteTransferTest {
         ), segments.last())
         assertEquals(source, PbCassette.decode(segments, model).banks[0])
         assertEquals(segments, programSegments(source.replace("MID\$(", "MID\$ ("), model))
-        assertFailsWith<IllegalArgumentException> { programSegments(source, PbCassetteModel.PB100) }
+        assertEquals(segments, programSegments(source, PbCassetteModel.PB100))
 
         val mid = "10 A\$=MID(1,2):B\$=KEY"
         val pb100 = PbCassetteModel.PB100
@@ -114,7 +113,7 @@ class CassetteTransferTest {
 
         assertFailsWith<IllegalArgumentException> { programSegments("10 PRINT 1:REM comment", model) }
         assertFailsWith<IllegalArgumentException> { programSegments("10 IF 1 THEN REM comment", model) }
-        assertFailsWith<IllegalArgumentException> { programSegments(source, PbCassetteModel.PB100) }
+        assertEquals(segments, programSegments(source, PbCassetteModel.PB100))
         val misplaced = listOf(0x02, 0x10, 0x00, 0xAA, 0xFE, 0xAF, 0xFF, 0xF0)
         assertFailsWith<IllegalArgumentException> { PbCassette.decode(listOf(segments.first(), misplaced), model) }
     }
@@ -132,12 +131,11 @@ class CassetteTransferTest {
         assertEquals("10 VER", PbCassette.decode(programSegments("10 VERIFY", model)).banks[0])
     }
 
-    @Test fun consoleSaveAndLoadUseTheCassetteModel() = runTest {
+    @Test fun consoleSaveAndLoadUseTheBasicModeCassetteFormat() = runTest {
         val session = ExecutionSession(backgroundScope)
         val source = "10 CLEAR\n20 REM  A:\"  "
         val model = PbCassetteModel.PB110
         val writer = PbConsole(session).apply {
-            cassetteModel = model
             restoreAreas(listOf(source))
         }
         var wave: ByteArray? = null
@@ -151,12 +149,33 @@ class CassetteTransferTest {
         assertFailsWith<IllegalArgumentException> { PbWav.decodeProgram(saved, model = PbCassetteModel.PB100) }
 
         val reader = PbConsole(session).apply {
-            cassetteModel = model
             cassetteFile = { _, bytes -> if (bytes == null) saved else null }
         }
         reader.replaceDraft("LOAD \"PB110\"")
         reader.press("EXE")
         assertEquals(source, reader.programBanks()[0])
+        session.close()
+    }
+
+    @Test fun strictV1CanWriteV2TokensWhileKeepingItsSharedCodes() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val console = PbConsole(session, initialBasicMode = BasicMode.V1)
+        console.restoreAreas(listOf("10 CLEAR\n20 LET A$=STR$(1):A=RND(3)"))
+        var wave: ByteArray? = null
+        console.cassetteFile = { _, bytes ->
+            wave = bytes
+            byteArrayOf()
+        }
+        console.replaceDraft("""SAVE "MIXED"""")
+        console.press("EXE")
+        val saved = assertNotNull(wave)
+        val expected = PbCassette.encode(console.programBanks()[0], "MIXED.wav", wav = true, allBanks = false,
+            model = PbCassetteModel.PB100)
+        assertContentEquals(PbWav.encodeSegments(expected), saved)
+        val body = expected.last().map { it.toInt() and 0xff }
+        assertEquals(listOf(0x8e, 0x1d), body.windowed(2).first { it[0] == 0x8e })
+        assertTrue(0xc6 in body)
+        assertTrue(0x9a in body)
         session.close()
     }
 

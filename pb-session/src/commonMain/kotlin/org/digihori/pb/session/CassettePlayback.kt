@@ -49,9 +49,13 @@ fun prepareOpenedCassetteWave(
 }
 
 /** Return replacement bytes for a recognized cassette when its playback format or level needs adjustment. */
-fun cassettePlaybackPcm16(bytes: ByteArray, sampleRate: Int? = null): ByteArray? {
+fun cassettePlaybackPcm16(
+    bytes: ByteArray,
+    sampleRate: Int? = null,
+    model: PbCassetteModel = PbCassetteModel.PB100,
+): ByteArray? {
     val audio = PbWav.read(bytes)
-    val prepared = prepareOpenedCassetteWave(audio)
+    val prepared = prepareOpenedCassetteWave(audio, model)
     if (prepared.analysis == null) return null
     val formatChange = sampleRate != null && (audio.sampleRate != sampleRate || audio.bitDepth != 16)
     if (!formatChange && !prepared.levelRaised && audio.channels.size == 1) return null

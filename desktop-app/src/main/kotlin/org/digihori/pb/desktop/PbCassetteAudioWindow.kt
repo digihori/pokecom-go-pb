@@ -143,6 +143,7 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
         var playbackProgress by remember { mutableFloatStateOf(0f) }
         var testProgress by remember { mutableFloatStateOf(0f) }
         val selectedBank = panel.area
+        var previewModel by remember { mutableStateOf(model) }
         val atelierPreviews = remember(model) { mutableMapOf<Int?, EncodedPlayback>() }
         val filePreviews = remember(model) { mutableMapOf<Int?, EncodedPlayback>() }
         var basicFile by remember { mutableStateOf<PlaybackBasicFile?>(null) }
@@ -284,6 +285,19 @@ internal fun ApplicationScope.PbCassetteAudioWindow(
             resetPlayback()
             val file = basicFile
             runAudio { encodeBasic(file, bank, mayEncode = file != null) }
+        }
+
+        LaunchedEffect(model, busy, request) {
+            if (model == previewModel || busy || request != null) return@LaunchedEffect
+            previewModel = model
+            testPlayback = null
+            resetPlayback()
+            basicFile?.let { file ->
+                val bank = activeBank.takeUnless { allBanks }
+                runAudio(destination = tabResults.getValue(AudioTab.Playback)) {
+                    encodeBasic(file, bank, mayEncode = true)
+                }
+            }
         }
 
         LaunchedEffect(panel, request, busy, prepared) {

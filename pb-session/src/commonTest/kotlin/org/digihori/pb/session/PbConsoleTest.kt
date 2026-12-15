@@ -215,6 +215,62 @@ class PbConsoleTest {
         session.close()
     }
 
+    @Test fun v2ListFormatsKeywordBoundariesAndPreservesDataAndRem() = runTest {
+        val session = ExecutionSession(backgroundScope)
+        val inputs = listOf(
+            """10 REM  V2: "TEST" """,
+            "20 READA,$,B",
+            "30 LETC$=MID$(2,2):LETD$=STR$(A)",
+            "40 ONXGOSUB200,900",
+            "50 IFX=1THENGOSUB100",
+            "60 RESTORE:READF",
+            "70 LETK$=KEY$",
+            "80 RETURN:END",
+            """90 DATA1,"ABCD",7""",
+            """100 DATA  1, "A B", 7:READC""",
+            "110 FORI=1SINTO2",
+        )
+        val expected = listOf(
+            inputs[0],
+            "20 READ A,$,B",
+            "30 LET C$= MID$(2,2): LET D$= STR$(A)",
+            "40 ON X GOSUB 200,900",
+            "50 IF X=1 THEN GOSUB 100",
+            "60 RESTORE : READ F",
+            "70 LET K$= KEY$",
+            "80 RETURN : END",
+            inputs[8],
+            """100 DATA  1, "A B", 7: READ C""",
+            "110 FOR I=1SIN  TO 2",
+        )
+        val console = PbConsole(session, initialBasicMode = BasicMode.V2)
+        console.restoreAreas(listOf(inputs.joinToString("\n")))
+        console.replaceDraft("LIST 80")
+        console.press("EXE")
+        assertEquals("80 RETURN :", console.state.value.lcd.readable())
+        console.press("MODE")
+        console.press("1")
+        console.replaceDraft("LIST")
+        console.press("EXE")
+        expected.forEach { line ->
+            assertEquals(line, console.state.value.draft)
+            console.press("EXE")
+        }
+        assertEquals(inputs.joinToString("\n"), console.programBanks()[0])
+        console.replaceDraft("""120 DATA 2, "X Y"""")
+        console.press("EXE")
+        assertEquals("""120 DATA 2, "X Y"""", console.programBanks()[0].lineSequence().last())
+
+        val v1 = PbConsole(session, initialBasicMode = BasicMode.V1)
+        v1.restoreAreas(listOf("10 X=1:GOSUB100"))
+        v1.press("MODE")
+        v1.press("1")
+        v1.replaceDraft("LIST")
+        v1.press("EXE")
+        assertEquals("10 X=1:GOSUB 100", v1.state.value.draft)
+        session.close()
+    }
+
     @Test fun wrtSourceFollowsBankLineAndCursor() = runTest {
         val session = ExecutionSession(backgroundScope)
         val console = PbConsole(session)

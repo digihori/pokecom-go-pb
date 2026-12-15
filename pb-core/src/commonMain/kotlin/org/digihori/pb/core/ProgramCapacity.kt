@@ -7,13 +7,7 @@ enum class PbMemorySize(val steps: Int) {
 
 /** BASIC token format of the source or destination hardware. */
 enum class PbCassetteModel(val label: String) {
-    PB100("PB-100"), PB110("PB-110");
-
-    companion object {
-        const val PREFERENCE_KEY = "cassetteModel"
-
-        fun fromPreference(value: String?): PbCassetteModel = entries.firstOrNull { it.name == value } ?: PB100
-    }
+    PB100("PB-100"), PB110("PB-110")
 }
 
 /** Single-page estimate for compiled source under the published program encoding model. */
@@ -51,8 +45,8 @@ object ProgramCapacity {
     private val pb110Tokens = TokenTable((tokens - setOf("RND", "VAR", "CLEAR")) + pb110Additions + mapOf(
         "RND(" to 0x8E, "CLEAR" to 0xB4, "VERIFY" to 0xC3, "NEW" to 0xC6,
     ))
-    private val pb110Only = (pb110Additions.keys.map { it.removeSuffix("(") } + listOf("KEY\$", "NEW", "VERIFY"))
-        .sortedByDescending { it.length }
+    // Keep PB-100 codes for shared words and emit the PB-110 code for an added word.
+    private val pb100WritingTokens = TokenTable((pb110Tokens.codes - "RND(") + pb100Tokens.codes)
     private const val DATA_CODE = 0xAE
     private const val REM_CODE = 0xAF
 
@@ -96,20 +90,32 @@ object ProgramCapacity {
     fun formatSourceBody(compact: String): String =
         if (ProgramRemark.startsLine(compact)) compact else formatStatements(compact)
 
-    private fun formatStatements(compact: String): String = buildString {
+    /** PB-110 LIST spacing for compact statements, including the original DATA fields. */
+    fun formatV2ListBody(compact: String): String =
+        if (ProgramRemark.startsLine(compact)) compact else formatStatements(compact, v2List = true)
+
+    private fun formatStatements(compact: String, v2List: Boolean = false): String = buildString {
         var offset = 0
         var previousKeyword: String? = null
         while (offset < compact.length) {
             val char = compact[offset]
             val escapeLength = PbTextCodec.escapeAt(compact, offset)?.length
             val keyword = if (escapeLength == null) sourceKeywords.firstOrNull { compact.startsWith(it, offset) } else null
-            val separate = keyword in infixKeywords || previousKeyword?.let { previous ->
+            val afterKeyword = previousKeyword?.let { previous ->
                 previous !in argumentlessKeywords && (
                     char.isLetterOrDigit() || char in "\"#$.+-" || escapeLength != null ||
                         (char == '(' && previous in parenthesizedArguments)
                     )
             } == true
-            if (isNotEmpty() && separate) append(' ')
+            if (isNotEmpty()) {
+                val code = keyword?.let { pb110Tokens.codes[it] ?: pb110Tokens.codes["$it("] }
+                val v2Prefix = v2List && keyword != null && (code == null || code >= 0x90)
+                val beforeKeyword = keyword in infixKeywords || v2Prefix
+                val after = afterKeyword || (v2List && previousKeyword != null && char == ':')
+                if (beforeKeyword || after) append(' ')
+                // On PB-110, infix TO/STEP can follow a token that already adds a trailing space.
+                if (v2List && beforeKeyword && after && (keyword == "TO" || keyword == "STEP")) append(' ')
+            }
             if (keyword == "DATA") {
                 val start = offset + keyword.length
                 var end = start
@@ -119,7 +125,7 @@ object ProgramCapacity {
                     end++
                 }
                 append(keyword)
-                if (start < end && !compact[start].isWhitespace() && compact[start] != ',') append(' ')
+                if (!v2List && start < end && !compact[start].isWhitespace() && compact[start] != ',') append(' ')
                 append(compact, start, end)
                 offset = end
                 previousKeyword = null
@@ -184,10 +190,14 @@ object ProgramCapacity {
     private fun encodeLine(number: Int, body: String, model: PbCassetteModel?): ByteArray? {
         if (number !in 1..9999) return null
         val cassette = model != null
-        val table = model?.let(::cassetteTokens) ?: capacityTokens
+        val table = when (model) {
+            PbCassetteModel.PB100 -> pb100WritingTokens
+            PbCassetteModel.PB110 -> pb110Tokens
+            null -> capacityTokens
+        }
         val first = body.indexOfFirst { it != ' ' && it != '\t' }
         val literalRemark = body.regionMatches(first, ProgramRemark.KEYWORD, 0, ProgramRemark.KEYWORD.length, ignoreCase = true)
-        if (literalRemark && model != PbCassetteModel.PB110) return null
+        if (literalRemark && !cassette) return null
 
         fun bcd(part: Int) = ((part / 10 shl 4) or (part % 10)).toByte()
         val encoded = mutableListOf(bcd(number % 100), bcd(number / 100))
@@ -207,9 +217,6 @@ object ProgramCapacity {
                 continue
             }
             if (!inLiteral && model == null && unmapped.any { body.startsWith(it, offset) }) return null
-            if (!inLiteral && model == PbCassetteModel.PB100 && pb110Only.any {
-                    body.regionMatches(offset, it, 0, it.length, ignoreCase = true)
-                }) return null
             val escape = PbTextCodec.escapeAt(body, offset) ?: if (cassette && char == '\\') {
                 PbSymbol.entries.firstOrNull { body.regionMatches(offset, it.escape, 0, it.escape.length, ignoreCase = true) }
                     ?.let { PbTextCodec.Escape(PbCharacter.Special(it), it.escape.length) }

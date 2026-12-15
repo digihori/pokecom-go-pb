@@ -71,7 +71,6 @@ class PlayerController(preferencesSuite: String?) {
     val fxSkin: Boolean get() = defaults.boolForKey("fx700pSkin")
 
     init {
-        console.cassetteModel = PbCassetteModel.fromPreference(defaults.stringForKey(PbCassetteModel.PREFERENCE_KEY))
         @Suppress("UNCHECKED_CAST")
         console.restoreAreas((defaults.arrayForKey("programBanks") as? List<String>).orEmpty())
         scope.launch {
@@ -120,15 +119,6 @@ class PlayerController(preferencesSuite: String?) {
             if (console.changeBasicMode(mode)) defaults.setObject(mode.preferenceValue, forKey = BasicMode.PREFERENCE_KEY)
             else errorObserver?.invoke(tr("BASIC動作モードを変更できませんでした。", "Could not change the BASIC mode."))
         }
-    }
-
-    val cassetteModelOptions: List<String> get() = PbCassetteModel.entries.map { it.label }
-    val cassetteModel: String get() = console.cassetteModel.label
-
-    fun changeCassetteModel(label: String) {
-        val model = PbCassetteModel.entries.firstOrNull { it.label == label } ?: return
-        console.cassetteModel = model
-        defaults.setObject(model.name, forKey = PbCassetteModel.PREFERENCE_KEY)
     }
 
     fun changeMemory(expanded: Boolean) {
@@ -215,7 +205,7 @@ class PlayerController(preferencesSuite: String?) {
     fun prepareWavePlayback(base64: String, onReady: (String?) -> Unit) {
         scope.launch {
             val conditioned = withContext(Dispatchers.Default) {
-                runCatching { cassettePlaybackPcm16(Base64.decode(base64))?.let(Base64::encode) }.getOrNull()
+                runCatching { cassettePlaybackPcm16(Base64.decode(base64), model = console.state.value.basicMode.cassetteModel)?.let(Base64::encode) }.getOrNull()
             }
             onReady(conditioned)
         }

@@ -46,42 +46,6 @@ final class PlayerFlowTests: XCTestCase {
     }
 
     @MainActor
-    func testCassetteModelPersistsIndependentlyOfBasicMode() {
-        continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(ja)"]
-        app.launchEnvironment["PB_PLAYER_PREFERENCES_SUITE"] = "PlayerCassetteModelTests.\(UUID().uuidString)"
-        app.launch()
-
-        func openSettings() {
-            let menu = app.buttons["メニュー"]
-            XCTAssertTrue(menu.waitForExistence(timeout: 5))
-            menu.tap()
-            app.buttons["設定"].tap()
-        }
-        func setting(_ label: String) -> XCUIElement {
-            let choice = app.buttons[label]
-            XCTAssertTrue(choice.waitForExistence(timeout: 5))
-            if !choice.isHittable { app.scrollViews.firstMatch.swipeUp() }
-            XCTAssertTrue(choice.isHittable, app.debugDescription)
-            return choice
-        }
-
-        openSettings()
-        setting("V1準拠（PB-100）").tap()
-        openSettings()
-        setting("カセット変換の機種").tap()
-        setting("PB-110").tap()
-        XCTAssertTrue(app.buttons["メニュー"].waitForExistence(timeout: 5))
-        app.terminate()
-        app.launch()
-        openSettings()
-        XCTAssertTrue(setting("V1準拠（PB-100）").isSelected)
-        setting("カセット変換の機種").tap()
-        XCTAssertTrue(setting("PB-110").isSelected)
-    }
-
-    @MainActor
     func testMemorySelectorUpdatesWrtIndicatorAndPersists() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(ja)"]

@@ -80,7 +80,6 @@ class PlayerActivity : Activity() {
                 edit.commit()
             }
         }
-        console.cassetteModel = PbCassetteModel.fromPreference(memory.getString(PbCassetteModel.PREFERENCE_KEY, null))
         console.cassetteFile = ::transferCassette
         console.restoreAreas(List(10) { memory.getString("P$it", "").orEmpty() })
         input = EditText(this).apply {
@@ -241,16 +240,6 @@ class PlayerActivity : Activity() {
                     }
                 }
             }
-            settings.action(tr("カセット変換の機種", "Cassette Model"), !loading) {
-                val models = PbCassetteModel.entries
-                chooseSetting(tr("カセット変換の機種", "Cassette Model"), models.map { it.label },
-                    models.indexOf(console.cassetteModel)) { index ->
-                    val model = models[index]
-                    console.cassetteModel = model
-                    getSharedPreferences("pb-programs", MODE_PRIVATE).edit()
-                        .putString(PbCassetteModel.PREFERENCE_KEY, model.name).apply()
-                }
-            }
             settings.action(tr("メモリ設定", "Memory"), ready) {
                 val sizes = PbMemorySize.entries
                 val labels = listOf(tr("標準（544ステップ）", "Standard (544 steps)"), tr("拡張（1568ステップ）", "Expanded (1568 steps)"))
@@ -406,7 +395,7 @@ class PlayerActivity : Activity() {
                 try {
                     val conditioned = try {
                         val bytes = withContext(Dispatchers.IO) { readWaveFile(uri) }
-                        withContext(Dispatchers.Default) { cassettePlaybackPcm16(bytes, sampleRate = 48000) }
+                        withContext(Dispatchers.Default) { cassettePlaybackPcm16(bytes, sampleRate = 48000, model = console.state.value.basicMode.cassetteModel) }
                     } catch (_: IllegalArgumentException) {
                         // The platform player can handle WAV formats outside cassette analysis limits.
                         null

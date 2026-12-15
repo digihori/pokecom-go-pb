@@ -76,8 +76,6 @@ class PbConsole(
     initialBasicMode: BasicMode = BasicMode.Extended,
     private val saveAreas: suspend (List<String>) -> Boolean = { true },
 ) {
-    var cassetteModel: PbCassetteModel = PbCassetteModel.PB100
-
     var cassetteFile: (suspend (suggestedName: String, data: ByteArray?) -> ByteArray?)? = null
 
     var cassetteDirect: (suspend (CassetteTransfer) -> List<List<Int>>?)? = null
@@ -429,18 +427,28 @@ class PbConsole(
         if (line == null || ProgramRemark.startsLine(line.groupValues[2])) {
             return PbInputEdit(limited, cursor.coerceAtMost(limited.length))
         }
-        val compact = compactProgramLine(text, cursor)
+        val compact = compactProgramLine(text, cursor, bodyStart = line.groups[2]!!.range.first)
         val fitted = takePbCells(compact.text, PB_INPUT_LIMIT)
         return PbInputEdit(fitted, compact.cursor.coerceAtMost(fitted.length))
     }
 
-    private fun compactProgramLine(text: String, cursor: Int): PbInputEdit {
+    private fun compactProgramLine(text: String, cursor: Int, bodyStart: Int = 0): PbInputEdit {
         var quoted = false
+        var data = false
+        var statementStart = true
+        val preserveData = state.value.basicMode == BasicMode.V2
         var removedBeforeCursor = 0
         val compact = buildString {
             text.forEachIndexed { index, char ->
+                if (!quoted && char == ':') {
+                    data = false
+                    statementStart = true
+                } else if (index >= bodyStart && statementStart && char != ' ' && char != '\t') {
+                    data = preserveData && text.startsWith("DATA", index, ignoreCase = true)
+                    statementStart = false
+                }
                 if (char == '"') quoted = !quoted
-                if (!quoted && (char == ' ' || char == '\t')) {
+                if (!quoted && !data && (char == ' ' || char == '\t')) {
                     if (index < cursor) removedBeforeCursor++
                 } else append(char)
             }
@@ -598,7 +606,7 @@ class PbConsole(
         val saving = match.groupValues[1].equals("SAVE", ignoreCase = true)
         val allBanks = match.groupValues[2].isNotEmpty()
         val name = match.groupValues[3]
-        val model = cassetteModel
+        val model = state.value.basicMode.cassetteModel
         val currentBank = state.value.area
         val before = areas.map(::sourceFor)
         try {
@@ -649,7 +657,7 @@ class PbConsole(
         val (number, draftBody) = line
         val compact = if (ProgramRemark.startsLine(draftBody)) draftBody
         else compactProgramLine(draftBody, draftBody.length).text
-        val formatted = ProgramCapacity.formatSourceBody(compact)
+        val formatted = formatProgramBody(compact)
         val spaced = "$number $formatted"
         val body = if (takePbCells(spaced, PB_INPUT_LIMIT) == spaced) formatted else compact
         if (body.isEmpty()) areas[bank].remove(number) else {
@@ -669,7 +677,17 @@ class PbConsole(
         return number to body
     }
 
-    private fun lineText(line: BankLine): String = "${line.number} ${areas[line.bank].getValue(line.number)}"
+    private fun formatProgramBody(compact: String): String =
+        if (state.value.basicMode == BasicMode.V2) ProgramCapacity.formatV2ListBody(compact)
+        else ProgramCapacity.formatSourceBody(compact)
+
+    private fun lineText(line: BankLine): String {
+        val body = areas[line.bank].getValue(line.number)
+        val shown = if (state.value.basicMode == BasicMode.V2 && !ProgramRemark.startsLine(body)) {
+            formatProgramBody(compactProgramLine(body, body.length).text)
+        } else body
+        return "${line.number} $shown"
+    }
 
     private data class WrtLine(val text: String, val truncated: Boolean)
 
@@ -687,7 +705,7 @@ class PbConsole(
             return WrtLine(shown, truncated = shown != text)
         }
         val compact = compactProgramLine(body, body.length).text
-        val expanded = "$number ${ProgramCapacity.formatSourceBody(compact)}"
+        val expanded = "$number ${formatProgramBody(compact)}"
         var excess = pbCellPosition(expanded, expanded.length) - 1 - PB_INPUT_LIMIT
         if (excess <= 0) return WrtLine(expanded, truncated = false)
         var quoted = false

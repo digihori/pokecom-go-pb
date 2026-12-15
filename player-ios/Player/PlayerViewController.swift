@@ -303,16 +303,6 @@ final class PlayerViewController: UIViewController, UIDocumentPickerDelegate, AV
                 settings?.dismiss(animated: true) { self?.player.changeBasicMode(value: value) }
             }
         }
-        let cassetteTitle = playerText("カセット変換の機種", "Cassette Model")
-        addSettingsRow(cassetteTitle, to: rows, enabled: !loading) { [weak self, weak settings, weak rows] in
-            guard let self, let settings, let rows else { return }
-            let options = player.cassetteModelOptions.map { label in
-                SettingChoice(title: label, selected: label == self.player.cassetteModel) { [weak self] in
-                    self?.player.changeCassetteModel(label: label)
-                }
-            }
-            showSettingChoices(cassetteTitle, options: options, in: settings, rows: rows)
-        }
         addSettingsRow(playerText("閉じる", "Close"), to: rows) { [weak settings] in settings?.dismiss(animated: true) }
         present(settings, animated: true)
     }
