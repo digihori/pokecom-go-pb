@@ -11,3 +11,7 @@
 -keep class com.fazecast.jSerialComm.** { *; }
 # The bundled Android backend is only used on Android, where these classes exist.
 -dontwarn android.**
+
+# JNA resolves its JNI entry points and native callbacks by reflection.
+-keep class com.sun.jna.** { *; }
+-keep interface org.digihori.pb.desktop.MacMenuCallback { *; }

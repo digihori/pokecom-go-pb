@@ -287,6 +287,7 @@ private fun showAtelierWindows(
     }) {
         DisposableEffect(window) {
             main = window
+            if (desktop != null) java.awt.EventQueue.invokeLater(MacApplicationMenu::trim)
             onDispose { main = null }
         }
         TrackAtelierBounds(window, windowBounds, ::captureBounds)

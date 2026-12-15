@@ -19,6 +19,7 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation("org.jetbrains.runtime:jbr-api:1.9.0")
+    implementation("net.java.dev.jna:jna:5.18.1")
     testImplementation(kotlin("test"))
     testImplementation(libs.coroutines.test)
 }
