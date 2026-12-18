@@ -42,8 +42,8 @@ class PbSerialTest {
         assertEquals(source, PbSerial.decode(prepared.bytes).banks[0])
         val segments = PbCassette.encode(source, null, wav = false, allBanks = false)
         assertEquals(0xD0, segments.first()[0].toInt() and 0xFF)
-        assertTrue(segments.size > 2)
-        assertTrue(segments.drop(1).dropLast(1).all { it.size == 65 && (it.last().toInt() and 0xFF) == 0xF1 })
+        assertEquals(listOf(66, 66, 66, 10), segments.drop(1).map { it.size })
+        assertTrue(segments.drop(1).dropLast(1).all { (it[it.lastIndex - 1].toInt() and 0xFF) == 0xFF && (it.last().toInt() and 0xFF) == 0xF1 })
         assertEquals(0xF0, segments.last().last().toInt() and 0xFF)
         assertEquals("LOAD A", PbSerial.prepare("\uFEFF[P0]\n$source").loadCommand)
     }

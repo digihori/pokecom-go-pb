@@ -13,7 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import java.awt.FileDialog
 import java.nio.file.Files
@@ -122,9 +125,17 @@ internal fun PbWavAnalysis(
         when (view) {
             View.Content -> AtelierVerticalScroll(Modifier.fillMaxSize()) {
                 if (program != null) {
-                    Text(listOf(program.format, program.name).filter(String::isNotBlank).joinToString(" · "))
-                    Text(result.segments.joinToString(" · ") { "${it.size} B @ ${it.first().start}" })
-                    SelectionContainer { Text(source.orEmpty(), fontFamily = FontFamily.Monospace) }
+                    val legend = t("各区間のバイト数 @ 開始サンプル位置（0始まり）",
+                        "Bytes per segment @ start sample (zero-based)")
+                    val content = remember(result, legend) {
+                        buildAnnotatedString {
+                            appendLine(listOf(program.format, program.name).filter(String::isNotBlank).joinToString(" · "))
+                            appendLine(legend)
+                            appendLine(result.segments.joinToString(" · ") { "${it.size} B @ ${it.first().start}" })
+                            withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) { append(source.orEmpty()) }
+                        }
+                    }
+                    SelectionContainer { Text(content) }
                 } else if (result.variables == null) {
                     Text(t("診断タブで復元できなかった箇所を確認できます。",
                         "See Diagnostics for details on the failed decode."))

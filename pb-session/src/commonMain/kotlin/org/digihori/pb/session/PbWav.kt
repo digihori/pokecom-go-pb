@@ -21,7 +21,11 @@ data class WavAnalysis(
 object PbWav {
     private const val RATE = 22050
     private const val CELL = 72
-    private const val LEADER = 1024
+    // Match the measured SAVE / SAVE A tone durations at our output bit rate.
+    private const val HEADER_LEADER = 2205 // 7.20 s
+    private const val DATA_LEADER = 1797 // 5.87 s
+    private const val PUT_HEADER_LEADER = 2011 // 6.57 s
+    private const val PUT_DATA_LEADER = 1408 // 4.60 s
     const val MAX_FILE = 64 * 1024 * 1024
     private const val MAX_FRAMES = 8_000_000
     private val marks = ByteArray(CELL) { if (it % 9 < 5) 0xFF.toByte() else 0 }
@@ -29,19 +33,34 @@ object PbWav {
 
     fun encode(source: String, filename: String, model: PbCassetteModel = PbCassetteModel.PB100): ByteArray {
         val segments = PbCassette.encode(source, filename, wav = true, model = model)
-        return encodeSegments(segments)
+        return encodeSegments(segments, model)
     }
 
-    fun encodeSegments(segments: List<ByteArray>): ByteArray {
-        val pcmLength = (segments.size * LEADER + 12 * segments.sumOf { it.size }) * CELL
+    fun encodeSegments(segments: List<ByteArray>, model: PbCassetteModel = PbCassetteModel.PB100): ByteArray {
+        val header = segments.firstOrNull()
+        val put = header?.firstOrNull()?.u8()?.shr(4) == 0xE
+        val pb100Put = put && model == PbCassetteModel.PB100
+        // PB-100 PUT ends at F0. Keep the serial transfer's original F0 00 intact.
+        val blocks = if (pb100Put && segments.size == 2 && segments.last().takeLast(2) == listOf(0xF0.toByte(), 0.toByte())) {
+            listOf(segments.first(), segments.last().copyOf(segments.last().size - 1))
+        } else segments
+        fun leader(index: Int) = when {
+            pb100Put && index > 0 -> PUT_DATA_LEADER
+            pb100Put && header?.last()?.u8() == 0xF8 -> PUT_HEADER_LEADER
+            pb100Put -> 2147 // 7.01 s for PB-100 PUT A,Z
+            put && index == 0 -> 2190 // 7.15 s
+            index == 0 -> HEADER_LEADER
+            else -> DATA_LEADER
+        }
+        val pcmLength = blocks.indices.sumOf { leader(it) + 12 * blocks[it].size } * CELL
         val wave = monoPcmBuffer(pcmLength, RATE, bits = 8)
         var offset = 44
         fun append(cell: ByteArray) {
             cell.copyInto(wave, offset)
             offset += cell.size
         }
-        for (segment in segments) {
-            repeat(LEADER) { append(marks) }
+        for ((index, segment) in blocks.withIndex()) {
+            repeat(leader(index)) { append(marks) }
             for (byte in segment) {
                 val word = PbCassette.word(byte.u8())
                 repeat(12) { append(if (word and (1 shl it) == 0) spaces else marks) }
@@ -210,6 +229,20 @@ object PbWav {
         segments: List<List<WavFrame>>,
         model: PbCassetteModel,
     ): WavAnalysis {
+        // A device can emit a partial frame before each leader, including after the header.
+        // Only discard it if the remaining frames form a complete, valid program.
+        val kind = segments.firstOrNull()?.firstOrNull()?.value?.shr(4)
+        if ((kind == 0xD || kind == 0xF) && segments.any { !it.last().valid }) {
+            val clean = segments.map { if (it.last().valid) it else it.dropLast(1) }
+            if (clean.all { it.isNotEmpty() && it.all(WavFrame::valid) }) {
+                val program = try {
+                    PbCassette.decode(clean.map { it.map(WavFrame::value) }, model)
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
+                if (program != null) return WavAnalysis(audio, channel, clean, program, emptyList())
+            }
+        }
         val decoded = decodedSegments(segments)
         val values = decoded ?: segments.map { segment -> segment.map(WavFrame::value) }
         val issues = mutableListOf<WavIssue>()
@@ -223,7 +256,10 @@ object PbWav {
         return try {
             if (values.firstOrNull()?.firstOrNull()?.shr(4) == 0xE) {
                 val variables = PbVariableCassette.decode(values)
-                WavAnalysis(audio, channel, segments, null, issues, variables.takeIf { issues.isEmpty() })
+                val frames = if (decoded == null) segments else segments.mapIndexed { index, block ->
+                    block.take(decoded[index].size)
+                }
+                WavAnalysis(audio, channel, frames, null, issues, variables.takeIf { issues.isEmpty() })
             } else {
                 val program = PbCassette.decode(values, model)
                 WavAnalysis(audio, channel, segments, program.takeIf { issues.isEmpty() }, issues)

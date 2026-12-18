@@ -1,5 +1,6 @@
 package org.digihori.pb.desktop
 
+import org.digihori.pb.core.PbCassetteModel
 import java.nio.ByteBuffer
 import java.nio.ByteOrder.LITTLE_ENDIAN
 import kotlin.test.*
@@ -7,6 +8,63 @@ import org.digihori.pb.session.prepareOpenedCassetteWave
 import org.digihori.pb.session.cassettePlaybackPcm16
 
 class PbWavTest {
+    @Test fun programLeadersMatchDeviceRecordings() {
+        val source = (1..17).joinToString("\n") { "${it * 10} END" }
+        for (all in listOf(false, true)) {
+            val blocks = PbCassette.encode(source, null, wav = true, allBanks = all)
+            val audio = PbWav.read(org.digihori.pb.session.PbWav.encodeSegments(blocks))
+            val result = PbWav.analyze(audio, 0)
+            assertEquals(source, assertNotNull(result.program).banks[0])
+            assertEquals(blocks.size, result.segments.size)
+            var end = 0
+            result.segments.forEachIndexed { index, segment ->
+                val seconds = (segment.first().start - end).toDouble() / audio.sampleRate
+                assertEquals(if (index == 0) 7.20 else 5.87, seconds, 0.005)
+                end = segment.last().end
+            }
+        }
+    }
+
+    @Test fun putTimingAndTerminatorFollowModelForSameVariableRange() {
+        val header = byteArrayOf(0xE5.toByte(), 0x33, 0x24, 0x32, 0x33, 0x13, 7, 0x20, 0x5D, 0, 8)
+        val body = byteArrayOf(2) + ByteArray(26 * 8) + byteArrayOf(0xF0.toByte(), 0)
+        body[1 + 15 * 8 + 1] = 1 // P in PB-110 TEST3
+        for (model in PbCassetteModel.entries) {
+            val pb100 = model == PbCassetteModel.PB100
+            val audio = PbWav.read(org.digihori.pb.session.PbWav.encodeSegments(listOf(header, body), model))
+            val result = PbWav.analyze(audio, 0, model)
+            val slots = assertNotNull(result.variables).variables.slots
+            assertEquals(26, slots.size)
+            assertEquals(slots[0], slots[15])
+            val (head, data) = result.segments
+            assertEquals(if (pb100) 210 else 211, data.size)
+            assertEquals(if (pb100) 7.01 else 7.15, head.first().start.toDouble() / audio.sampleRate, 0.01)
+            assertEquals(if (pb100) 4.60 else 5.87, (data.first().start - head.last().end).toDouble() / audio.sampleRate, 0.01)
+        }
+    }
+
+    @Test fun devicePutWithDedicatedStringHasOneBodyWithOptionalPadding() {
+        val header = intArrayOf(0xE4, 0x33, 0x24, 0x32, 0x33, 7, 9, 0x5D, 0x20, 0, 0xF8)
+        for (count in listOf(26, 94)) {
+            val body = intArrayOf(2) + IntArray(32 + count * 8) + 0xF0
+            val blocks = listOf(header, if (count == 94) body + 0 else body)
+            val result = PbWav.analyze(makeRecording(blocks, badFinalParity = count == 94), 0)
+            assertEquals(count, assertNotNull(result.variables, result.issues.toString()).variables.slots.size)
+            assertEquals(listOf(11, body.size), result.segments.map { it.size })
+            assertTrue(result.frames.all(WavFrame::valid))
+            val wave = org.digihori.pb.session.PbWav.encodeSegments(blocks.map { block ->
+                ByteArray(block.size) { block[it].toByte() }
+            })
+            val audio = PbWav.read(wave)
+            val decoded = PbWav.analyze(audio, 0)
+            assertEquals(count, assertNotNull(decoded.variables).variables.slots.size)
+            val (head, data) = decoded.segments
+            assertEquals(6.57, head.first().start.toDouble() / audio.sampleRate, 0.01)
+            assertEquals(4.60, (data.first().start - head.last().end).toDouble() / audio.sampleRate, 0.01)
+            assertNull(PbWav.analyze(makeRecording(listOf(header, body), badFinalParity = true), 0).variables)
+        }
+    }
+
     @Test fun referenceSaveABytesAndRoundTrip() {
         val audio = PbWav.read(PbWav.encode("[P0]\n10 PRINT \"OK\"\n20 END\n[P3]\n100 A=1\n", "HELLO.bas"))
         assertEquals(22050, audio.sampleRate)
@@ -48,12 +106,26 @@ class PbWavTest {
         val body = intArrayOf(2, 0x10, 0, 0xAA, 0xFF, 0xF0, 0)
         val valid = PbWav.analyze(makeRecording(listOf(header, body + 0xFF), badFinalParity = true), 0)
         assertEquals("10 END", assertNotNull(valid.program, valid.issues.toString()).banks[0])
-        assertFalse(valid.frames.last().valid)
+        assertTrue(valid.frames.all(WavFrame::valid))
         assertTrue(valid.issues.isEmpty())
 
         val invalid = PbWav.analyze(makeRecording(listOf(header, body.dropLast(1).toIntArray()), badFinalParity = true), 0)
         assertNull(invalid.program)
         assertTrue(invalid.issues.any { "terminator" in it.message })
+    }
+
+    @Test fun deviceSuffixAtEachBlockIsExcludedFromRawFrames() {
+        val source = (1..17).joinToString("\n") { "${it * 10} END" }
+        for (all in listOf(false, true)) {
+            val blocks = PbCassette.encode(source, null, wav = true, allBanks = all)
+            assertEquals(if (all) 2 else 3, blocks.size)
+            val recording = makeRecording(blocks.map { bytes -> bytes.map { it.toInt() and 255 }.toIntArray() + 6 },
+                badSuffix = true)
+            val result = PbWav.analyze(recording, 0)
+            assertEquals(source, assertNotNull(result.program, result.issues.toString()).banks[0])
+            assertEquals(blocks.map { it.size }, result.segments.map { it.size })
+            assertTrue(result.frames.all(WavFrame::valid))
+        }
     }
 
     @Test fun silenceAndTruncatedRiffAreRejected() {
@@ -130,6 +202,7 @@ class PbWavTest {
         badParity: Boolean = false,
         badFinalParity: Boolean = false,
         samplesPerBit: Int = 160,
+        badSuffix: Boolean = false,
     ): WavAudio {
         val samples = ArrayList<Float>()
         fun tone(one: Boolean) {
@@ -145,7 +218,8 @@ class PbWavTest {
                 tone(false)
                 repeat(8) { tone(byte and (1 shl it) != 0) }
                 val parity = byte.countOneBits() % 2 == 1
-                val corrupt = (badParity && segmentIndex == 1 && byteIndex == 0) ||
+                val corrupt = (badSuffix && byteIndex == segment.lastIndex) ||
+                    (badParity && segmentIndex == 1 && byteIndex == 0) ||
                     (badFinalParity && segmentIndex == segments.lastIndex && byteIndex == segment.lastIndex)
                 tone(parity != corrupt)
                 tone(true)

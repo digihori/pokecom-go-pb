@@ -93,7 +93,7 @@ class PbConsole(
         }
         val transfer = checkNotNull(cassetteFile) { "Cassette file I/O is unavailable" }
         val bytes = if (request.outgoing == null) null else withContext(Dispatchers.Default) {
-            PbWav.encodeSegments(PbVariableCassette.encode(request))
+            PbWav.encodeSegments(PbVariableCassette.encode(request), state.value.basicMode.cassetteModel)
         }
         val suggestedName = request.name.ifEmpty { "variables" }
         while (true) {
@@ -625,7 +625,7 @@ class PbConsole(
                 if (incoming == null || saving) null else PbCassette.decode(incoming, model)
             } else {
                 val transfer = checkNotNull(cassetteFile) { "Cassette file I/O is unavailable" }
-                val bytes = segments?.let(PbWav::encodeSegments)
+                val bytes = segments?.let { PbWav.encodeSegments(it, model) }
                 val result = transfer(name.ifEmpty { if (allBanks) "programs" else "P$currentBank" }, bytes)
                 if (saving || result == null) null else PbWav.decodeProgram(result, name, model)
             }

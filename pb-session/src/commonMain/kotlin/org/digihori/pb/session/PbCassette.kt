@@ -7,6 +7,7 @@ data class CassetteProgram(val format: String, val name: String, val banks: Map<
 
 object PbCassette {
     const val MAX_PAYLOAD = 8_192
+    private const val SAVE_BLOCK_SIZE = 64
     private val legacyLine = Regex("^([ \\t]*[0-9]+)[ \\t]*:")
 
     fun word(value: Int): Int = (value shl 1) or ((value.countOneBits() and 1) shl 9) or 0xC00
@@ -23,6 +24,8 @@ object PbCassette {
         val banks = ProgramBankFile.decode(source.removePrefix("\uFEFF").lineSequence()
             .joinToString("\n") { legacyLine.replaceFirst(it, "$1 ") })
         val body = mutableListOf<Byte>()
+        val chunks = mutableListOf<ByteArray>()
+        var blockStart = 0
         var firstLine: ByteArray? = null
         val pages = if (allBanks) 0..9 else 0..0
         for (bank in pages) {
@@ -32,6 +35,11 @@ object PbCassette {
                     ?: throw IllegalArgumentException("P$bank $number: BASIC line cannot be encoded for ${model.label}")
                 if (firstLine == null) firstLine = encoded.copyOf(2)
                 require(body.size + encoded.size <= MAX_PAYLOAD) { "BASIC program is too large for transfer" }
+                // Device SAVE packs whole lines. Keep an oversized line intact in its own block.
+                if (!allBanks && body.size > blockStart && body.size - blockStart + encoded.size > SAVE_BLOCK_SIZE) {
+                    chunks.add(body.subList(blockStart, body.size).toByteArray())
+                    blockStart = body.size
+                }
                 body.addAll(encoded.asList())
             }
             if (allBanks) body.add(0xE0.toByte())
@@ -47,9 +55,7 @@ object PbCassette {
         name.forEachIndexed { index, code -> header[index + 1] = code.toByte() }
         firstLine?.copyInto(header, 9)
 
-        val payload = body.toByteArray()
-        val chunks = if (allBanks || payload.isEmpty()) listOf(payload)
-        else payload.indices.step(63).map { start -> payload.copyOfRange(start, minOf(start + 63, payload.size)) }
+        chunks.add(body.subList(blockStart, body.size).toByteArray())
         return listOf(header) + chunks.mapIndexed { index, data ->
             val last = index == chunks.lastIndex
             byteArrayOf(2) + data + byteArrayOf((if (last) 0xF0 else 0xF1).toByte()) +

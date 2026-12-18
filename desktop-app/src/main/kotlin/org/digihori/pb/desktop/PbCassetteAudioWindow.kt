@@ -733,7 +733,7 @@ private fun prepareCassettePlayback(
     model: PbCassetteModel,
     request: DesktopCassetteRequest? = null,
 ): PreparedPlayback {
-    val wave = CassetteWav.encodeSegments(segments)
+    val wave = CassetteWav.encodeSegments(segments, model)
     val audio = PbWav.read(wave)
     return PreparedPlayback(label, audio, wave, PbWav.analyze(audio, 0, model), request)
 }

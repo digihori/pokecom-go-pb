@@ -69,17 +69,19 @@ object PbVariableCassette {
         }
         val withDedicated = header[10] == 0xF8
         require(withDedicated || header[10] == 8) { "Unsupported PB variable cassette header" }
-        require(body.size >= 3 && body[0] == 2 && body[body.lastIndex - 1] == 0xF0 && body.last() == 0) {
+        // Real PUT recordings end with F0, sometimes followed by a zero byte.
+        val end = body.lastIndex - if (body.lastOrNull() == 0) 1 else 0
+        require(end > 0 && body[0] == 2 && body[end] == 0xF0) {
             "Invalid PB variable cassette body"
         }
         val start = if (withDedicated) 33 else 1
-        require(body.size - 2 >= start && (body.size - 2 - start) % 8 == 0) { "Incomplete PB variable slot" }
+        require(end >= start && (end - start) % 8 == 0) { "Incomplete PB variable slot" }
         val dedicated = if (withDedicated) {
             val count = body[1]
             require(count in 0..30) { "Invalid dedicated string length" }
             decodeText(body.subList(2, 2 + count))
         } else null
-        val slots = (start until body.size - 2 step 8).map { offset ->
+        val slots = (start until end step 8).map { offset ->
             val lengthByte = body[offset + 7]
             if (lengthByte >= 0x10) {
                 val count = lengthByte shr 4
@@ -127,7 +129,8 @@ object PbVariableCassette {
     }
 
     private fun decodeNumber(bytes: List<Int>): DecimalValue {
-        if (bytes.all { it == 0 }) return checkNotNull(DecimalValue.parse("0"))
+        // PB-110 also recorded zero as 00 01 00 00 00 00 00 00.
+        if (bytes[1] in 0..1 && bytes.indices.all { it == 1 || bytes[it] == 0 }) return checkNotNull(DecimalValue.parse("0"))
         fun bcd(byte: Int): Int {
             val high = byte shr 4
             val low = byte and 0xF
