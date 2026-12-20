@@ -46,7 +46,7 @@ private class ProgramCompiler(private val mode: BasicMode) {
                     if (number == null || number !in 1..9999) fail(document.span(base + beginning, base + line.length), "INVALID_LINE_NUMBER", "Line number must be 1..9999")
                     if (!seen.add(number)) fail(document.span(base + beginning, base + line.length), "DUPLICATE_LINE", "Duplicate BASIC line $number")
                     val body = match.groups[2]!!
-                    val spans = splitStatements(document, base + beginning + body.range.first, body.value)
+                    val spans = splitStatements(document, base + beginning + effective.length - body.value.length, body.value)
                     rows += number to spans
                 } catch (failure: SyntaxFailure) { errors += failure.diagnostic }
             }
@@ -352,7 +352,8 @@ private class ProgramCompiler(private val mode: BasicMode) {
         val index = match.groups[2]
         if (name == "$" && index != null) return null
         val offset = index?.let {
-            expressionParser(document, trimmed(document, span.start + it.range.first, span.start + it.range.last + 1),
+            val end = span.endExclusive - 1 // Exclude the closing parenthesis.
+            expressionParser(document, trimmed(document, end - it.value.length, end),
                 allowOmittedClose = false).parse()
         }
         return name to offset

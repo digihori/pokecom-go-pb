@@ -26,3 +26,4 @@ rootProject.name = "pokecom-go-pb"
 include(":pb-core", ":pb-session", ":desktop-app")
 if (providers.gradleProperty("includePlayer").orNull == "true") include(":player-android")
 if (providers.gradleProperty("includePlayerIos").orNull == "true") include(":player-ios")
+if (providers.gradleProperty("includeWeb").orNull == "true") include(":web-converter")

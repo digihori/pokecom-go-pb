@@ -1,6 +1,7 @@
 plugins { alias(libs.plugins.kotlin.multiplatform) }
 kotlin {
     jvm()
+    if (providers.gradleProperty("includeWeb").orNull == "true") js { browser() }
     if (providers.gradleProperty("checkPlayerIos").orNull == "true" &&
         providers.gradleProperty("includePlayerIos").orNull != "true") {
         iosSimulatorArm64()

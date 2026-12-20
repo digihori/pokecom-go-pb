@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; media-src blob:; worker-src 'self'; object-src 'none'; base-uri 'none'">
+<meta name="theme-color" content="#006c60">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Pokecom GO Converter</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+<script src="offline.js" defer></script>
+<header><div class="wrap bar">
+<div class="brand"><svg viewBox="0 0 40 36" width="39" aria-hidden="true"><rect x="0" y="1" width="40" height="34" rx="9" fill="#006c60"/><path d="M7 18h4l2-7 4 15 4-19 4 21 3-14 2 4h4" fill="none" stroke="white" stroke-linejoin="round" stroke-width="2.3"/></svg>Pokecom GO <span>Converter</span></div>
+<button id="help"><b>?</b> 使い方</button></div></header>
+<main class="wrap">
+<div class="intro"><h1>BASIC <span>→</span> WAV</h1><p>PB-100 / PB-110 用のカセット音声を作成します。</p></div>
+<div id="updateNotice" hidden>新しいバージョンがあります。<button class="outline" id="apply">下書きを保存して更新</button></div>
+<div class="layout">
+<section class="card editor">
+<div class="row"><h2>ソースコード</h2><button id="open" class="outline"><svg viewBox="0 0 24 24"><path d="M3 18V5h7l2 3h9v3M3 19l3-8h16l-3 8Z"/></svg>ファイルを開く</button>
+<input hidden type="file" id="file" accept=".bas,.txt,text/plain"></div>
+<div class="tabs"><span id="filename">SAMPLE.bas</span><div><button id="sample">サンプル</button><button id="clear">クリア</button></div></div>
+<div id="paper"><pre id="numbers" aria-hidden="true"></pre><textarea aria-label="BASICソースコード" id="source" spellcheck="false" autocapitalize="off" autocorrect="off" wrap="off" placeholder="ここにBASICを入力、または .bas ファイルをドロップ"></textarea></div>
+<div class="foot"><span id="count">—</span><span>.bas / .txt をドロップ</span></div>
+<div class="library"><button id="saveLocal">端末に保存</button><button id="browse">保存一覧</button><button id="export">↓ .bas 保存</button><span id="saved" role="status"></span></div>
+<div id="check" role="status"><strong id="status">チェック中…</strong><span id="steps"></span><meter min="0" max="544" value="0" aria-label="使用ステップ" id="meter"></meter><div id="error"></div></div>
+</section>
+<section class="card output">
+<h2>変換設定</h2>
+<div class="settings">
+<label>対象機種<select id="model"><option>PB-100</option><option>PB-110</option></select></label>
+<label>メモリ<select id="memory"><option value="544">標準 · 544 steps</option><option value="1568">拡張 · 1568 steps</option></select></label>
+<fieldset><legend>保存形式</legend><div class="mode"><label><input type="radio" name="mode" id="single" checked><span>SAVE</span></label><label><input type="radio" name="mode" id="all"><span>SAVE A</span></label></div></fieldset>
+<label>対象バンク<select id="bank"><option value="0">P0</option></select></label>
+<label class="wide">テープ名 <small>半角英数字・最大8文字</small><input id="name" type="text" value="SAMPLE" maxlength="8" autocapitalize="characters" spellcheck="false"></label>
+</div>
+<p id="warning" hidden>LOAD A は全バンクを上書きします。</p>
+<div class="deck">
+<svg viewBox="0 0 144 92" class="tape" aria-hidden="true">
+<defs><g id="wheel"><circle r="10" fill="#192b33"/><circle r="7" fill="none" stroke="#eff1dc" stroke-width="3" stroke-dasharray="4 3.33"/></g></defs>
+<rect x="1" y="1" width="142" height="90" rx="7" fill="#101c23" stroke="#72838c"/>
+<rect x="8" y="8" width="128" height="60" rx="4" fill="#f3ecd7"/>
+<path d="M8 28H136V62H8Z" fill="#27b39b"/><path d="M8 53H136V58H8Z" fill="#ffd362"/><path d="M8 58H136V63H8Z" fill="#f17d50"/>
+<text id="tapeName" x="15" y="22" font-size="11" font-weight="bold" font-family="monospace"></text><path d="M83 17h45m-45 4h45" stroke="#38494d"/>
+<rect x="24" y="30" width="96" height="27" rx="13" fill="#24333a"/>
+<use href="#wheel" x="40" y="43.5"/><use href="#wheel" x="104" y="43.5"/>
+<rect x="55" y="38" width="34" height="11" rx="3" fill="#a6b3b2"/><path d="M63 38v11m18 0V38" stroke="#514538" stroke-width="10"/>
+<path d="M21 90l6-17h90l6 17" stroke="#62727b" fill="#2f4149"/><g fill="#0e171c"><circle cx="39" cy="83" r="4"/><circle cx="105" cy="83" r="4"/><circle cx="56" cy="81" r="3"/><circle cx="88" cy="81" r="3"/></g></svg>
+<div class="player"><div class="row"><strong id="wavname">WAV</strong><span id="size"></span></div>
+<div class="transport"><button id="play" aria-label="再生" disabled>▶</button><input type="range" aria-label="再生位置" id="seek" min="0" max="1" value="0" step="0.01" disabled><time id="time">0:00</time></div>
+<div class="spec">22.05 kHz · 8 bit · Mono · 正弦波</div></div>
+</div>
+<a id="download" class="primary" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>WAV をダウンロード</a>
+</section></div>
+<footer><span id="offline" role="status"></span><button id="install" hidden>インストール</button><br>ファイルの読み込みと変換は、このブラウザ内で完結します。</footer>
+</main>
+<dialog id="library"><div class="row"><h2>この端末のプログラム</h2><form method="dialog"><button>閉じる</button></form></div><div id="entries"></div></dialog>
+<dialog id="guide"><h2>使い方</h2><ol><li>BASIC を貼り付けるか、UTF-8 または Shift_JIS のファイルを開きます。上限は64 KiBです。</li><li>機種とメモリを選びます。SAVE は選択した1バンク、SAVE A は [P0]〜[P9] の全バンクを保存します。見出しのないソースは P0 に入ります。</li><li>チェックが通ると自動変換されます。実機で LOAD または LOAD A を実行してから再生してください。LOAD A は全バンクを置き換えます。</li></ol><p>音量に注意し、イヤホンを耳から外して再生してください。ステップ数には変数の拡張領域を含みません。</p><h3>オフラインで使う</h3><p>「オフライン利用可」と表示されたら、iPhoneはSafariの共有メニュー、AndroidはChromeのメニューからホーム画面に追加できます。追加後はアイコンからオンラインで一度起動し、同じ表示を確認してください。</p><p>下書きと保存一覧はこのブラウザ内にだけ保存されます。サイトデータの削除などで消えるため、大切なソースは .bas でも保存してください。</p><form method="dialog"><button class="outline">閉じる</button></form></dialog>
+</html>

@@ -13,3 +13,6 @@ local.properties
 /.idea/
 /desktop-app/bin/
 xcuserdata/
+
+# Cloudflare CLI local state
+/.wrangler/

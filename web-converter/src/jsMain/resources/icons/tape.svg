@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 216 216"><rect width="216" height="216" fill="#006c60"/><g transform="translate(36 62)">
+<defs><g id="wheel"><circle r="10" fill="#192b33"/><circle r="8" fill="#f3ecd7"/><circle r="4" fill="#192b33"/></g></defs>
+<rect x="1" y="1" width="142" height="90" rx="7" fill="#101c23" stroke="#72838c"/>
+<rect x="8" y="8" width="128" height="60" rx="4" fill="#f3ecd7"/>
+<path d="M8 28H136V62H8Z" fill="#27b39b"/><path d="M8 53H136V58H8Z" fill="#ffd362"/><path d="M8 58H136V63H8Z" fill="#f17d50"/>
+<path d="M15 17h13l3-5 5 11 4-10 3 4h27" stroke="#006c60" stroke-width="2" fill="none"/><path d="M83 17h45m-45 4h45" stroke="#38494d"/>
+<rect x="24" y="30" width="96" height="27" rx="13" fill="#24333a"/>
+<g transform="translate(40,43.5)"><circle r="10" fill="#192b33"/><circle r="8" fill="#f3ecd7"/><circle r="4" fill="#192b33"/></g><g transform="translate(104,43.5)"><circle r="10" fill="#192b33"/><circle r="8" fill="#f3ecd7"/><circle r="4" fill="#192b33"/></g>
+<rect x="55" y="38" width="34" height="11" rx="3" fill="#a6b3b2"/><path d="M63 38v11m18 0V38" stroke="#514538" stroke-width="10"/>
+<path d="M21 90l6-17h90l6 17" stroke="#62727b" fill="#2f4149"/><g fill="#0e171c"><circle cx="39" cy="83" r="4"/><circle cx="105" cy="83" r="4"/><circle cx="56" cy="81" r="3"/><circle cx="88" cy="81" r="3"/></g></g></svg>

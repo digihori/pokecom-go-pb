@@ -427,7 +427,7 @@ class PbConsole(
         if (line == null || ProgramRemark.startsLine(line.groupValues[2])) {
             return PbInputEdit(limited, cursor.coerceAtMost(limited.length))
         }
-        val compact = compactProgramLine(text, cursor, bodyStart = line.groups[2]!!.range.first)
+        val compact = compactProgramLine(text, cursor, bodyStart = line.value.length - line.groupValues[2].length)
         val fitted = takePbCells(compact.text, PB_INPUT_LIMIT)
         return PbInputEdit(fitted, compact.cursor.coerceAtMost(fitted.length))
     }
@@ -465,7 +465,7 @@ class PbConsole(
         val free = state.value.memorySize.steps - usedMemorySteps() + credit - 3
         val previousBody = numbered.matchEntire(previousDraft)?.groupValues?.get(2).orEmpty()
         val available = maxOf(free, PbTextCodec.preview(previousBody).length)
-        return candidate.take(body.range.first) + takePbCells(body.value, available)
+        return candidate.dropLast(body.value.length) + takePbCells(body.value, available)
     }
 
     private fun moveCursor(direction: Int) {
