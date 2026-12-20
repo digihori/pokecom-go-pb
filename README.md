@@ -14,10 +14,12 @@ You can SAVE and LOAD programs on a physical pocket computer using WAV audio ove
 
 Support for the original Pokecom GO series has ended. Future support will focus on Pokecom PB Atelier and Pokecom PB Player.
 
-## Pokecom PB Atelier — 1.0.0
+## Pokecom PB Atelier — 1.1.0
 
 Atelier is a desktop app for writing, running, and debugging PB BASIC programs.
 
+- Choose from three BASIC modes — V1 with V2 extensions (default), strict V1 (PB-100), or strict V2 (PB-110).
+- Opening a `.bas` file with bank headers replaces all banks. Files without headers load into the selected bank. The **Tools** menu groups cassette WAV and serial transfer commands.
 - **Compact Mode** shows the pocket computer panel. **Development Mode** adds a file tree and an embedded debugger with resizable panes.
 - Open UTF-8 `.bas` files from the tree, edit them in your system editor, and see saved changes in Atelier. The tree can also display a QR code, export a WAV, or prepare a serial transfer.
 - Export PB cassette WAV files and decode incoming WAV recordings. The analyzer shows the waveform, raw bytes, BASIC source, and diagnostics.
@@ -33,6 +35,12 @@ In Atelier, choose **Help → Getting Started** to open this introduction or **H
 - [User guide (Japanese)](docs/first-edition.md)
 - [Build and packaging instructions](docs/develop/build.md)
 - [Sample BASIC programs](examples/)
+
+## Pokecom GO Converter
+
+[Open Converter in your browser](https://pokecom-go-converter.pages.dev/)
+
+Check PB-100 or PB-110 BASIC and generate a `SAVE` or `SAVE A` WAV on your computer or phone. Play it directly into a pocket computer’s cassette interface or download the file. Your source stays in the browser. Once the offline indicator reads “オフライン利用可”, you can use Converter without an internet connection.
 
 ## Pokecom PB Player
 

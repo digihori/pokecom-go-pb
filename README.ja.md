@@ -14,10 +14,12 @@ Pokecom GO PB は、CASIO PB-100系のBASIC環境を再現するプロジェク�
 
 旧 Pokecom GO シリーズのサポートは終了し、今後は Pokecom PB Atelier と Pokecom PB Player をサポートします。
 
-## Pokecom PB Atelier — 1.0.0
+## Pokecom PB Atelier — 1.1.0
 
 AtelierはPB BASICのプログラムを作成・実行・デバッグできるデスクトップアプリです。
 
+- BASICの動作モードは「V1＋V2拡張」（既定）、「V1準拠」（PB-100）、「V2準拠」（PB-110）から選べます。
+- `.bas` ファイルにバンク見出しがある場合は全バンクに、ない場合は選択中のバンクに読み込みます。カセットWAVとシリアル通信の操作は「ツール」メニューにあります。
 - **コンパクトモード**ではポケコン本体を表示します。**開発モード**ではファイルツリーと、サイズを調整できる下部のデバッグパネルが使えます。
 - ツリーからUTF-8の `.bas` を開き、システムのエディタで保存した変更をAtelierへ反映できます。QRコード表示、WAV変換、シリアル送信の準備もツリーから行えます。
 - PBカセット用WAVを保存・読み込みできます。解析画面には波形、Rawデータ、BASIC、診断が表示されます。
@@ -33,6 +35,12 @@ AtelierはPB BASICのプログラムを作成・実行・デバッグできる�
 - [使い方](docs/first-edition.md)
 - [ビルドとパッケージ作成](docs/develop/build.md)
 - [BASICサンプル](examples/)
+
+## Pokecom GO Converter
+
+[ブラウザでConverterを開く](https://pokecom-go-converter.pages.dev/)
+
+PCやスマホでPB-100／PB-110用のBASICをチェックし、`SAVE` または `SAVE A` 形式のWAVを作成できます。実機に向けてそのまま再生することも、WAVをダウンロードすることもできます。ソースはブラウザ内で処理され、サーバーには送信されません。初回起動後に「オフライン利用可」と表示されれば、ネット接続なしでも使えます。
 
 ## Pokecom PB Player
 
