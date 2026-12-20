@@ -33,7 +33,9 @@ fun prepareOpenedCassetteWave(
         sample * sample
     } / (leaderEnd - leaderStart)
     val rms = sqrt(meanSquare)
-    if (rms <= 0.001 || rms >= 0.70) return OpenedCassetteWave(mono, decoded)
+    // Allow for the small RMS loss when Android resamples a full-scale sine to 48 kHz.
+    // Reapplying the soft limiter would reshape peaks on every playback conversion.
+    if (rms <= 0.001 || rms >= 0.67) return OpenedCassetteWave(mono, decoded)
     val gain = (0.70 / rms).coerceAtMost(8.0)
     val adjusted = FloatArray(track.size) { index ->
         val sample = track[index] * gain

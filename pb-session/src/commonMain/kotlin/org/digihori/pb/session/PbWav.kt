@@ -1,6 +1,8 @@
 package org.digihori.pb.session
 
+import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import org.digihori.pb.core.PbCassetteModel
 
 data class WavAudio(val sampleRate: Int, val bitDepth: Int, val channels: List<FloatArray>)
@@ -20,16 +22,24 @@ data class WavAnalysis(
 
 object PbWav {
     private const val RATE = 22050
-    private const val CELL = 72
-    // Match the measured SAVE / SAVE A tone durations at our output bit rate.
-    private const val HEADER_LEADER = 2205 // 7.20 s
-    private const val DATA_LEADER = 1797 // 5.87 s
-    private const val PUT_HEADER_LEADER = 2011 // 6.57 s
-    private const val PUT_DATA_LEADER = 1408 // 4.60 s
+    private const val BAUD = 300
+    private const val SAMPLES_PER_PAIR = RATE * 2 / BAUD // 147 samples for two bits
+    private const val HEADER_LEADER = 2160 // 7.20 s
+    private const val DATA_LEADER = 1761 // 5.87 s
+    private const val PUT_HEADER_LEADER = 1971 // 6.57 s
+    private const val PUT_DATA_LEADER = 1380 // 4.60 s
     const val MAX_FILE = 64 * 1024 * 1024
     private const val MAX_FRAMES = 8_000_000
-    private val marks = ByteArray(CELL) { if (it % 9 < 5) 0xFF.toByte() else 0 }
-    private val spaces = ByteArray(CELL) { if (it % 18 < 9) 0xFF.toByte() else 0 }
+    // Each bit spans 73.5 samples. Odd bits start half a sample before their first sample.
+    // Cache both phases for each tone so bit boundaries never accumulate rounding error.
+    private fun sineCells(cycles: Int) = Array(2) { phase ->
+        ByteArray((SAMPLES_PER_PAIR + 1 - phase) / 2) { index ->
+            val angle = 2 * PI * cycles * (2 * index + phase) / SAMPLES_PER_PAIR
+            (127.5 + 127.5 * sin(angle)).roundToInt().toByte()
+        }
+    }
+    private val marks = sineCells(8) // 2400 Hz
+    private val spaces = sineCells(4) // 1200 Hz
 
     fun encode(source: String, filename: String, model: PbCassetteModel = PbCassetteModel.PB100): ByteArray {
         val segments = PbCassette.encode(source, filename, wav = true, model = model)
@@ -47,15 +57,19 @@ object PbWav {
         fun leader(index: Int) = when {
             pb100Put && index > 0 -> PUT_DATA_LEADER
             pb100Put && header?.last()?.u8() == 0xF8 -> PUT_HEADER_LEADER
-            pb100Put -> 2147 // 7.01 s for PB-100 PUT A,Z
-            put && index == 0 -> 2190 // 7.15 s
+            pb100Put -> 2103 // 7.01 s for PB-100 PUT A,Z
+            put && index == 0 -> 2145 // 7.15 s
             index == 0 -> HEADER_LEADER
             else -> DATA_LEADER
         }
-        val pcmLength = blocks.indices.sumOf { leader(it) + 12 * blocks[it].size } * CELL
+        val bits = blocks.indices.sumOf { leader(it) + 12 * blocks[it].size }
+        val pcmLength = (bits * SAMPLES_PER_PAIR + 1) / 2
         val wave = monoPcmBuffer(pcmLength, RATE, bits = 8)
         var offset = 44
-        fun append(cell: ByteArray) {
+        var phase = 0
+        fun append(cells: Array<ByteArray>) {
+            val cell = cells[phase]
+            phase = 1 - phase
             cell.copyInto(wave, offset)
             offset += cell.size
         }
@@ -199,7 +213,8 @@ object PbWav {
 
     fun analyze(audio: WavAudio, channel: Int, model: PbCassetteModel = PbCassetteModel.PB100): WavAnalysis {
         val samples = audio.channels[channel]
-        val nominalCell = audio.sampleRate * CELL.toDouble() / RATE
+        // Keep the original 72-sample timing as the receiver baseline for legacy square waves.
+        val nominalCell = audio.sampleRate * 72.0 / RATE
         val tones = detectTones(samples, nominalCell)
         val nominal = demodulate(tones, nominalCell)
         val result = analyzeSegments(audio, channel, nominal, model)

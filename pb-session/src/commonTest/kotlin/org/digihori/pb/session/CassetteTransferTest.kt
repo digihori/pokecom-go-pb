@@ -5,9 +5,61 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.*
 import org.digihori.pb.core.*
 import kotlin.test.*
+import kotlin.math.PI
+import kotlin.math.sin
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CassetteTransferTest {
+    @Test fun saveSaveAAndPutUseFullScaleSineAt300Baud() {
+        val put = listOf(
+            byteArrayOf(0xEF.toByte()) + ByteArray(9) + 8.toByte(),
+            byteArrayOf(2) + ByteArray(8) + byteArrayOf(0xF0.toByte(), 0),
+        )
+        val cases = listOf(
+            PbCassette.encode("10 END", "TEST", wav = true, allBanks = false) to 2160,
+            PbCassette.encode("[P0]\n10 X=1\n[P1]\n10 END", "TEST", wav = true) to 2160,
+            put to 2145,
+        )
+        for ((blocks, headerBits) in cases) {
+            val bytes = PbWav.encodeSegments(blocks, PbCassetteModel.PB110)
+            val audio = PbWav.read(bytes)
+            assertEquals(22050, audio.sampleRate)
+            assertEquals(8, audio.bitDepth)
+            val bits = headerBits + 1761 + blocks.sumOf { it.size * 12 }
+            assertEquals((bits * 147 + 1) / 2, audio.channels.single().size)
+            // Check both phases at the transition from leader to the first start bit.
+            val boundary = headerBits * 73.5
+            for (i in boundary.toInt() - 147 until boundary.toInt() + 73) {
+                val hz = if (i < boundary) 2400 else 1200
+                val expected = 127.5 + 127.5 * sin(2 * PI * hz * (i - boundary) / 22050)
+                assertEquals(expected, (bytes[44 + i].toInt() and 255).toDouble(), 0.501)
+            }
+            val decoded = PbWav.analyze(audio, 0, PbCassetteModel.PB110)
+            assertTrue(decoded.issues.isEmpty(), decoded.issues.toString())
+            assertContentEquals(blocks.first() + blocks.last(), decoded.raw())
+        }
+    }
+
+    @Test fun readsLegacySquareWaveAt306Baud() {
+        val blocks = PbCassette.encode("10 END", "TEST", wav = true, allBanks = false)
+        val samples = mutableListOf<Float>()
+        fun bit(mark: Boolean) {
+            repeat(72) { i ->
+                val high = if (mark) i % 9 < 5 else i % 18 < 9
+                samples.add(if (high) 1f else -1f)
+            }
+        }
+        for (block in blocks) {
+            repeat(80) { bit(true) }
+            for (byte in block) {
+                val word = PbCassette.word(byte.toInt() and 255)
+                repeat(12) { bit(word and (1 shl it) != 0) }
+            }
+        }
+        val analysis = PbWav.analyze(WavAudio(22050, 8, listOf(samples.toFloatArray())), 0)
+        assertEquals("10 END", analysis.program?.banks?.get(0))
+    }
+
     @Test fun pb110ProgramRunsAfterCassetteLoadOnlyInV2EnabledModes() = runTest {
         val source = ProgramBankFile.encode(mapOf(
             0 to """
