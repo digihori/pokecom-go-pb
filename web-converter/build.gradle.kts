@@ -37,3 +37,17 @@ tasks.register<Sync>("localDist") {
         worker.writeText(worker.readText().replace("__VERSION__", version).replace("__ASSETS__", urls))
     }
 }
+
+// Keep the experimental decoder out of the published worker and localDist.
+if (providers.gradleProperty("casioStream").orNull == "true") {
+    kotlin.sourceSets.getByName("jsMain").kotlin.srcDir("src/c2Main/kotlin")
+    tasks.named("localDist") { enabled = false }
+    tasks.register<Sync>("streamDist") {
+        dependsOn("jsProductionExecutableCompileSync")
+        from(layout.buildDirectory.dir("compileSync/js/main/productionExecutable/kotlin")) {
+            include("*.js")
+        }
+        from("src/c2Main/stream.mjs")
+        into(layout.buildDirectory.dir("stream"))
+    }
+}
