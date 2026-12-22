@@ -1,0 +1,111 @@
+{
+  "api": "0.1",
+  "vendor": "casio",
+  "version": "0.1.0-c3",
+  "sourceCommit": "1b4c380d3aab38557a6088150fbf246679f987b0",
+  "dirty": false,
+  "changes": "",
+  "entry": "worker.mjs",
+  "type": "module",
+  "files": [
+    {
+      "path": "kotlin-kotlin-stdlib.mjs",
+      "sha256": "67816bd4b127ad77f6cce340171d6586d5e05bad8c2872135a1c180819e038f3"
+    },
+    {
+      "path": "pokecom-go-pb-pb-core.mjs",
+      "sha256": "50e3fc2e4fda599835c6ddffc5499435b3a0b1084b2e3990e2eb87f3384a4c5a"
+    },
+    {
+      "path": "pokecom-go-pb-pb-session.mjs",
+      "sha256": "eaf22e934d79a1a6da93309f41a8f2712bf3493593404c8aa414d4b41a2db0fe"
+    },
+    {
+      "path": "pokecom-go-pb-web-converter.mjs",
+      "sha256": "35808870c4c7f4a1637fa21401add0a6e8ce4c8ffe5386a1e12e05df23e8251a"
+    },
+    {
+      "path": "stream.mjs",
+      "sha256": "ef9b1150e11d88c2eb3ea1a2c8a22c535065b43f117274b8d42c13b55b5c4a15"
+    },
+    {
+      "path": "version.mjs",
+      "sha256": "c55440cd60c0a2eed3b4ff09acb9598af0784cd258d2436efadce1e1d34ea97a"
+    },
+    {
+      "path": "adapter.mjs",
+      "sha256": "0fb2899ca6fa406f61f25d37a22c5d389f72a7e398c6b0a6f383fa0dfe5fcf61"
+    },
+    {
+      "path": "worker.mjs",
+      "sha256": "95e1754f9c48e6944bcf6c3d777344a709a6937dbbe4ded9d14beea79b450f46"
+    }
+  ],
+  "capabilities": {
+    "models": [
+      {
+        "id": "PB-100",
+        "formats": [
+          "SAVE",
+          "SAVE A"
+        ],
+        "kind": "basic",
+        "directions": [
+          "encode",
+          "decode"
+        ]
+      },
+      {
+        "id": "PB-110",
+        "formats": [
+          "SAVE",
+          "SAVE A"
+        ],
+        "kind": "basic",
+        "directions": [
+          "encode",
+          "decode"
+        ]
+      }
+    ],
+    "pcm": {
+      "channels": [
+        1,
+        2
+      ],
+      "minHz": 8000,
+      "maxHz": 192000,
+      "integerBits": [
+        8,
+        16,
+        24,
+        32
+      ],
+      "floatBits": [
+        32
+      ],
+      "byteOrder": "LE"
+    },
+    "output": {
+      "sampleRate": 22050,
+      "bits": 8,
+      "channels": 1
+    },
+    "metadata": [
+      "name",
+      "segments",
+      "byteCount",
+      "channel",
+      "pcm"
+    ],
+    "operations": [
+      "getVersion",
+      "capabilities",
+      "validate",
+      "encode",
+      "analyze",
+      "decode",
+      "cancel"
+    ]
+  }
+}
