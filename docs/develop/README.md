@@ -6,6 +6,7 @@
 
 - [ソースからの起動、ビルド、テスト、DMG生成](build.md)
 - [PB系のWAV出力とFA-3での実機検証](cassette-wav-output.md)
+- [Web Converter 拡張設計・作業手順・スレッド間の引き継ぎ](https://github.com/digihori/pokecom-go-converter/blob/main/docs/README.md)
 - [参照資料](../references/)と[検証ログ・データ](../verification/)
 
 ## 配布と引き継ぎ
