@@ -9,7 +9,7 @@ const git = (...args) => execFileSync("git",args,{encoding:"utf8"}).trim();
 const sourceCommit = git("rev-parse","HEAD");
 const dirty = !!git("status","--porcelain","--","../pb-core","../pb-session",".",
     "../build.gradle.kts","../settings.gradle.kts","../gradle","../gradle.properties","../gradlew");
-const version = {api:"0.1",vendor:"casio",version:"0.1.0-c3",sourceCommit,dirty};
+const version = {api:"0.1",vendor:"casio",version:"0.1.1-c3",sourceCommit,dirty};
 const capabilities = {
     models:["PB-100","PB-110"].map(id => ({id,formats:["SAVE","SAVE A"],kind:"basic",directions:["encode","decode"]})),
     pcm:{channels:[1,2],minHz:8000,maxHz:192000,integerBits:[8,16,24,32],floatBits:[32],byteOrder:"LE"},

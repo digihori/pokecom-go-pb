@@ -4,7 +4,7 @@ import org.digihori.pb.core.*
 import org.digihori.pb.session.*
 
 @JsExport
-fun convert(source: String, name: String, all: Boolean, selected: Int, v2: Boolean, expanded: Boolean): dynamic {
+fun convert(source: String, name: String, all: Boolean, selected: Int, v2: Boolean, expanded: Boolean?): dynamic {
     require(source.length <= 65536) { "ソースが長すぎます（上限 65,536 文字）。" }
     val mode = if (v2) BasicMode.V2 else BasicMode.V1
     val normalized = source.lineSequence().joinToString("\n") { legacyLine.replaceFirst(it, "$1 ") }
@@ -15,7 +15,12 @@ fun convert(source: String, name: String, all: Boolean, selected: Int, v2: Boole
     val result = js("({})")
     result.banks = banks.keys.sorted().toTypedArray()
     result.bank = bank
-    val limit = if (expanded) ProgramCapacity.EXPANDED else ProgramCapacity.STANDARD
+    // Only the legacy standalone UI requests a device capacity check.
+    val limit = when (expanded) {
+        true -> ProgramCapacity.EXPANDED
+        false -> ProgramCapacity.STANDARD
+        null -> null
+    }
     var steps = 0
     var lines = 0
     val errors = mutableListOf<String>()
@@ -39,7 +44,7 @@ fun convert(source: String, name: String, all: Boolean, selected: Int, v2: Boole
     }
     result.steps = steps
     result.lines = lines
-    if (steps > limit) errors.add("容量を ${steps - limit} ステップ超過しています。")
+    if (limit != null && steps > limit) errors.add("容量を ${steps - limit} ステップ超過しています。")
     if (!Regex("[A-Z0-9]{1,8}").matches(name)) errors.add("テープ名は半角英数字で1〜8文字です。")
     if (errors.isEmpty()) {
         val program = if (all) ProgramBankFile.encode(target) else target.getValue(bank)

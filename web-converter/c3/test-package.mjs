@@ -40,6 +40,16 @@ assert.deepEqual((await run("capabilities")).capabilities,manifest.capabilities)
 assert.equal((await run("validate",{format:"SAVE",text:"10 X=",name:"TEST"})).event,"error");
 for (const model of ["PB-100","PB-110"]) {
     for (const format of ["SAVE","SAVE A"]) {
+        // END costs four steps. Device capacity is informational for the common Web UI.
+        for (const count of [136,137,392,393]) {
+            const text=Array.from({length:count},(_,i)=>(i+1)+" END").join("\n");
+            const opts={format,model,name:"TEST",text};
+            const result=await run("encode",opts);
+            assert.equal(result.event,"result");
+            assert.equal(result.meta.steps,count*4);
+            assert.ok(result.bytes.byteLength>44);
+            assert.equal((await run("validate",opts)).event,"result");
+        }
         const all = format==="SAVE A";
         const text = all ? "[P0]\n10 X=1\n[P1]\n10 END" : "10 END";
         const opts={format,model,name:"TEST",text};

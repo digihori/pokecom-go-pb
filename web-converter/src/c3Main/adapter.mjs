@@ -84,7 +84,7 @@ export async function execute(job, signal, progress) {
         let out;
         try {
             out = engine.convert(job.text,job.name,format === "SAVE A",job.bank ?? 0,
-                model === "PB-110",job.expanded ?? false);
+                model === "PB-110",null);
         } catch (e) {
             return error("INVALID_INPUT",{detail:e.message});
         }
